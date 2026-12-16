@@ -1,0 +1,257 @@
+# HBM family fragment. Schema: data/SCHEMA.md. Sources: docs/sources/hbm.md (S-HBM-xx).
+# Compiled 2026-12-15. "derived" in a note = arithmetic on cited values (bandwidth = width x pin rate / 8).
+
+- id: hbm1
+  name: "HBM (first generation)"
+  family: HBM
+  kind: stack
+  jedec: {v: "JESD235 (October 2013)", tag: JEDEC, src: S-HBM-27, note: "date via Wikipedia citing jedec.org; standard text needs login"}
+  status: {v: "shipped 2015 (AMD Fiji / R9 Fury X); obsolete", tag: press, src: S-HBM-27}
+  interface:
+    data_width_bits: {v: 1024, unit: "bits per stack", tag: JEDEC, src: S-HBM-27}
+    channels: {v: 8, unit: "128-bit channels per stack", tag: JEDEC, src: S-HBM-03, note: "8 channels stated in the JESD235B release; unchanged from HBM1"}
+    pin_rate_Gbps: {v: 1.0, unit: "Gb/s", tag: JEDEC, src: S-HBM-27}
+    signalling: {v: NRZ, tag: JEDEC, src: S-HBM-27, note: "DDR, unterminated short interposer wires"}
+  bandwidth:
+    per_module_GBps: {v: 128, unit: "GB/s per stack", tag: JEDEC, src: S-HBM-27}
+  capacity:
+    die_Gb: {v: 2, unit: "Gb", tag: estimate, src: S-HBM-27, note: "derived: 1 GB per 4-high stack in Fiji"}
+    device_or_stack_GB: {v: 1, unit: "GB per stack (4-high)", tag: press, src: S-HBM-27}
+  topology: {v: "TSV stack + silicon interposer", tag: press, src: S-HBM-27}
+  used_in: {v: "AMD Radeon R9 Fury X (Fiji, 2015): 4 stacks, 4 GB, 512 GB/s", tag: press, src: S-HBM-27, note: "512 GB/s derived 4 x 128"}
+  why_chosen: "First stacked DRAM standard: a 1024-bit bus at 1 Gb/s per pin over a silicon interposer gave a GPU 512 GB/s at lower power than GDDR5; it gave up capacity (4 GB) and needed a costly interposer."
+
+- id: hbm2
+  name: "HBM2"
+  family: HBM
+  kind: stack
+  jedec: {v: "JESD235A (January 2016); JESD235B (December 2018)", tag: JEDEC, src: S-HBM-03, note: "235A date via S-HBM-27; 235B from JEDEC release reprint"}
+  status: {v: "shipped 2016-2020 (P100, V100, A100); superseded", tag: press, src: S-HBM-27}
+  interface:
+    data_width_bits: {v: 1024, unit: "bits per stack", tag: JEDEC, src: S-HBM-03}
+    channels: {v: "8 x 128-bit channels, or 16 x 64-bit pseudo-channels (pseudo-channel mode, BL4, 32 B per access)", tag: JEDEC, src: S-HBM-12, note: "pseudo-channel mode added in JESD235A"}
+    pin_rate_Gbps: {v: [2.0, 2.4], unit: "Gb/s", tag: JEDEC, src: S-HBM-03, note: "2.0 in JESD235A, 2.4 in JESD235B"}
+    signalling: {v: NRZ, tag: JEDEC, src: S-HBM-03}
+    burst_length: {v: 4, unit: "beats (pseudo-channel mode)", tag: JEDEC, src: S-HBM-12}
+    prefetch: {v: "128 bits per bank per internal clock (bank at 500 MHz)", tag: paper, src: S-HBM-12}
+    bank_groups_banks: {v: "16 banks share one channel I/O; 16K rows per bank in 32 subarrays of 512 rows", tag: paper, src: S-HBM-12}
+  bandwidth:
+    per_module_GBps: {v: [256, 307], unit: "GB/s per stack", tag: JEDEC, src: S-HBM-03}
+  capacity:
+    die_Gb: {v: [8, 16], unit: "Gb", tag: JEDEC, src: S-HBM-03, note: "16 Gb layers and 12-high added in JESD235B"}
+    device_or_stack_GB: {v: [1, 24], unit: "GB per stack", tag: JEDEC, src: S-HBM-03, note: "2/4/8/12-high; shipped parts 4-8 GB"}
+  voltage: {v: "1.2 V", tag: vendor spec, src: S-HBM-13, note: "core and I/O 1.2 V per Synopsys (HBM3 reduced them)"}
+  energy_pJ_per_bit: {v: 3.92, unit: "pJ/bit", tag: paper, src: S-HBM-12, note: "whole access incl. ECC: 1.21 activation + 2.24 on-die data movement + 0.3 interposer I/O; NVIDIA floorplan model, not silicon measurement; 3.97 elsewhere in the same paper"}
+  topology: {v: "TSV stack + silicon interposer", tag: JEDEC, src: S-HBM-03}
+  reach_mm: {v: 9.9, unit: "mm on-die path bank-to-bump", tag: paper, src: S-HBM-12, note: "internal path inside the stack; the interposer hop is a few mm (estimate)"}
+  buffers_or_logic: {v: "base (buffer) die in DRAM process", tag: paper, src: S-HBM-12}
+  used_in: {v: "NVIDIA P100, V100, A100 (5120-bit HBM2, 1555 GB/s)", tag: vendor spec, src: S-HBM-22}
+  why_chosen: "Doubled HBM1's pin rate and capacity for HPC GPUs; pseudo-channels raised effective bandwidth with small accesses. Cost: interposer and a stack limited to 8 GB in practice."
+
+- id: hbm2e
+  name: "HBM2E (JEDEC: HBM2, JESD235C)"
+  family: HBM
+  kind: stack
+  jedec: {v: "JESD235C (c. early 2020); JEDEC still calls it HBM2", tag: JEDEC, src: S-HBM-28, note: "search snippet only"}
+  status: {v: "shipped 2020-2023 (A100 80GB, MI250X, H100 PCIe)", tag: press, src: S-HBM-27}
+  interface:
+    data_width_bits: {v: 1024, unit: "bits per stack", tag: JEDEC, src: S-HBM-03}
+    channels: {v: "8 x 128-bit / 16 pseudo-channels x 64-bit", tag: JEDEC, src: S-HBM-13}
+    pin_rate_Gbps: {v: [3.2, 3.6], unit: "Gb/s", tag: vendor spec, src: S-HBM-27, note: "3.2 JEDEC (JESD235C, S-HBM-28); 3.6 SK hynix product"}
+    signalling: {v: NRZ, tag: JEDEC, src: S-HBM-28}
+  bandwidth:
+    per_module_GBps: {v: [410, 460], unit: "GB/s per stack", tag: vendor spec, src: S-HBM-27}
+  capacity:
+    die_Gb: {v: 16, unit: "Gb", tag: vendor spec, src: S-HBM-27}
+    device_or_stack_GB: {v: [8, 16], unit: "GB per stack (8-high 16 Gb)", tag: vendor spec, src: S-HBM-27}
+  topology: {v: "TSV stack + silicon interposer", tag: press, src: S-HBM-27}
+  used_in: {v: "AMD MI250X (128 GB, 3.2 TB/s); NVIDIA H100 PCIe (80 GB HBM2e, 5 stacks)", tag: vendor spec, src: S-HBM-22}
+  why_chosen: "Speed bump of HBM2 within the same 1024-bit interface; the standard lagged vendor parts (3.6 Gb/s)."
+
+- id: hbm3
+  name: "HBM3"
+  family: HBM
+  kind: stack
+  jedec: {v: "JESD238 (January 2022)", tag: JEDEC, src: S-HBM-02}
+  status: {v: "shipping since 2022 (SK hynix for H100)", tag: press, src: S-HBM-27}
+  interface:
+    data_width_bits: {v: 1024, unit: "bits per stack", tag: JEDEC, src: S-HBM-13}
+    channels: {v: "16 x 64-bit channels = 32 pseudo-channels x 32-bit", tag: JEDEC, src: S-HBM-02}
+    pin_rate_Gbps: {v: 6.4, unit: "Gb/s (max)", tag: JEDEC, src: S-HBM-02, note: "H100 and MI300X run ~5.2 Gb/s (derived)"}
+    signalling: {v: "NRZ, 0.4 V low-swing", tag: JEDEC, src: S-HBM-02}
+    burst_length: {v: 8, unit: "beats (32 bit x 8 = 32 B)", tag: vendor spec, src: S-HBM-13}
+    bank_groups_banks: {v: "up to 64 banks for a 16-high stack", tag: vendor spec, src: S-HBM-13, note: "Synopsys does not say per channel or per pseudo-channel"}
+  bandwidth:
+    per_module_GBps: {v: 819, unit: "GB/s per stack", tag: JEDEC, src: S-HBM-02}
+  capacity:
+    die_Gb: {v: [8, 32], unit: "Gb (first parts 16 Gb)", tag: JEDEC, src: S-HBM-02}
+    device_or_stack_GB: {v: [4, 64], unit: "GB per stack (spec); 16-24 GB shipped", tag: JEDEC, src: S-HBM-02}
+  voltage: {v: "core 1.1 V; I/O swing 0.4 V", tag: JEDEC, src: S-HBM-02}
+  energy_pJ_per_bit: {v: null, tag: estimate, src: S-HBM-21, note: "no public vendor figure; see hbm3e for a KAIST-derived ~3.3 pJ/bit estimate"}
+  topology: {v: "TSV stack + silicon interposer (CoWoS-S)", tag: vendor spec, src: S-HBM-22}
+  buffers_or_logic: {v: "base die in DRAM process (PHY, TSV interface, test)", tag: paper, src: S-HBM-14}
+  ecc_ras: {v: "mandatory on-die symbol-based ECC with per-read severity reporting (2 pins/PC); DM removed, 2 host ECC pins per pseudo-channel; RFM/ARFM row-hammer management", tag: JEDEC, src: S-HBM-02, note: "pin details from S-HBM-13"}
+  form_factor: {v: "stack ~11 x 10-11 mm, 720 µm tall", tag: press, src: S-HBM-18}
+  used_in: {v: "H100 SXM5: 80 GB in 5 of 6 sites, 5120-bit, 3.35 TB/s; MI300X 192 GB, 8 stacks, 5.3 TB/s", tag: vendor spec, src: S-HBM-22, note: "3.35 TB/s from S-HBM-23; MI300X from S-HBM-26"}
+  why_chosen: "Doubled channels (16) and pin rate (6.4 Gb/s) on the same 1024 wires and footprint; on-die ECC for reliability at 16-32 Gb density. Still capped by interposer beachfront: H100 fits 6 sites."
+
+- id: hbm3e
+  name: "HBM3E"
+  family: HBM
+  kind: stack
+  jedec: {v: "no separate JEDEC document found; vendor speed extension of JESD238", tag: press, src: S-HBM-27, note: "see Conflicts in docs/sources/hbm.md"}
+  status: {v: "shipping since 2024 (8-high 24 GB, 12-high 36 GB); 16-high 48 GB sampled", tag: press, src: S-HBM-31}
+  interface:
+    data_width_bits: {v: 1024, unit: "bits per stack", tag: vendor spec, src: S-HBM-20}
+    channels: {v: "16 channels x 2 pseudo-channels x 32 bit", tag: paper, src: S-HBM-14}
+    pin_rate_Gbps: {v: [9.2, 9.8], unit: "Gb/s (vendor ratings)", tag: vendor spec, src: S-HBM-27, note: "Samsung measured 10.0 (S-HBM-14); B200/B300/MI355X run ~7.8 Gb/s (derived: 1 TB/s per stack)"}
+    signalling: {v: NRZ, tag: vendor spec, src: S-HBM-14}
+    burst_length: {v: 8, unit: "beats", tag: vendor spec, src: S-HBM-13}
+    bank_groups_banks: {v: "4 bank groups x 4 banks per pseudo-channel", tag: paper, src: S-HBM-14}
+  bandwidth:
+    per_module_GBps: {v: [1180, 1280], unit: "GB/s per stack", tag: vendor spec, src: S-HBM-27, note: "derived from 9.2-10 Gb/s x 1024 / 8; Micron states 1.2 TB/s"}
+  capacity:
+    die_Gb: {v: 24, unit: "Gb", tag: press, src: S-HBM-31}
+    device_or_stack_GB: {v: [24, 36], unit: "GB per stack (8-high, 12-high); 48 at 16-high sampled", tag: press, src: S-HBM-31}
+  voltage: {v: "VDDQ 1.1 V", tag: paper, src: S-HBM-14}
+  energy_pJ_per_bit: {v: 3.3, unit: "pJ/bit (whole stack)", tag: estimate, src: S-HBM-21, note: "derived: KAIST 'up to 32 W' per stack / (1.2 TB/s x 8); host PHY adds ~0.63 pJ/bit (GUC 6 W at 1.2 TB/s, S-HBM-20)"}
+  topology: {v: "TSV stack + silicon interposer / CoWoS-L", tag: press, src: S-HBM-31}
+  buffers_or_logic: {v: "base die in DRAM process", tag: paper, src: S-HBM-14}
+  ecc_ras: {v: "as HBM3 (on-die ECC, severity reporting, RFM)", tag: estimate, src: S-HBM-13, note: "inherits JESD238 features"}
+  form_factor: {v: "~11 x 11 mm (Samsung die) / 10 x 11 mm base (SK hynix), 720 µm package height", tag: press, src: S-HBM-15, note: "vendors differ (S-HBM-14)"}
+  price_usd_per_GB: {v: [12, 12.8], unit: "USD/GB", tag: press, src: S-HBM-30, note: "$1.5-1.6 per Gb contract, mid-2026, DigiTimes via Seoul Economic Daily"}
+  used_in: {v: "B200 192 GB / 8 TB/s (8 x 8-high); B300 288 GB / 8 TB/s (8 x 12-high); MI325X 256 GB / 6 TB/s; MI355X 288 GB / 8 TB/s", tag: vendor spec, src: S-HBM-23, note: "AMD from S-HBM-26"}
+  why_chosen: "Pushed the 1024-bit HBM3 interface to ~9-10 Gb/s and 24 Gb x 12-high = 36 GB for AI accelerators; capacity is bought with height (more ranks share the same data lines), not bandwidth."
+
+- id: hbm4
+  name: "HBM4"
+  family: HBM
+  kind: stack
+  jedec: {v: "JESD270-4 (April 2025)", tag: JEDEC, src: S-HBM-01}
+  status: {v: "shipping: Samsung mass-production shipments Feb 2026; Micron volume shipments Q1 2026; SK hynix 12-high in mass production (2026); in NVIDIA Rubin (shipping, Oct 2026)", tag: press, src: S-HBM-24, note: "Samsung S-HBM-09, Micron S-HBM-08, SK hynix S-HBM-15"}
+  interface:
+    data_width_bits: {v: 2048, unit: "bits per stack", tag: JEDEC, src: S-HBM-01}
+    channels: {v: "32 channels x 2 pseudo-channels (64 PCs x 32 bit)", tag: JEDEC, src: S-HBM-01, note: "32 I/O per PC from S-HBM-14"}
+    pin_rate_Gbps: {v: [8, 11.7], unit: "Gb/s", tag: JEDEC, src: S-HBM-01, note: "JEDEC up to 8; vendors 10 (SK hynix), >11 (Micron), 11.7 sustained / 13 max (Samsung); Rubin ships at 9.375"}
+    signalling: {v: NRZ, tag: JEDEC, src: S-HBM-01}
+    bank_groups_banks: {v: "2 bank groups x 8 banks per pseudo-channel (Samsung)", tag: paper, src: S-HBM-14}
+  bandwidth:
+    per_module_GBps: {v: [2048, 3300], unit: "GB/s per stack", tag: JEDEC, src: S-HBM-01, note: "2 TB/s JEDEC; 2.4 TB/s in shipping Rubin (S-HBM-24); >2.8 Micron, 3.3 Samsung max (vendor claims)"}
+  capacity:
+    die_Gb: {v: [24, 32], unit: "Gb", tag: JEDEC, src: S-HBM-01, note: "shipping parts 24 Gb"}
+    device_or_stack_GB: {v: [24, 64], unit: "GB per stack", tag: JEDEC, src: S-HBM-01, note: "4/8/12/16-high; volume 36 GB 12-high; 48 GB 16-high sampled (Micron, S-HBM-08)"}
+  voltage: {v: "VDDQ 0.7/0.75/0.8/0.9 V; VDDC 1.0/1.05 V", tag: JEDEC, src: S-HBM-01}
+  energy_pJ_per_bit: {v: [2.2, 2.7], unit: "pJ/bit (whole stack)", tag: estimate, src: S-HBM-21, note: "derived: KAIST ~43 W per stack / (2.0-2.4 TB/s x 8). Vendors give only relative gains: +20% (Micron), +40% (Samsung, SK hynix) vs HBM3E"}
+  topology: {v: "TSV stack + silicon interposer / CoWoS-L", tag: press, src: S-HBM-25}
+  reach_mm: {v: null, tag: estimate, src: S-HBM-07, note: "stack placed immediately adjacent to the processor; a few mm (estimate); no public figure"}
+  buffers_or_logic: {v: "logic-process base die (TSMC 12FFC or N5; Samsung 4 nm)", tag: press, src: S-HBM-20, note: "Samsung from S-HBM-09/S-HBM-14"}
+  ecc_ras: {v: "on-die ECC (as HBM3); Directed Refresh Management (DRFM) for row hammer; RAS features", tag: JEDEC, src: S-HBM-01}
+  form_factor: {v: "~12.4-12.8 x 11 mm; 775 µm nominal package height for 12- and 16-high", tag: press, src: S-HBM-15, note: "775 µm also S-HBM-17"}
+  price_usd_per_GB: {v: 16, unit: "USD/GB", tag: press, src: S-HBM-30, note: "about $2 per Gb in 2H 2026; forecast $4-5 per Gb in 2027"}
+  used_in: {v: "NVIDIA Rubin 288 GB (8 x 36 GB), 19.2 TB/s shipping (22 TB/s announced); AMD MI455X 432 GB (12 stacks), 23.3 TB/s", tag: press, src: S-HBM-24, note: "MI455X from S-HBM-25"}
+  why_chosen: "Doubles the interface to 2048 bits because beachfront, not pin speed, limits stacks per processor; pays with a bigger footprint, larger PHY (15 vs 11 mm2), a logic-process base die and 16-high stacks squeezed into 775 µm."
+
+- id: hbm4e
+  name: "HBM4E"
+  family: HBM
+  kind: stack
+  jedec: {v: null, tag: estimate, src: S-HBM-11, note: "no published JEDEC HBM4E document found as of 2026-12-15"}
+  status: {v: "sampling: SK hynix 12-high 48 GB samples June 2026; Samsung sampling 2H 2026; for Rubin Ultra (2027)", tag: press, src: S-HBM-11, note: "Samsung S-HBM-09"}
+  interface:
+    data_width_bits: {v: 2048, unit: "bits per stack", tag: vendor spec, src: S-HBM-20}
+    pin_rate_Gbps: {v: [12, 16], unit: "Gb/s", tag: press, src: S-HBM-11, note: "12 GUC/TSMC; 16 SK hynix samples and Rambus controller"}
+  bandwidth:
+    per_module_GBps: {v: [3000, 4100], unit: "GB/s per stack", tag: estimate, src: S-HBM-20, note: "3 TB/s GUC; 4.1 derived from 16 Gb/s x 2048 / 8 (not vendor-stated)"}
+  capacity:
+    device_or_stack_GB: {v: 48, unit: "GB (12-high samples)", tag: press, src: S-HBM-11}
+  buffers_or_logic: {v: "logic base die; custom base dies (C-HBM4E) on TSMC N3P with controller, die-to-die PHY, customer logic (2027)", tag: press, src: S-HBM-20}
+  why_chosen: "Next speed step on the HBM4 interface; custom base dies let the processor vendor move its memory controller and logic into the stack. Cost: foundry base-die cost and per-customer stacks."
+
+- id: sphbm4
+  name: "SPHBM4 (Standard Package HBM4)"
+  family: HBM
+  kind: stack
+  jedec: {v: "JESD330-4 (published 2026-07-13)", tag: JEDEC, src: S-HBM-04}
+  status: {v: "standard published July 2026; no product announced as of 2026-12", tag: press, src: S-HBM-04}
+  interface:
+    data_width_bits: {v: 512, unit: "data signals per stack (vs 2048 for HBM4)", tag: JEDEC, src: S-HBM-04}
+    channels: {v: "16-bit DDR channels running 4x the rate of the matching 64-bit HBM4 channel", tag: press, src: S-HBM-06}
+    pin_rate_Gbps: {v: null, tag: JEDEC, src: S-HBM-04, note: "4:1 serialization for the same bandwidth as HBM4; absolute rate not stated publicly"}
+  bandwidth:
+    per_module_GBps: {v: "same as HBM4 (design intent)", tag: JEDEC, src: S-HBM-04}
+  capacity:
+    device_or_stack_GB: {v: "same as HBM4 (same core dies)", tag: JEDEC, src: S-HBM-04}
+  topology: {v: "TSV stack on standard organic substrate (no silicon interposer)", tag: JEDEC, src: S-HBM-04}
+  reach_mm: {v: 20, unit: "mm", tag: press, src: S-HBM-05, note: "search snippet only; bump pitch > 90 µm"}
+  buffers_or_logic: {v: "new interface base die with 4:1 serializing PHY", tag: JEDEC, src: S-HBM-04}
+  why_chosen: "Escapes the silicon interposer: 4x fewer, faster pins at > 90 µm pitch route on organic substrate and reach 20 mm, so more stacks fit per processor edge (2 -> 3 per 25 mm per Eliyan). Cost: a more complex, more power-hungry base die."
+
+- id: hbm_silicon_interposer_attach
+  name: "HBM attach on silicon interposer (CoWoS-S / CoWoS-L)"
+  family: HBM
+  kind: package
+  jedec: {v: "not JEDEC (foundry packaging)", tag: vendor spec, src: S-HBM-33}
+  status: {v: "shipping; CoWoS-L 5.5x reticle with up to 12 HBM3E/HBM4 stacks in production (2026)", tag: press, src: S-HBM-32}
+  interface:
+    data_width_bits: {v: [1024, 2048], unit: "data wires per stack; ~3,000 total signals for HBM4", tag: vendor spec, src: S-HBM-34}
+  topology: {v: "2.5D: processor and HBM stacks side by side on a silicon interposer or on silicon bridges in an RDL interposer", tag: vendor spec, src: S-HBM-34}
+  reach_mm: {v: null, tag: estimate, src: S-HBM-07, note: "a few mm; stack immediately adjacent to the processor"}
+  form_factor: {v: "CoWoS-S up to 3.3x reticle (~2700 mm2); CoWoS-L 5.5x (2026), 9.5x with 12 HBM5 (2027), >14x with 24 HBM5E (2029 plan); reticle 858 mm2", tag: press, src: S-HBM-32, note: "CoWoS-S size from S-HBM-33 (snippet)"}
+  energy_pJ_per_bit: {v: 0.3, unit: "pJ/bit (interposer wires only, HBM2)", tag: paper, src: S-HBM-12}
+  why_chosen: "Only silicon offers ~2 µm lines for the ~2,000 wires escaping a 55 µm-pitch bump field (S-HBM-35); limits stacks to about two per 25 mm of processor edge and ties memory to the processor package."
+
+- id: nvidia_b300_hbm
+  name: "NVIDIA B300 (Blackwell Ultra) HBM subsystem"
+  family: HBM
+  kind: product
+  status: {v: "shipping (2025)", tag: vendor spec, src: S-HBM-23}
+  interface:
+    data_width_bits: {v: 8192, unit: "bits (16 x 512-bit controllers)", tag: vendor spec, src: S-HBM-23}
+    pin_rate_Gbps: {v: 7.8, unit: "Gb/s", tag: estimate, src: S-HBM-23, note: "derived: 8 TB/s x 8 / 8192"}
+  bandwidth:
+    per_module_GBps: {v: 8000, unit: "GB/s per GPU (1 TB/s per stack)", tag: vendor spec, src: S-HBM-23}
+  capacity:
+    device_or_stack_GB: {v: 36, unit: "GB per stack (12 x 24 Gb)", tag: press, src: S-HBM-31}
+    module_GB: {v: 288, unit: "GB per GPU (8 stacks)", tag: vendor spec, src: S-HBM-23}
+  topology: {v: "two reticle-sized dies + 8 HBM3E stacks on CoWoS-L", tag: press, src: S-HBM-31}
+  why_chosen: "Same 8 TB/s as B200 but 12-high instead of 8-high stacks: +50 % capacity, no bandwidth gain."
+
+- id: nvidia_rubin_hbm
+  name: "NVIDIA Rubin GPU HBM4 subsystem"
+  family: HBM
+  kind: product
+  status: {v: "shipping (2026); spec revised Sept 2026", tag: press, src: S-HBM-24}
+  interface:
+    data_width_bits: {v: 16384, unit: "bits (8 x 2048)", tag: press, src: S-HBM-24}
+    pin_rate_Gbps: {v: 9.375, unit: "Gb/s (shipping; 10.75 announced)", tag: press, src: S-HBM-24}
+  bandwidth:
+    per_module_GBps: {v: 19200, unit: "GB/s per GPU (22,000 announced)", tag: press, src: S-HBM-24}
+  capacity:
+    module_GB: {v: 288, unit: "GB per GPU (8 x 36 GB)", tag: press, src: S-HBM-24}
+  why_chosen: "HBM4's 2048-bit stacks give 2.4x B300's bandwidth from the same eight stack sites and the same 288 GB."
+
+- id: amd_mi455x_hbm
+  name: "AMD Instinct MI455X HBM4 subsystem"
+  family: HBM
+  kind: product
+  status: {v: "announced/presented (Hot Chips, Aug 2026)", tag: press, src: S-HBM-25}
+  bandwidth:
+    per_module_GBps: {v: 23300, unit: "GB/s per GPU (12 stacks)", tag: press, src: S-HBM-25}
+  capacity:
+    module_GB: {v: 432, unit: "GB per GPU (12 x 36 GB)", tag: press, src: S-HBM-25}
+  topology: {v: "chiplets + 12 HBM4 stacks on CoWoS-L", tag: press, src: S-HBM-25}
+  why_chosen: "Buys capacity with more stack sites (12 vs 8) on a larger CoWoS-L package; per stack it runs slower (~7.6 Gb/s, derived) than Rubin."
+
+- id: nvidia_h100_hbm
+  name: "NVIDIA H100 SXM5 HBM3 subsystem"
+  family: HBM
+  kind: product
+  status: {v: "shipping since 2022", tag: vendor spec, src: S-HBM-22}
+  interface:
+    data_width_bits: {v: 5120, unit: "bits (10 x 512-bit controllers; 5 of 6 stack sites used)", tag: vendor spec, src: S-HBM-22}
+    pin_rate_Gbps: {v: 5.2, unit: "Gb/s", tag: estimate, src: S-HBM-23, note: "derived: 3.35 TB/s x 8 / 5120"}
+  bandwidth:
+    per_module_GBps: {v: 3350, unit: "GB/s per GPU", tag: vendor spec, src: S-HBM-23}
+  capacity:
+    module_GB: {v: 80, unit: "GB (5 x 16 GB)", tag: vendor spec, src: S-HBM-22}
+  why_chosen: "One reticle-sized die has room for six HBM sites along its edges; one is disabled (yield), leaving 5 stacks."

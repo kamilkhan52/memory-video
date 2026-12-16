@@ -1,0 +1,347 @@
+# Family BX (beyond DRAM attach). Sources: docs/sources/beyond.md (S-BX-nn).
+# Extra fields beyond SCHEMA.md, used where the type needs them: latency_ns, power_W, compute, endurance,
+# retention_s, off_current_A, cell_capacitance_fF, refresh_overhead, density_Mb_per_mm2 / density_Gb_per_mm2, bitcell_um2.
+# Note on tags: CXL and OpenCAPI/OMI are consortium specifications, not JEDEC; they are tagged "vendor spec" with a note.
+
+- id: cxl_link
+  name: "CXL link (CXL.mem over the PCIe PHY)"
+  family: CXL
+  kind: link
+  jedec: {v: "not JEDEC (CXL Consortium: 1.0 Mar 2019, 2.0 Nov 2020, 3.0 Aug 2022, 3.2 Dec 2024, 4.0 Nov 2025)", tag: vendor spec, src: S-BX-05, note: "3.2 date from S-BX-27, 4.0 from S-BX-06"}
+  status: {v: "CXL 1.1/2.0 devices shipping/sampling on PCIe 5 since 2023; CXL 3.x on PCIe 6 announced/sampling 2025-2026", tag: press, src: S-BX-11, note: "as of 2026-12"}
+  interface:
+    pin_rate_Gbps: {v: [32, 128], unit: "GT/s per lane", tag: vendor spec, src: S-BX-06, note: "32 = PCIe 5 (CXL 1.1/2.0), 64 = PCIe 6 (CXL 3.x), 128 = PCIe 7 (CXL 4.0)"}
+    signalling: {v: "serial (PCIe/CXL): NRZ at 32 GT/s; PAM4 with 256 B flits, FEC and CRC at 64 and 128 GT/s", tag: vendor spec, src: S-BX-05}
+    data_width_bits: {v: [8, 16], unit: "lanes per device (x8 E3.S module, x16 card)", tag: vendor spec, src: S-BX-09}
+  bandwidth:
+    per_module_GBps: {v: [32, 256], unit: "GB/s per direction, raw", tag: estimate, src: S-BX-05, note: "lanes x GT/s / 8: x8 Gen5 32, x16 Gen5 64, x16 Gen6 128, x16 Gen7 256; before flit/CRC/FEC overhead; CXL 3.0 paper quotes 256 GB/s for x16 Gen6 counting both directions"}
+  energy_pJ_per_bit: {v: [5, 6], unit: "pJ/bit", tag: vendor spec, src: S-BX-21, note: "32 Gb/s SerDes, 1 TX + 1 RX + PLL, IBM POWER10 PHY target; one link end-to-end PHY only, no protocol or controller; PCIe 5 ~0.2 W per lane per S-BX-17"}
+  topology: {v: "serial link, point-to-point or through a CXL switch", tag: vendor spec, src: S-BX-05}
+  why_chosen: "About 4x the bandwidth per CPU pin of a DDR channel, full duplex, longer reach and independence from the DRAM generation; paid for in ~100-160 ns of extra latency, SerDes energy and a controller chip."
+
+- id: cxl_type3_e3s_module
+  name: "CXL Type-3 memory expander, E3.S 2T module"
+  family: CXL
+  kind: module
+  jedec: {v: "not JEDEC (CXL 2.0 Type 3 device; EDSFF E3.S 2T form factor, SNIA SFF); DRAM inside is JEDEC DDR5", tag: vendor spec, src: S-BX-09}
+  status: {v: "sampling since Aug 2023 (Micron CZ120); customer-validated Apr 2025 (SK hynix 96 GB); CXL 3.2 PCIe 6 versions listed 2025-2026", tag: vendor spec, src: S-BX-10, note: "Samsung targets CXL 3.2 mass production in 2026 per TrendForce (S-BX-26)"}
+  interface:
+    data_width_bits: {v: 8, unit: "PCIe lanes", tag: vendor spec, src: S-BX-09}
+    pin_rate_Gbps: {v: [32, 64], unit: "GT/s per lane", tag: vendor spec, src: S-BX-11, note: "PCIe 5.0 (CXL 2.0) or PCIe 6.0 (CXL 3.2)"}
+    signalling: {v: "serial (PCIe/CXL)", tag: vendor spec, src: S-BX-09}
+  bandwidth:
+    per_module_GBps: {v: [36, 72], unit: "GB/s", tag: vendor spec, src: S-BX-11, note: "36 GB/s = Gen5 x8 module at 2:1 read:write (S-BX-09, S-BX-10); 72 GB/s = Samsung CMM-D CXL 3.2 PCIe 6.0"}
+  capacity:
+    module_GB: {v: [96, 256], unit: "GB", tag: vendor spec, src: S-BX-11}
+  latency_ns: {v: [214, 271], unit: "ns idle load-to-use (ASIC devices; local DDR5 111-117 ns)", tag: paper, src: S-BX-02, note: "Melody Table 1; added ~100-157 ns; FPGA device 394 ns"}
+  power_W: {v: [27, 31], unit: "W typical (128/256 GB)", tag: vendor spec, src: S-BX-09}
+  topology: {v: "serial link from CPU root port to module in a front drive bay", tag: vendor spec, src: S-BX-09}
+  buffers_or_logic: {v: "CXL controller (PHY, link layer, CXL.mem transaction layer, DDR4/DDR5 memory controller, ECC, scrub); e.g. Microchip SMC 2000 with two 64-bit DDR channels", tag: press, src: S-BX-09, note: "controller identity from search snippet of Tom's Hardware / StorageReview"}
+  ecc_ras: {v: "SECDED, SDDC ECC, post-package repair (Micron CZ120)", tag: press, src: S-BX-09, note: "search snippet only for the RAS list"}
+  form_factor: {v: "EDSFF E3.S 2T", tag: vendor spec, src: S-BX-11}
+  price_usd_per_GB: {v: null, tag: estimate, src: S-BX-09, note: "no public price found"}
+  used_in: {v: "Intel Xeon 6 and AMD EPYC servers; Azure M-series CXL preview (Nov 2025) and Mv4 with CXL private preview (Nov 2026)", tag: vendor spec, src: S-BX-13}
+  why_chosen: "Adds capacity (and some bandwidth) beyond the DIMM slots without a second CPU; gives up ~100-160 ns of latency, ~30 W per module and bandwidth per GB."
+
+- id: cxl_aic_expander
+  name: "CXL memory expander controller / add-in card with DIMM slots"
+  family: CXL
+  kind: product
+  jedec: {v: "not JEDEC (CXL 2.0; DIMMs are JEDEC DDR4/DDR5 RDIMMs)", tag: vendor spec, src: S-BX-12}
+  status: {v: "announced Jul 2024 (Marvell Structera); Astera Leo CXL 2.0 in Azure preview Nov 2025", tag: vendor spec, src: S-BX-07}
+  interface:
+    channels: {v: [2, 4], unit: "DDR channels per controller", tag: vendor spec, src: S-BX-12, note: "Structera X/A: 4 channels; up to 3 DDR4 DIMMs per channel"}
+    data_width_bits: {v: 16, unit: "PCIe 5 lanes (x16 or 2 x8 to two hosts)", tag: vendor spec, src: S-BX-12}
+  bandwidth:
+    per_module_GBps: {v: 52, unit: "GB/s measured read, x16 Gen5, 2 DDR5 channels", tag: paper, src: S-BX-02, note: "Melody CXL-D; raw link 64 GB/s per direction"}
+  capacity:
+    module_GB: {v: [2048, 4096], unit: "GB per controller", tag: vendor spec, src: S-BX-12, note: "Astera Leo up to 2 TB (S-BX-07); Structera up to 4 TB"}
+  latency_ns: {v: 239, unit: "ns idle (x16, DDR5); 333 ns from remote socket", tag: paper, src: S-BX-02}
+  buffers_or_logic: {v: "CXL controller with 4 DDR channels; optional 16 Arm Neoverse V2 cores (Structera A, 200 GB/s to local DRAM), inline compression, encryption", tag: vendor spec, src: S-BX-12}
+  used_in: {v: "memory expansion and DDR4 reuse in cloud servers", tag: vendor spec, src: S-BX-12}
+  why_chosen: "Reuses old DDR4 DIMMs or adds terabytes per server; the x16 link (64 GB/s per direction) caps bandwidth well below the DRAM behind it."
+
+- id: cxl_memory_pool
+  name: "CXL memory pool (switched, multi-host)"
+  family: CXL
+  kind: product
+  jedec: {v: "not JEDEC (CXL 2.0 pooling with single-level switch; CXL 3.0 sharing and multi-level switching)", tag: vendor spec, src: S-BX-05}
+  status: {v: "research and early deployments (Alibaba Beluga KV-cache pool, SIGMOD 2026); no general public-cloud pool product found", tag: paper, src: S-BX-16}
+  latency_ns: {v: [500, 750], unit: "ns", tag: paper, src: S-BX-02, note: "Melody Fig. 1 CXL+switch ~600 ns; Beluga ~750 ns per 64 B through an XConn switch (prior notes, re-check); Pond: >180 ns added for rack-scale pools"}
+  why_chosen: "Returns stranded memory (6-25% at Azure) to a shared pool; Pond estimated 7% DRAM cost saving; gives up latency and adds switch hardware and failure domains."
+
+- id: omi_ddimm
+  name: "OMI DDIMM (OpenCAPI Open Memory Interface, IBM POWER10/Power11)"
+  family: CXL
+  kind: module
+  jedec: {v: "not JEDEC as a protocol (OpenCAPI OMI, now held by the CXL Consortium); PHY spec lists '32.0 Gbps for JEDEC Applications'", tag: vendor spec, src: S-BX-21, note: "whether the DDIMM form factor itself is a published JEDEC standard was not verified"}
+  status: {v: "shipping since 2021 (POWER10), DDR5 DDIMMs with Power11 (2025)", tag: press, src: S-BX-23}
+  interface:
+    data_width_bits: {v: 8, unit: "lanes per DDIMM", tag: vendor spec, src: S-BX-20}
+    pin_rate_Gbps: {v: [25.6, 32], unit: "Gb/s per lane", tag: vendor spec, src: S-BX-22}
+    signalling: {v: "serial differential NRZ (OIF-28G-MR class)", tag: vendor spec, src: S-BX-22}
+  bandwidth:
+    per_module_GBps: {v: 25.6, unit: "GB/s DDR4-3200 per DDIMM (one 64-bit channel); 410 GB/s per POWER10 chip with 16 DDIMMs", tag: vendor spec, src: S-BX-20}
+  capacity:
+    module_GB: {v: [16, 256], unit: "GB", tag: vendor spec, src: S-BX-22, note: "1U 16-128 GB; 2U beyond 256 GB"}
+  energy_pJ_per_bit: {v: [5, 6], unit: "pJ/bit", tag: vendor spec, src: S-BX-21, note: "host PHY target, TX+RX+PLL, at 32 Gb/s"}
+  latency_ns: {v: [6, 10], unit: "ns added vs direct DDR", tag: vendor spec, src: S-BX-20, note: "<10 ns (POWER10 Hot Chips 2020); 6-8 ns (Power11, IBM via STH)"}
+  buffers_or_logic: {v: "one buffer chip per DDIMM (Microchip SMC 1000 for DDR4) replacing RCD + data buffers", tag: vendor spec, src: S-BX-22}
+  form_factor: {v: "84-pin differential DIMM (DDIMM), 1U or 2U", tag: vendor spec, src: S-BX-22}
+  used_in: {v: "IBM Power10, Power11 servers (and IBM Z per IT Jungle)", tag: press, src: S-BX-24}
+  why_chosen: "Six times the bandwidth per mm of die edge of DDR4 and DDR-generation independence at under 10 ns extra latency; stayed a single-vendor ecosystem."
+
+# ---------------- Processing-in-memory ----------------
+- id: hbm2_pim
+  name: "Samsung HBM-PIM (Aquabolt-XL, HBM2 with in-bank compute)"
+  family: PIM
+  kind: stack
+  jedec: {v: "not JEDEC (works with JEDEC HBM2 controllers; an HBM-PIM standard announced for 2022 never published)", tag: press, src: S-BX-107}
+  status: {v: "announced Feb 2021; customer trials (Xilinx Alveo, AMD MI100-PIM cluster 2023); no volume product", tag: vendor spec, src: S-BX-101}
+  interface:
+    bank_groups_banks: {v: "32 PCUs per PIM die, one per bank pair", tag: press, src: S-BX-108, note: "placement per TechInsights S-BX-117; see Conflicts"}
+  bandwidth:
+    per_device_GBps: {v: "internal x4 of external", unit: "ratio internal/external", tag: vendor spec, src: S-BX-101}
+  capacity:
+    die_Gb: {v: 4, unit: "Gb per PIM die (standard HBM2 die 8 Gb)", tag: press, src: S-BX-108}
+    device_or_stack_GB: {v: 6, unit: "GB (4 PIM dies + 4 standard dies)", tag: press, src: S-BX-108}
+  compute: {v: "16-wide FP16 SIMD per PCU at 300 MHz; ~1.2 TFLOPS per stack; nine instructions", tag: press, src: S-BX-108, note: "ISSCC 2021 title 1.2 TFLOPS (S-BX-109)"}
+  energy_pJ_per_bit: {v: "3.5x lower energy per bit transferred than reading out", tag: paper, src: S-BX-110, note: "ISCA 2021 abstract; PIM adds 5.4% chip energy (S-BX-107)"}
+  buffers_or_logic: {v: "programmable computing units in the DRAM die (20 nm DRAM process), ~27% of die area", tag: paper, src: S-BX-113}
+  used_in: {v: "Xilinx Alveo trial (2.5x perf, -62% system power on RNN-T, vendor); AMD MI100-PIM 96-GPU research cluster", tag: press, src: S-BX-107}
+  why_chosen: "Brings bank-level bandwidth to GEMV without crossing the I/O; gives up half the bits of each PIM die and needs a custom software stack."
+
+- id: gddr6_aim
+  name: "SK hynix GDDR6-AiM (Accelerator-in-Memory) and AiMX card"
+  family: PIM
+  kind: device
+  jedec: {v: "not JEDEC (GDDR6-based)", tag: vendor spec, src: S-BX-106}
+  status: {v: "ISSCC 2022 device; AiMX prototype cards 2023-2026 (OCP 2025, CES 2026); no volume product", tag: press, src: S-BX-116}
+  interface:
+    pin_rate_Gbps: {v: 16, unit: "Gb/s per pin", tag: paper, src: S-BX-106}
+    data_width_bits: {v: 16, unit: "bits per die", tag: estimate, src: S-BX-106, note: "x16 implied by 32 GB/s at 16 Gb/s"}
+  bandwidth:
+    per_device_GBps: {v: [32, 512], unit: "GB/s external vs internal per die (peak, burst)", tag: vendor spec, src: S-BX-106}
+  capacity:
+    die_Gb: {v: 8, unit: "Gb", tag: paper, src: S-BX-106}
+    module_GB: {v: [16, 32], unit: "GB per AiMX card", tag: vendor spec, src: S-BX-106}
+  compute: {v: "512 GFLOPS BF16 per die at 1 GHz (ISSCC title says 1 TFLOPS)", tag: vendor spec, src: S-BX-106}
+  voltage: {v: "1.25 V", tag: paper, src: S-BX-106}
+  buffers_or_logic: {v: "MAC units at every bank, 20-25% of die area; AiMX card uses 2 FPGAs as controllers", tag: paper, src: S-BX-113}
+  used_in: {v: "AiMX prototype: attention (MHA) offload from GPUs when batch > 1", tag: vendor spec, src: S-BX-106}
+  why_chosen: "16x internal bandwidth for memory-bound attention/GEMV; costs die area, capacity (8 Gb) and needs an FPGA-hosted card and custom software."
+
+- id: lpddr5x_pim
+  name: "Samsung LPDDR5X-PIM (and LPDDR6 PIM standard in development)"
+  family: PIM
+  kind: package
+  jedec: {v: "JEDEC LPDDR6 PIM standard previewed Apr 2026, nearing completion; LPDDR5X-PIM itself not a JEDEC standard", tag: JEDEC, src: S-BX-105, note: "via public press summaries; JEDEC release text not fetched"}
+  status: {v: "presented Hot Chips Aug 2026; possible first commercial use in Samsung GAIA AI-PC chip, mass production as early as 2027 (reported)", tag: press, src: S-BX-104}
+  interface:
+    data_width_bits: {v: 64, unit: "bits per package", tag: vendor spec, src: S-BX-103}
+    pin_rate_Gbps: {v: 9.6, unit: "Gb/s", tag: vendor spec, src: S-BX-103}
+  bandwidth:
+    per_device_GBps: {v: [76.8, 614], unit: "GB/s external vs internal (PIM) per x64 package", tag: vendor spec, src: S-BX-103}
+  capacity:
+    device_or_stack_GB: {v: 16, unit: "GB (four dies per rank, 561-ball package)", tag: vendor spec, src: S-BX-103}
+  compute: {v: "~1.2 TFLOPS FP8 / 2.4 TOPS with SINT4 weights per package; one PIM block per bank (16)", tag: vendor spec, src: S-BX-103}
+  buffers_or_logic: {v: "PIM block in every bank; Address Alignment Mode lets a standard LPDDR controller drive it", tag: press, src: S-BX-104}
+  used_in: {v: "demo: Llama-3.1-8B 81.3 vs 27.0 tokens/s (3.01x) vs plain LPDDR5X (vendor)", tag: vendor spec, src: S-BX-103}
+  why_chosen: "8x the package's external bandwidth for on-device LLM decode at LPDDR cost; gives up die area/bits and needs PIM-aware software."
+
+- id: upmem_pim_dimm
+  name: "UPMEM PIM DIMM (DDR4 with DPUs in the DRAM die)"
+  family: PIM
+  kind: module
+  jedec: {v: "not JEDEC as PIM; standard DDR4 DIMM form factor and interface", tag: vendor spec, src: S-BX-112}
+  status: {v: "available; 2,556-DPU real system characterised in 2021 (PrIM); 2025-2026 status unconfirmed", tag: paper, src: S-BX-111}
+  interface:
+    pin_rate_Gbps: {v: 2.4, unit: "Gb/s (DDR4-2400)", tag: vendor spec, src: S-BX-112}
+  bandwidth:
+    per_module_GBps: {v: 89.6, unit: "GB/s internal per DIMM (128 DPUs x 0.7 GB/s)", tag: estimate, src: S-BX-111, note: "arithmetic from 700 MB/s per DPU; 2,556 DPUs = 1.7 TB/s aggregate (paper)"}
+  capacity:
+    die_Gb: {v: 4, unit: "Gb per die (8 DPUs per die)", tag: vendor spec, src: S-BX-112}
+    module_GB: {v: 8, unit: "GB per DIMM (128 DPUs)", tag: vendor spec, src: S-BX-112}
+  compute: {v: "32-bit RISC DPUs at 350 MHz shipped (500 MHz design), 8x8 multiply only, no FP", tag: paper, src: S-BX-111}
+  energy_pJ_per_bit: {v: 2.3, unit: "pJ/bit DRAM-to-DPU (~150 pJ per 64-bit operand, vendor) vs ~47 pJ/bit to a host CPU (vendor, 2019)", tag: vendor spec, src: S-BX-112}
+  used_in: {v: "research systems (ETH PrIM: 23.2x a Xeon on average over 16 benchmarks, 2,556 DPUs)", tag: paper, src: S-BX-111}
+  why_chosen: "General-purpose cores next to every DRAM bank for memory-bound integer work; DRAM-process logic is slow, has no FP, and DPUs can only talk through the host."
+
+# ---------------- Flash and storage-class memory ----------------
+- id: hbf
+  name: "High Bandwidth Flash (HBF)"
+  family: flash
+  kind: stack
+  jedec: {v: "not JEDEC; open spec via OCP (Aug 2026), SanDisk + SK hynix MoU (Aug 2025)", tag: press, src: S-BX-202}
+  status: {v: "planned: first die taped out Aug 2026; first inference-product samples 2027 (SanDisk, Aug 2026)", tag: press, src: S-BX-203}
+  interface:
+    signalling: {v: "UCIe to the host die (OCP spec)", tag: press, src: S-BX-202}
+  bandwidth:
+    per_device_GBps: {v: 1600, unit: "GB/s read per 16-high stack (gen 1 target); OCP grades 400-3000", tag: vendor spec, src: S-BX-203}
+  capacity:
+    die_Gb: {v: 256, unit: "Gb NAND per die", tag: vendor spec, src: S-BX-201}
+    device_or_stack_GB: {v: 512, unit: "GB per 16-high stack", tag: vendor spec, src: S-BX-203}
+  latency_ns: {v: null, tag: press, src: S-BX-201, note: "'microseconds'; no number published"}
+  endurance: {v: null, tag: press, src: S-BX-203, note: "not published; needs 'thermal and endurance qualification'"}
+  topology: {v: "TSV-stacked NAND dies on a logic base die, co-packaged next to an accelerator like HBM", tag: press, src: S-BX-204}
+  price_usd_per_GB: {v: null, tag: press, src: S-BX-203, note: "claimed '8 to 16 times the capacity of HBM at a similar cost'"}
+  why_chosen: "HBM-class bandwidth with ~14x HBM capacity per stack for read-mostly weights; gives up latency (microseconds) and write endurance."
+
+- id: optane_pmem
+  name: "Intel Optane DC Persistent Memory (3D XPoint DIMM)"
+  family: flash
+  kind: module
+  jedec: {v: "not JEDEC: DDR-T protocol on the DDR4 mechanical/electrical interface", tag: paper, src: S-BX-207}
+  status: {v: "launched Apr 2019; Micron exited 3D XPoint Mar 2021; Intel wind-down Jul 2022 ($559M inventory impairment)", tag: press, src: S-BX-208}
+  interface:
+    signalling: {v: "DDR-T (DDR4 pins, variable-latency protocol)", tag: paper, src: S-BX-207}
+  bandwidth:
+    per_module_GBps: {v: [2.3, 6.6], unit: "GB/s max write / read per DIMM (measured)", tag: paper, src: S-BX-207}
+  capacity:
+    module_GB: {v: [128, 512], unit: "GB", tag: paper, src: S-BX-207}
+  latency_ns: {v: 305, unit: "ns random load (DRAM 81 ns on the same platform); 169 ns sequential", tag: paper, src: S-BX-207}
+  price_usd_per_GB: {v: [5.4, 7.0], unit: "USD/GB, 128 GB module, Apr 2019", tag: press, src: S-BX-210, note: "search snippets only"}
+  used_in: {v: "Intel Cascade Lake and later Xeon only", tag: paper, src: S-BX-207}
+  why_chosen: "Cheaper-than-DRAM persistent capacity on the memory bus; lost because it was 4x slower than DRAM, far costlier than NAND, single-vendor and Intel-CPU-only."
+
+- id: nvme_ssd_gen5_gen6
+  name: "Enterprise NVMe SSD (PCIe 5.0 / 6.0 x4, TLC NAND)"
+  family: flash
+  kind: product
+  jedec: {v: "not JEDEC (NVMe over PCIe; NAND per ONFI/Toggle)", tag: vendor spec, src: S-BX-211}
+  status: {v: "PCIe 6.0 drives in mass production 2026 (Micron 9650 Feb 2026, Samsung PM1763 Jul 2026)", tag: press, src: S-BX-212}
+  bandwidth:
+    per_module_GBps: {v: [14, 28.4], unit: "GB/s sequential read per drive (Gen5 ~14, Gen6 28-28.4)", tag: vendor spec, src: S-BX-212}
+  latency_ns: {v: [70000, 75000], unit: "ns (4 KiB random read, QD1)", tag: vendor spec, src: S-BX-213, note: "search snippets only"}
+  power_W: {v: 25, unit: "W max (Micron 9650)", tag: vendor spec, src: S-BX-211}
+  price_usd_per_GB: {v: 0.16, unit: "USD/GB raw 512 Gb TLC wafer spot, 2026-12-07 (DRAM DDR5 spot ~29 USD/GB)", tag: analyst estimate, src: S-BX-214, note: "spike-regime prices; wafer, not finished SSD"}
+  used_in: {v: "KV-cache offload tiers (NVIDIA Dynamo G3, CMX G3.5; DeepSeek 3FS)", tag: vendor spec, src: S-BX-216}
+  why_chosen: "~180x cheaper per GB than DRAM for capacity; ~1000x higher latency than DRAM and finite write endurance."
+
+- id: low_latency_slc_nand
+  name: "Low-latency SLC NAND (Kioxia XL-FLASH, Samsung Z-NAND)"
+  family: flash
+  kind: device
+  jedec: {v: "not JEDEC", tag: vendor spec, src: S-BX-220}
+  status: {v: "XL-FLASH gen 1/2 shipping; gen 3 samples planned Mar 2027 (announced 2026-11-25)", tag: vendor spec, src: S-BX-219}
+  capacity:
+    die_Gb: {v: 128, unit: "Gb SLC die (256 Gb MLC)", tag: vendor spec, src: S-BX-220}
+  latency_ns: {v: [3000, 5000], unit: "ns array read (gen 3 3 us; gen 1/2 <5 us; TLC ~40-60 us)", tag: vendor spec, src: S-BX-219}
+  why_chosen: "One bit per cell and many small planes cut read latency ~10x; costs bits per die and still microseconds."
+
+# ---------------- On-chip SRAM ----------------
+- id: sram_onchip_hd
+  name: "On-chip SRAM, leading-edge high-density macro (reference)"
+  family: SRAM
+  kind: device
+  jedec: {v: "not JEDEC", tag: paper, src: S-BX-243}
+  status: {v: "shipping in every logic node", tag: paper, src: S-BX-244}
+  capacity:
+    density_Mb_per_mm2: {v: 38.1, unit: "Mb/mm2 (TSMC N2 macro, ISSCC 2025); DRAM 16 Gb 1b die ~431 Mb/mm2", tag: paper, src: S-BX-243, note: "DRAM density from lead S-BX-251"}
+    bitcell_um2: {v: 0.021, unit: "um2 HD bitcell at TSMC N5, N3E and Intel 18A; TSMC N2 0.0175 reported", tag: paper, src: S-BX-244, note: "N5/N3E via secondary S-BX-245"}
+  energy_pJ_per_bit: {v: 0.16, unit: "pJ/bit, 32-bit read from 32 KB SRAM at 45 nm (5 pJ); off-chip LPDDR2 20 pJ/bit (640 pJ)", tag: paper, src: S-BX-247}
+  price_usd_per_GB: {v: [66, 73], unit: "USD/GB silicon floor (macro only, 100% yield, N3-N5 wafer $17-20k)", tag: estimate, src: S-BX-250, note: "DRAM manufacturing cost ~3 USD/GB (estimate); real chips with logic 100-150x DRAM"}
+  why_chosen: "Fastest, lowest-energy memory, right next to compute; ~11x less dense than DRAM and on expensive logic wafers, and the cell stopped shrinking."
+
+- id: groq_lpu_sram
+  name: "Groq LPU / NVIDIA Groq 3 LPX (SRAM as main memory)"
+  family: SRAM
+  kind: product
+  jedec: {v: "not JEDEC", tag: vendor spec, src: S-BX-234}
+  status: {v: "GroqChip gen 1 (14 nm) in Groq systems (576-chip Llama-2-70B demo Nov 2023); NVIDIA Groq 3 LPX in full production Aug 2026", tag: vendor spec, src: S-BX-235, note: "demo from S-BX-231"}
+  bandwidth:
+    per_device_GBps: {v: [80000, 150000], unit: "GB/s on-die SRAM per chip (gen 1 80 TB/s; Groq 3 LPU 150 TB/s)", tag: vendor spec, src: S-BX-234}
+    per_module_GBps: {v: 40000000, unit: "GB/s SRAM per 256-LPU rack (40 PB/s)", tag: vendor spec, src: S-BX-234}
+  capacity:
+    device_or_stack_GB: {v: [0.23, 0.5], unit: "GB SRAM per chip (230 MB gen 1; 500 MB Groq 3)", tag: vendor spec, src: S-BX-234}
+    module_GB: {v: 128, unit: "GB SRAM per 256-LPU rack", tag: vendor spec, src: S-BX-234}
+  used_in: {v: "LLM decode; Groq 3 LPX paired with Rubin GPUs (288 GB HBM4 each)", tag: press, src: S-BX-233}
+  why_chosen: "Weights in SRAM give ~TB/s-per-chip bandwidth and deterministic latency; capacity is so small that a 70B model needs hundreds of chips (576 in the 2023 demo)."
+
+- id: cerebras_wse3_sram
+  name: "Cerebras WSE-3 (wafer-scale, 44 GB SRAM)"
+  family: SRAM
+  kind: product
+  jedec: {v: "not JEDEC", tag: vendor spec, src: S-BX-236}
+  status: {v: "announced Mar 2024, shipping in CS-3 systems", tag: vendor spec, src: S-BX-236}
+  bandwidth:
+    per_device_GBps: {v: 21000000, unit: "GB/s (21 PB/s) aggregate SRAM", tag: vendor spec, src: S-BX-238}
+  capacity:
+    device_or_stack_GB: {v: 44, unit: "GB SRAM per wafer (46,225 mm2, TSMC 5 nm)", tag: vendor spec, src: S-BX-236}
+  used_in: {v: "inference: 70B model split across as few as four systems; training: weights streamed from external MemoryX (DRAM + flash)", tag: vendor spec, src: S-BX-238}
+  why_chosen: "A whole wafer of SRAM next to 900,000 cores; one wafer holds about one HBM3E stack's worth of bytes."
+
+- id: amd_3d_vcache
+  name: "AMD 3D V-Cache (hybrid-bonded stacked SRAM die)"
+  family: SRAM
+  kind: stack
+  jedec: {v: "not JEDEC", tag: paper, src: S-BX-241}
+  status: {v: "shipping since 2022 (Milan-X, Ryzen X3D); 2nd gen 2023; SRAM die under the CCD in 9800X3D (Nov 2024)", tag: press, src: S-BX-240}
+  bandwidth:
+    per_device_GBps: {v: [2000, 2500], unit: "GB/s die-to-die (gen 1 >2 TB/s, gen 2 up to 2.5 TB/s)", tag: press, src: S-BX-241}
+  capacity:
+    device_or_stack_GB: {v: 0.064, unit: "GB (64 MB) per stacked die; Genoa-X 1,152 MB L3 per socket", tag: press, src: S-BX-240}
+  latency_ns: {v: "+4 cycles on an L3 hit", tag: press, src: S-BX-240}
+  topology: {v: "TSMC SoIC hybrid (Cu-Cu) bonding with TSVs, 9 um TSV pitch (gen 1)", tag: paper, src: S-BX-241, note: "search snippet of ISSCC 2022 slides"}
+  why_chosen: "Triples L3 per CCD without enlarging the logic die; costs a second die, bonding, and thermal limits on the CCD."
+
+# ---------------- DRAM cell reference and emerging memory ----------------
+- id: dram_1t1c_cell
+  name: "DRAM 1T1C cell (reference for all DRAM families)"
+  family: DDR
+  kind: device
+  jedec: {v: "refresh rules: JESD79-4 (DDR4) 64 ms window, tREFI 7.8 us; JESD79-5 (DDR5) 32 ms, tREFI 3.9 us (<=85 C)", tag: JEDEC, src: S-BX-123, note: "via a third-party copy of JESD79-5 and a vendor DDR4 datasheet (S-BX-124)"}
+  status: {v: "10 nm-class nodes 1x, 1y, 1z, 1a, 1b, 1c (1-gamma: Micron samples Feb 2025, first Micron EUV node)", tag: press, src: S-BX-130}
+  capacity:
+    die_Gb: {v: [16, 32], unit: "Gb per DDR5 die (16 Gb mainstream; 24 Gb samples Dec 2021; 32 Gb announced Sep 2023)", tag: press, src: S-BX-128, note: "32 Gb from S-BX-126 and S-BX-127"}
+  cell_capacitance_fF: {v: [6, 10], unit: "fF (~40,000 electrons)", tag: analyst estimate, src: S-BX-120, note: "S-BX-122 gives ~6-7 fF and ~100:1 aspect ratio"}
+  refresh_overhead: {v: [4.5, 10.5], unit: "% of time blocked (tRFC/tREFI, all-bank): 8 Gb DDR4 4.5%, 32 Gb DDR5 10.5%", tag: estimate, src: S-BX-123, note: "arithmetic from S-BX-123/124/125"}
+  why_chosen: "Densest cheap read/write memory; the capacitor leaks (refresh), stopped shrinking (~2x density per decade lately), and logic on its process is slow."
+
+- id: dram_4f2_vct_3d
+  name: "4F2 vertical-channel-transistor DRAM and 3D (stacked-cell) DRAM"
+  family: emerging
+  kind: device
+  jedec: {v: "not JEDEC (research/development)", tag: press, src: S-BX-132}
+  status: {v: "Samsung 4F2 VCT working 10a die (reported Apr 2026), mass production 2028 reported, not committed; SK hynix 5-layer 3D DRAM 56.1% test yield (VLSI 2024)", tag: press, src: S-BX-132, note: "see S-BX-133, S-BX-134"}
+  why_chosen: "4F2 gives up to ~30% density over 6F2 and stacking could resume density growth; needs vertical transistors, hybrid-bonded periphery and many-layer epitaxy."
+
+- id: igzo_dram
+  name: "Oxide-semiconductor (IGZO) DRAM: 2T0C and OCTRAM"
+  family: emerging
+  kind: device
+  jedec: {v: "not JEDEC (research)", tag: paper, src: S-BX-137}
+  status: {v: "research: imec 2T0C (IEDM 2020/2021), Kioxia + Nanya OCTRAM (IEDM 2024)", tag: paper, src: S-BX-139}
+  retention_s: {v: [100, 1000], unit: "s (imec >400 s, >1,000 s; Kioxia >100 s) vs 0.032-0.064 s for DRAM", tag: paper, src: S-BX-137}
+  off_current_A: {v: 1.0e-18, unit: "A per cell (Kioxia, <1 aA)", tag: vendor spec, src: S-BX-139}
+  why_chosen: "Wide-bandgap transistor leaks ~10,000x less, so refresh nearly disappears and layers can be stacked in back-end; lower on-current and reliability still open."
+
+- id: nvdram_fe
+  name: "Ferroelectric NVDRAM (Micron, IEDM 2023)"
+  family: emerging
+  kind: device
+  jedec: {v: "not JEDEC (research; LPDDR5 command protocol)", tag: paper, src: S-BX-141}
+  status: {v: "research demonstration Dec 2023; no product announced", tag: press, src: S-BX-142}
+  capacity:
+    die_Gb: {v: 32, unit: "Gb, two stacked layers, 4F2 at 48 nm pitch", tag: paper, src: S-BX-141}
+    density_Gb_per_mm2: {v: 0.45, unit: "Gb/mm2", tag: paper, src: S-BX-141}
+  why_chosen: "DRAM-like speed with non-volatility and a stackable 1T1C ferroelectric cell; cost and product path unproven."
+
+- id: emram
+  name: "Embedded MRAM (STT-MRAM in logic processes)"
+  family: emerging
+  kind: device
+  jedec: {v: "not JEDEC", tag: press, src: S-BX-146}
+  status: {v: "TSMC 22 nm eMRAM in production; 16 nm FinFET eMRAM (NXP automotive, 2023); Samsung 14 nm, 8 nm planned 2026", tag: press, src: S-BX-146, note: "Samsung plan via S-BX-147 snippet"}
+  endurance: {v: 1000000, unit: "write cycles ('up to 1 million update cycles')", tag: press, src: S-BX-146}
+  why_chosen: "Replaces embedded flash below 28 nm as non-volatile on-chip memory; too slow to write and not dense enough to replace SRAM caches."
+
+- id: edram
+  name: "Embedded DRAM (IBM POWER L3, Intel Crystalwell L4)"
+  family: emerging
+  kind: device
+  jedec: {v: "not JEDEC", tag: press, src: S-BX-143}
+  status: {v: "historic: IBM POWER L3 caches up to POWER9 (14 nm); IBM moved to SRAM L3 at 7 nm (POWER10, up to 120 MB); Intel 128 MB Crystalwell L4 2013-2016", tag: press, src: S-BX-143}
+  capacity:
+    device_or_stack_GB: {v: 0.128, unit: "GB (Crystalwell 128 MB on a ~77 mm2 die)", tag: press, src: S-BX-145, note: "search snippets only"}
+  why_chosen: "Denser on-chip cache than SRAM at the cost of capacitor process steps and refresh; abandoned as logic nodes made the capacitor costly."

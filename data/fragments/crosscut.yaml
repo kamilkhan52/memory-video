@@ -1,0 +1,168 @@
+# Cross-cutting axes and comparisons (family code XC). Sources: docs/sources/crosscut.md (S-XC-NN).
+# Entries are axes/comparisons, not memory types. Each entry: id, name, family: crosscut, kind: axis | comparison |
+# system | workload, a `what` string, then named value objects {v, unit, tag, src, note} (SCHEMA.md convention).
+# Tags: JEDEC | vendor spec | paper | press | analyst estimate | sim | model | estimate.
+# Compiled 2026-12-15.
+
+- id: xc_energy_per_bit_ladder
+  name: "Energy per bit by distance and interface"
+  family: crosscut
+  kind: comparison
+  what: "pJ per bit moved; scope (device, link, subsystem) given in each note. Not all rows are comparable."
+  sram_8kB_64b_read_45nm:   {v: 0.16, unit: "pJ/bit", tag: paper, src: S-XC-02, note: "10 pJ per 64-bit read, 45 nm 0.9 V (Horowitz ISSCC 2014 Fig. 1.1.9); array only"}
+  sram_8kB_64b_read_40nm:   {v: 0.22, unit: "pJ/bit", tag: paper, src: S-XC-03, note: "14 pJ per 64-bit read at 40 nm; projected 2.1 pJ (0.033 pJ/bit) at 10 nm (Keckler 2011)"}
+  cache_1MB_64b_read_45nm:  {v: 1.6, unit: "pJ/bit", tag: paper, src: S-XC-02, note: "100 pJ per 64-bit read"}
+  onchip_wire_per_mm_40nm:  {v: 0.12, unit: "pJ/bit/mm", tag: model, src: S-XC-03, note: "310 pJ for 256 bits over 10 mm at 40 nm; projected 174 pJ (0.068 pJ/bit/mm)"}
+  dram_access_ddr3_era:     {v: [20, 41], unit: "pJ/bit", tag: model, src: S-XC-02, note: "1.3-2.6 nJ per 64-bit DRAM access (45 nm era) / 64; whole access incl. I/O"}
+  dram_interface_ddr3_era:  {v: [20, 30], unit: "pJ/bit", tag: paper, src: S-XC-03, note: "interface only, 4 Gb/s pins, 45 nm; plus DRAM access 8-15 pJ/bit (Keckler citing Vogelsang MICRO 2010)"}
+  gddr5_system:             {v: 14.0, unit: "pJ/bit", tag: paper, src: S-XC-01, note: "O'Connor 2017 Fig. 1a label; whole DRAM access energy at system level"}
+  gddr6_device:             {v: 7.5, unit: "pJ/bit", tag: vendor spec, src: S-XC-07, note: "Micron table, device average; search snippet only"}
+  gddr6x_device:            {v: 7.25, unit: "pJ/bit", tag: vendor spec, src: S-XC-07, note: "Micron table, device average, PAM4; search snippet only"}
+  gddr5x_device:            {v: 8.0, unit: "pJ/bit", tag: vendor spec, src: S-XC-07, note: "Micron table; search snippet only"}
+  hbm2_total_model:         {v: 3.97, unit: "pJ/bit", tag: paper, src: S-XC-01, note: "model: activation 1.21 (avg) + on-die movement 2.24 + interposer I/O 0.3; 3.92 incl. ECC in another passage"}
+  hbm2_activation_avg:      {v: 1.21, unit: "pJ/bit", tag: paper, src: S-XC-01, note: "average over GPU workloads; 909 pJ per 1 KB row activation"}
+  hbm2_activation_full_row: {v: 0.11, unit: "pJ/bit", tag: model, src: S-XC-01, note: "909 pJ / 8192 bits if the whole row is used"}
+  hbm2_ondie_movement:      {v: 2.24, unit: "pJ/bit", tag: paper, src: S-XC-01, note: "sense amp -> central stripe -> TSV -> base-die bumps, ~9.9 mm"}
+  hbm2_interposer_io:       {v: 0.3, unit: "pJ/bit", tag: paper, src: S-XC-01, note: "actual toggle rates; 0.80 at 50% activity (Table 3)"}
+  fgdram_proposal:          {v: 1.95, unit: "pJ/bit", tag: paper, src: S-XC-01, note: "proposal, not a product; target '1 TB/s, 2 pJ/bit DRAM'"}
+  hbm3e_h200_measured:      {v: 6.9, unit: "pJ/bit", tag: model, src: S-XC-04, note: "248 W measured HBM3E power / (4.52 TB/s x 8); read microbenchmark at 94% of peak; incl. standby and refresh; DRAM side"}
+  hbm4_read_model:          {v: [6.24, 6.73], unit: "pJ/bit", tag: paper, src: S-XC-04, note: "modelled read energy 4.8-8.0 Gb/s/pin at VDDC 1.05 V, VDDQ 0.9 V; 3.7-9.5% below HBM3E at 6.4 Gb/s"}
+  hbm3e_host_phy:           {v: 0.63, unit: "pJ/bit", tag: model, src: S-XC-05, note: "GUC: 6 W PHY at 1.2 TB/s; host PHY only"}
+  hbm4e_host_phy:           {v: 0.375, unit: "pJ/bit", tag: model, src: S-XC-05, note: "GUC: 9 W PHY at ~3 TB/s; host PHY only"}
+  lpddr5x_subsystem_grace:  {v: 4.0, unit: "pJ/bit", tag: model, src: S-XC-06, note: "NVIDIA: 500 GB/s in about 16 W; scope of host side not stated"}
+  ddr5_rdimm_subsystem:     {v: [20, 22], unit: "pJ/bit", tag: estimate, src: S-XC-06, note: "NVIDIA: Grace LPDDR5X is 'one fifth the power of 12 channels of conventional DDR5' -> ~80 W over 460-500 GB/s; vendor comparison, not a measurement"}
+  ucie_advanced_3nm:        {v: 0.29, unit: "pJ/bit", tag: paper, src: S-XC-09, note: "JSSC 2026, CoWoS interposer, link both ends; title only"}
+  ucie_standard_3nm:        {v: 0.52, unit: "pJ/bit", tag: paper, src: S-XC-09, note: "JSSC 2026, organic substrate; title only"}
+  ucie_targets:             {v: [0.25, 0.5], unit: "pJ/bit", tag: press, src: S-XC-08, note: "UCIe 1.0 targets advanced / standard (consortium spec, not JEDEC)"}
+  serdes_112g_long_reach:   {v: [4.5, 6.5], unit: "pJ/bit", tag: paper, src: S-XC-10, note: "TX+RX per lane incl. DSP, excl. FEC; 42-50 dB; 5 nm 4.5-5.6, 7 nm 5.9-6.5"}
+  serdes_112g_xsr:          {v: [1.55, 1.71], unit: "pJ/bit", tag: paper, src: S-XC-10, note: "in-package extra-short reach, 7-11.5 dB"}
+  cxl_expander_end_to_end:  {v: [15, 30], unit: "pJ/bit", tag: estimate, src: S-XC-10, note: "no public measurement; host+device PCIe/CXL PHY (~5, SerDes class) + CXL controller + DDR5 controller/PHY + DDR5 device share"}
+
+- id: xc_price_per_gb_timeline
+  name: "DRAM price per GB over time (spot, contract, HBM)"
+  family: crosscut
+  kind: comparison
+  what: "USD per GB; spot chip price / chip GB unless noted. Late 2025-2026 is a price-spike regime."
+  ddr4_8Gb_spot_2024_12:    {v: 1.47, unit: "USD/GB", tag: press, src: S-XC-22, note: "DDR4 1Gx8 3200 spot US$1.466, 2024-12-25"}
+  ddr4_8Gb_spot_2025_11:    {v: 12.8, unit: "USD/GB", tag: press, src: S-XC-23, note: "US$12.757, 2025-11-18"}
+  ddr4_8Gb_spot_2026_12:    {v: 40.1, unit: "USD/GB", tag: press, src: S-XC-21, note: "session average US$40.143, 2026-12-16 (GMT+8)"}
+  ddr5_16Gb_spot_rise_2025: {v: 307, unit: "% increase Sep-Nov 2025", tag: press, src: S-XC-23}
+  ddr5_16Gb_spot_2026_12:   {v: 26.3, unit: "USD/GB", tag: press, src: S-XC-21, note: "US$52.50 per 16Gb chip (range 37-66), 2026-12-16"}
+  ddr5_rdimm32_spot_2026_12: {v: 42.7, unit: "USD/GB", tag: press, src: S-XC-21, note: "module spot US$1,365, 2026-12-07"}
+  ddr5_rdimm64_contract_1q26: {v: 14.5, unit: "USD/GB", tag: analyst estimate, src: S-XC-29, note: "US$927 per 64 GB RDIMM; search snippet only"}
+  ddr5_rdimm64_contract_3q26: {v: 23, unit: "USD/GB", tag: analyst estimate, src: S-XC-29, note: "projection ~US$1,500; search snippet only"}
+  hbm3e_contract_2026:      {v: [12, 12.8], unit: "USD/GB", tag: press, src: S-XC-19, note: "US$1.5-1.6 per Gb (DigiTimes via SEDaily, 2026-07); annual LTA pricing"}
+  hbm4_contract_2h26:       {v: 16, unit: "USD/GB", tag: press, src: S-XC-19, note: "about US$2 per Gb"}
+  hbm4_contract_2027_fcst:  {v: [32, 40], unit: "USD/GB", tag: press, src: S-XC-19, note: "US$4-5+ per Gb forecast"}
+  contract_qoq_1q26:        {v: [90, 95], unit: "% QoQ, conventional DRAM", tag: analyst estimate, src: S-XC-24, note: "revised 2026-02-02 from 55-60%; PC >100%, server ~90%, LPDDR4X/5X ~90%"}
+  contract_qoq_2q26:        {v: [58, 63], unit: "% QoQ, conventional DRAM", tag: press, src: S-XC-18}
+  contract_qoq_4q26:        {v: [10, 15], unit: "% QoQ, conventional DRAM", tag: analyst estimate, src: S-XC-25, note: "15-20% incl. HBM; search snippet only"}
+  hbm_asp_2027_yoy:         {v: 121, unit: "% YoY blended HBM ASP", tag: analyst estimate, src: S-XC-17}
+  hbm_premium_per_bit_vendor: {v: 5, unit: "x DDR5 per bit", tag: press, src: S-XC-18, note: "Micron speaker, Hot Chips 2026 (Aug 2026)"}
+  hbm_premium_per_bit_implied: {v: {"2024": 4.5, "2025F": 5.7, "2026F": 7.0}, unit: "x non-HBM DRAM per bit", tag: model, src: S-XC-27, note: "(revenue share/bit share) HBM / same for rest; forecast made Oct 2025, before the 2026 commodity surge"}
+  gddr7_price:              {v: null, unit: "USD/GB", tag: estimate, src: "none found", note: "not found publicly this session"}
+  lpddr5x_price:            {v: null, unit: "USD/GB", tag: estimate, src: S-XC-24, note: "only QoQ % found (~+90% 1Q26)"}
+
+- id: xc_price_per_gbps
+  name: "Price per GB/s: HBM3E stack vs DDR5 RDIMM"
+  family: crosscut
+  kind: comparison
+  what: "USD per GB/s of peak bandwidth for one attach unit"
+  hbm3e_stack:              {v: 0.45, unit: "USD per GB/s", tag: model, src: S-XC-19, note: "36 GB, 1 TB/s stack (B300: 288 GB, 8 TB/s / 8 stacks, S-XC-30) x US$12-12.8/GB = ~US$430-460"}
+  ddr5_rdimm64_contract_1q26: {v: 18, unit: "USD per GB/s", tag: model, src: S-XC-29, note: "US$927 / 51.2 GB/s (one DDR5-6400 channel, 64 data bits)"}
+  ddr5_rdimm_spot_2026_12:  {v: 53, unit: "USD per GB/s", tag: model, src: S-XC-21, note: "64 GB x US$42.7/GB / 51.2 GB/s"}
+  why: "HBM costs more per GB in normal times (~5x per bit) but is 40-120x cheaper per GB/s; buy bandwidth in HBM, capacity in DDR/LPDDR/CXL"
+
+- id: xc_market_structure
+  name: "DRAM market structure and the HBM wafer trade"
+  family: crosscut
+  kind: comparison
+  what: "shares of DRAM revenue, bits, wafers; trade ratio"
+  hbm_revenue_share:        {v: {"2023": 8, "2024": 19, "2025F": 33, "2026F": 41}, unit: "% of DRAM revenue", tag: analyst estimate, src: S-XC-27, note: "EE Times Japan 2025-10-24, analyst presentation attributed to TrendForce"}
+  hbm_bit_share:            {v: {"2024": 5, "2025F": 8, "2026F": 9}, unit: "% of DRAM bits", tag: analyst estimate, src: S-XC-27}
+  hbm_wafer_input_share:    {v: {"end2025": 18, "end2026": 22, "end2027": 30}, unit: "% of DRAM wafer input, top-3 suppliers", tag: analyst estimate, src: S-XC-16}
+  hbm_bit_supply_share:     {v: {"end2025": 8, "end2026": 9, "end2027": 13}, unit: "% of DRAM bit supply", tag: analyst estimate, src: S-XC-16}
+  hbm_capacity_share_samsung: {v: {"2026": 20, "2027": 30}, unit: "% of industry DRAM capacity", tag: press, src: S-XC-17, note: "Samsung exec via Reuters, 2026-09"}
+  ai_wafer_share_2026:      {v: 20, unit: "% of DRAM supply (HBM + GDDR7, wafer-equivalent)", tag: press, src: S-XC-20, note: "Commercial Times via TrendForce, 2025-12-26"}
+  dram_capacity_2026:       {v: 40, unit: "EB per year", tag: press, src: S-XC-20, note: "growth 10-15%/yr"}
+  trade_ratio_hbm_reported: {v: [3, 4], unit: "x wafer per GB vs standard DRAM", tag: press, src: S-XC-18, note: "~3x HBM3E (Micron Hot Chips 2026; SEDaily S-XC-19; ijiwei S-XC-17); 4x (Commercial Times S-XC-20)"}
+  trade_ratio_hbm_implied:  {v: {"2025": 2.5, "2026": 2.85, "2027": 2.9}, unit: "x wafer per bit", tag: model, src: S-XC-16, note: "(wafer share/bit share) HBM / same for rest"}
+  trade_ratio_gddr7:        {v: 1.7, unit: "x wafer per GB vs standard DRAM", tag: press, src: S-XC-20}
+  revenue_per_wafer_flip:   {v: "DDR5 64GB RDIMM overtook HBM in revenue per wafer in 1Q26", tag: analyst estimate, src: S-XC-16}
+  server_share_2026:        {v: {"bits": 40, "revenue": 47}, unit: "% of DRAM", tag: analyst estimate, src: S-XC-28, note: "Gartner 2Q26; search snippet only"}
+  dram_revenue_3q26:        {v: 192.6, unit: "USD billion per quarter", tag: analyst estimate, src: S-XC-26, note: "+24.5% QoQ; Samsung 37.8%, SK hynix 28.7%, Micron 20.6%; search snippet only"}
+  per_die_bandwidth:        {v: {"HBM3E_die": 256, "DDR5_die": 8}, unit: "GB/s", tag: press, src: S-XC-18, note: "HBM4 die 256 banks vs DDR5 32"}
+
+- id: xc_latency_by_attach
+  name: "Load-to-use latency by attach"
+  family: crosscut
+  kind: comparison
+  what: "idle pointer-chase latency unless noted"
+  cpu_local_ddr5:           {v: [111, 114], unit: "ns", tag: paper, src: S-XC-11, note: "Intel SPR/EMR 2-socket, Intel MLC; SKX DDR4 90 ns"}
+  cpu_remote_socket_ddr5:   {v: [191, 193], unit: "ns", tag: paper, src: S-XC-11}
+  cxl_direct:               {v: [214, 394], unit: "ns", tag: paper, src: S-XC-11, note: "4 CXL 1.1 devices (3 ASIC 214-271 ns, 1 FPGA 394 ns); bandwidth 18-52 GB/s"}
+  cxl_remote_socket:        {v: [333, 621], unit: "ns", tag: paper, src: S-XC-11}
+  cxl_switched:             {v: 600, unit: "ns", tag: paper, src: S-XC-11, note: "approximately; cited from another study"}
+  cxl_vs_remote_ddr5:       {v: [1.35, 3], unit: "x remote-socket DDR5 latency", tag: paper, src: S-XC-12}
+  gpu_l1:                   {v: 19, unit: "ns", tag: model, src: S-XC-13, note: "32-33 clocks at 1.755 GHz"}
+  gpu_l2_h800:              {v: [150, 290], unit: "ns", tag: model, src: S-XC-13, note: "264.5-502 clocks (near/far partition) at 1.755 GHz"}
+  gpu_hbm2e_h800:           {v: 374, unit: "ns", tag: model, src: S-XC-13, note: "656 clocks at 1.755 GHz max clock; A100 566 clocks = 401 ns"}
+  gpu_gddr6x_rtx4090:       {v: 227, unit: "ns", tag: model, src: S-XC-13, note: "571 clocks at 2.52 GHz"}
+  phy_adders:               {v: {"UCIe": "<2", "PCIe_CXL_PHY": "<10", "networking_SerDes": "20+ (+>100 with FEC)"}, unit: "ns (TX+RX)", tag: press, src: S-XC-08}
+
+- id: xc_memory_wall
+  name: "Memory wall: compute vs bandwidth growth"
+  family: crosscut
+  kind: axis
+  flops_growth:             {v: 3.0, unit: "x per 2 years (peak server FLOPS, 20 yr)", tag: paper, src: S-XC-15}
+  dram_bw_growth:           {v: 1.6, unit: "x per 2 years", tag: paper, src: S-XC-15}
+  interconnect_bw_growth:   {v: 1.4, unit: "x per 2 years", tag: paper, src: S-XC-15}
+  rubin_flop_per_byte:      {v: [1600, 2300], unit: "FLOP per byte of HBM", tag: model, src: S-XC-31, note: "35 PFLOPS dense / 50 PFLOPS inference NVFP4 over 22 TB/s; preliminary specs"}
+  decode_batch1_intensity:  {v: 2, unit: "FLOP per weight byte (FP8, batch 1)", tag: model, src: S-XC-35, note: "2 FLOP per parameter, 1 byte per parameter"}
+  hbm_share_gpu_power:      {v: 35, unit: "% (248 W of 700 W, H200)", tag: paper, src: S-XC-04}
+  memory_share_package_silicon: {v: 90, unit: "% of silicon area in a two-GPU package", tag: press, src: S-XC-18}
+  dram_power_bound:         {v: "60 W at 3.9 pJ/bit caps bandwidth near 1.9 TB/s; 4 TB/s would need >120 W", tag: paper, src: S-XC-01}
+
+- id: xc_beachfront_and_pins
+  name: "Bandwidth per mm of die edge and per pin"
+  family: crosscut
+  kind: comparison
+  ucie_a_spec:              {v: [165, 1317], unit: "GB/s per mm", tag: press, src: S-XC-08, note: "4-32 GT/s, 25-55 um bumps (45 um assumed), reach <=2 mm"}
+  ucie_s_spec:              {v: [28, 224], unit: "GB/s per mm", tag: press, src: S-XC-08, note: "100-130 um bumps, reach <=25 mm"}
+  ucie_a_3nm_measured:      {v: 659, unit: "GB/s per mm", tag: paper, src: S-XC-09, note: "5.27 Tb/s/mm; direction counting not stated"}
+  ucie_s_3nm_measured:      {v: 56, unit: "GB/s per mm", tag: paper, src: S-XC-09, note: "0.448 Tb/s/mm"}
+  hbm3e_stack_edge:         {v: 110, unit: "GB/s per mm of stack edge", tag: estimate, src: S-XC-05, note: "1.2 TB/s over ~11 mm stack side; footprint assumed, PHY width unpublished"}
+  hbm4_stack_edge:          {v: [200, 250], unit: "GB/s per mm of stack edge", tag: estimate, src: S-XC-31, note: "2-2.75 TB/s per stack over ~11-12 mm"}
+  gddr7_die_edge:           {v: [20, 25], unit: "GB/s per mm", tag: estimate, src: S-XC-34, note: "1,792 GB/s over ~75-85 mm of die edge on a ~750 mm2 GPU; edge length unpublished"}
+  lpddr5x_die_edge:         {v: [15, 20], unit: "GB/s per mm", tag: estimate, src: "none (estimate)", note: "x16 at 10.67 Gb/s = 21 GB/s over ~1-1.5 mm; weak"}
+  ddr5_die_edge:            {v: 10, unit: "GB/s per mm", tag: estimate, src: "none (estimate)", note: "51 GB/s channel over ~4-6 mm; weak"}
+  serdes_112g_area_per_lane: {v: [0.37, 0.49], unit: "mm2 per lane (5 nm LR)", tag: paper, src: S-XC-10}
+  hbm_phy_area:             {v: {"HBM3E": 11, "HBM4/4E": 15}, unit: "mm2 per stack interface", tag: vendor spec, src: S-XC-05}
+  per_pin_GBps:             {v: {"DDR5-6400": 0.8, "LPDDR5X-10667": 1.33, "GDDR7-28": 3.5, "GDDR7-32": 4.0, "HBM3E-9.6": 1.2, "HBM4-8": 1.0, "UCIe-32GT": 4.0, "PCIe6-lane-per-direction": 8.0}, unit: "GB/s per data pin (per lane for UCIe/PCIe)", tag: model, src: S-XC-05, note: "rate/8; input rates from family notes, S-XC-05 (HBM4 8 GT/s), S-XC-33, S-XC-34"}
+  pins_per_TBps:            {v: {"DDR5-6400": 1250, "LPDDR5X-10667": 750, "GDDR7-32": 250, "HBM3E-9.6": 833, "HBM4-8": 1000}, unit: "data pins per TB/s", tag: model, src: S-XC-05}
+
+- id: xc_llm_decode_bytes
+  name: "LLM decode bytes per token (weights + KV cache)"
+  family: crosscut
+  kind: workload
+  llama70b_kv_per_token:    {v: 327680, unit: "bytes per token (BF16)", tag: model, src: S-XC-35, note: "2 x 80 layers x 8 KV heads x 128 x 2 B"}
+  llama70b_kv_128k_ctx:     {v: 40, unit: "GiB per sequence", tag: model, src: S-XC-35}
+  llama70b_weights_fp8:     {v: 70, unit: "GB", tag: estimate, src: S-XC-35, note: "~70 B parameters x 1 byte; BF16 ~140 GB"}
+  llama70b_batch1_ceiling_h200: {v: 68, unit: "tokens/s", tag: model, src: S-XC-04, note: "4.8 TB/s / 70 GB, ignoring KV and overheads"}
+  kv_equals_weights_tokens: {v: 213000, unit: "context tokens summed over the batch", tag: model, src: S-XC-35, note: "70 GB / 320 KiB; e.g. batch 26 x 8k context"}
+  deepseek_v3_params:       {v: {"total_B": 671, "active_B": 37}, unit: "billion parameters", tag: paper, src: S-XC-36}
+  deepseek_v3_kv_per_token: {v: 70272, unit: "bytes per token (BF16 latent)", tag: model, src: S-XC-36, note: "(512 + 64) x 61 layers x 2 B (MLA)"}
+
+- id: xc_canonical_systems
+  name: "Typical memory configurations by device class"
+  family: crosscut
+  kind: system
+  phone_snapdragon_8_elite_gen5: {v: {"type": "LPDDR5X-10667, 4 x 16-bit", "capacity_GB": 24, "bandwidth_GBps": 84.8}, tag: press, src: S-XC-33, note: "search snippet only"}
+  laptop_apple_m4_family:   {v: {"M4": [32, 120], "M4_Pro": [64, 273], "M4_Max": [128, 546]}, unit: "[max GB, GB/s]", tag: vendor spec, src: S-XC-32, note: "LPDDR5X unified memory on package; search snippet only"}
+  gpu_rtx5090:              {v: {"type": "GDDR7 512-bit 28 Gb/s", "capacity_GB": 32, "bandwidth_GBps": 1792}, tag: press, src: S-XC-34, note: "search snippet only"}
+  server_socket_12ch_ddr5_6400: {v: 614, unit: "GB/s per socket", tag: model, src: "see DDR family notes", note: "12 x 51.2 GB/s; channel count/speed from DDR family notes, not re-checked here"}
+  gb300_nvl72:              {v: {"HBM3E_TB": 20, "HBM3E_TBps": 576, "LPDDR5X_TB": 17, "LPDDR5X_TBps": 14, "GPUs": 72, "CPUs": 36}, tag: vendor spec, src: S-XC-30}
+  b300_gpu:                 {v: {"HBM3E_GB": 288, "TBps": 8, "stacks": 8}, tag: model, src: S-XC-30, note: "rack totals / 72"}
+  vera_rubin_nvl72:         {v: {"HBM4_TB": 20.7, "HBM4_TBps": 1580, "LPDDR5X_TB": 54, "per_GPU_HBM4_GB": 288, "per_GPU_TBps": 22, "per_Vera_LPDDR5X_TB": 1.5}, tag: vendor spec, src: S-XC-31, note: "preliminary; EU page shows 19.2 TB/s per GPU"}
+  socamm2_vs_rdimm_power:   {v: 0.33, unit: "x RDIMM power (vendor claim)", tag: vendor spec, src: S-XC-37, note: "128GB SOCAMM2 vs two 64GB DDR5 RDIMMs; search snippet only"}
+  why: "GB300 NVL72: LPDDR5X tier = 85% of HBM capacity at 2.4% of its bandwidth; Vera Rubin NVL72: LPDDR5X = 2.6x HBM capacity"

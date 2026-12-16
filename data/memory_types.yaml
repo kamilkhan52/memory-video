@@ -1,0 +1,5138 @@
+# Memory types landscape: merged from data/fragments/*.yaml by tools/merge_landscape.py.
+# Schema: data/SCHEMA.md. Sources: docs/sources/<family>.md and docs/sources.md. Do not edit by hand;
+# edit the fragment and re-run the merge.
+- id: cxl_link
+  name: CXL link (CXL.mem over the PCIe PHY)
+  family: CXL
+  kind: link
+  jedec:
+    v: 'not JEDEC (CXL Consortium: 1.0 Mar 2019, 2.0 Nov 2020, 3.0 Aug 2022, 3.2 Dec 2024, 4.0 Nov 2025)'
+    tag: vendor spec
+    src: S-BX-05
+    note: 3.2 date from S-BX-27, 4.0 from S-BX-06
+  status:
+    v: CXL 1.1/2.0 devices shipping/sampling on PCIe 5 since 2023; CXL 3.x on PCIe 6 announced/sampling 2025-2026
+    tag: press
+    src: S-BX-11
+    note: as of 2026-12
+  interface:
+    pin_rate_Gbps:
+      v:
+      - 32
+      - 128
+      unit: GT/s per lane
+      tag: vendor spec
+      src: S-BX-06
+      note: 32 = PCIe 5 (CXL 1.1/2.0), 64 = PCIe 6 (CXL 3.x), 128 = PCIe 7 (CXL 4.0)
+    signalling:
+      v: 'serial (PCIe/CXL): NRZ at 32 GT/s; PAM4 with 256 B flits, FEC and CRC at 64 and 128 GT/s'
+      tag: vendor spec
+      src: S-BX-05
+    data_width_bits:
+      v:
+      - 8
+      - 16
+      unit: lanes per device (x8 E3.S module, x16 card)
+      tag: vendor spec
+      src: S-BX-09
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 32
+      - 256
+      unit: GB/s per direction, raw
+      tag: estimate
+      src: S-BX-05
+      note: 'lanes x GT/s / 8: x8 Gen5 32, x16 Gen5 64, x16 Gen6 128, x16 Gen7 256; before flit/CRC/FEC overhead; CXL 3.0
+        paper quotes 256 GB/s for x16 Gen6 counting both directions'
+  energy_pJ_per_bit:
+    v:
+    - 5
+    - 6
+    unit: pJ/bit
+    tag: vendor spec
+    src: S-BX-21
+    note: 32 Gb/s SerDes, 1 TX + 1 RX + PLL, IBM POWER10 PHY target; one link end-to-end PHY only, no protocol or controller;
+      PCIe 5 ~0.2 W per lane per S-BX-17
+  topology:
+    v: serial link, point-to-point or through a CXL switch
+    tag: vendor spec
+    src: S-BX-05
+  why_chosen: About 4x the bandwidth per CPU pin of a DDR channel, full duplex, longer reach and independence from the DRAM
+    generation; paid for in ~100-160 ns of extra latency, SerDes energy and a controller chip.
+  fragment: beyond
+- id: cxl_type3_e3s_module
+  name: CXL Type-3 memory expander, E3.S 2T module
+  family: CXL
+  kind: module
+  jedec:
+    v: not JEDEC (CXL 2.0 Type 3 device; EDSFF E3.S 2T form factor, SNIA SFF); DRAM inside is JEDEC DDR5
+    tag: vendor spec
+    src: S-BX-09
+  status:
+    v: sampling since Aug 2023 (Micron CZ120); customer-validated Apr 2025 (SK hynix 96 GB); CXL 3.2 PCIe 6 versions listed
+      2025-2026
+    tag: vendor spec
+    src: S-BX-10
+    note: Samsung targets CXL 3.2 mass production in 2026 per TrendForce (S-BX-26)
+  interface:
+    data_width_bits:
+      v: 8
+      unit: PCIe lanes
+      tag: vendor spec
+      src: S-BX-09
+    pin_rate_Gbps:
+      v:
+      - 32
+      - 64
+      unit: GT/s per lane
+      tag: vendor spec
+      src: S-BX-11
+      note: PCIe 5.0 (CXL 2.0) or PCIe 6.0 (CXL 3.2)
+    signalling:
+      v: serial (PCIe/CXL)
+      tag: vendor spec
+      src: S-BX-09
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 36
+      - 72
+      unit: GB/s
+      tag: vendor spec
+      src: S-BX-11
+      note: 36 GB/s = Gen5 x8 module at 2:1 read:write (S-BX-09, S-BX-10); 72 GB/s = Samsung CMM-D CXL 3.2 PCIe 6.0
+  capacity:
+    module_GB:
+      v:
+      - 96
+      - 256
+      unit: GB
+      tag: vendor spec
+      src: S-BX-11
+  latency_ns:
+    v:
+    - 214
+    - 271
+    unit: ns idle load-to-use (ASIC devices; local DDR5 111-117 ns)
+    tag: paper
+    src: S-BX-02
+    note: Melody Table 1; added ~100-157 ns; FPGA device 394 ns
+  power_W:
+    v:
+    - 27
+    - 31
+    unit: W typical (128/256 GB)
+    tag: vendor spec
+    src: S-BX-09
+  topology:
+    v: serial link from CPU root port to module in a front drive bay
+    tag: vendor spec
+    src: S-BX-09
+  buffers_or_logic:
+    v: CXL controller (PHY, link layer, CXL.mem transaction layer, DDR4/DDR5 memory controller, ECC, scrub); e.g. Microchip
+      SMC 2000 with two 64-bit DDR channels
+    tag: press
+    src: S-BX-09
+    note: controller identity from search snippet of Tom's Hardware / StorageReview
+  ecc_ras:
+    v: SECDED, SDDC ECC, post-package repair (Micron CZ120)
+    tag: press
+    src: S-BX-09
+    note: search snippet only for the RAS list
+  form_factor:
+    v: EDSFF E3.S 2T
+    tag: vendor spec
+    src: S-BX-11
+  price_usd_per_GB:
+    v: null
+    tag: estimate
+    src: S-BX-09
+    note: no public price found
+  used_in:
+    v: Intel Xeon 6 and AMD EPYC servers; Azure M-series CXL preview (Nov 2025) and Mv4 with CXL private preview (Nov 2026)
+    tag: vendor spec
+    src: S-BX-13
+  why_chosen: Adds capacity (and some bandwidth) beyond the DIMM slots without a second CPU; gives up ~100-160 ns of latency,
+    ~30 W per module and bandwidth per GB.
+  fragment: beyond
+- id: cxl_aic_expander
+  name: CXL memory expander controller / add-in card with DIMM slots
+  family: CXL
+  kind: product
+  jedec:
+    v: not JEDEC (CXL 2.0; DIMMs are JEDEC DDR4/DDR5 RDIMMs)
+    tag: vendor spec
+    src: S-BX-12
+  status:
+    v: announced Jul 2024 (Marvell Structera); Astera Leo CXL 2.0 in Azure preview Nov 2025
+    tag: vendor spec
+    src: S-BX-07
+  interface:
+    channels:
+      v:
+      - 2
+      - 4
+      unit: DDR channels per controller
+      tag: vendor spec
+      src: S-BX-12
+      note: 'Structera X/A: 4 channels; up to 3 DDR4 DIMMs per channel'
+    data_width_bits:
+      v: 16
+      unit: PCIe 5 lanes (x16 or 2 x8 to two hosts)
+      tag: vendor spec
+      src: S-BX-12
+  bandwidth:
+    per_module_GBps:
+      v: 52
+      unit: GB/s measured read, x16 Gen5, 2 DDR5 channels
+      tag: paper
+      src: S-BX-02
+      note: Melody CXL-D; raw link 64 GB/s per direction
+  capacity:
+    module_GB:
+      v:
+      - 2048
+      - 4096
+      unit: GB per controller
+      tag: vendor spec
+      src: S-BX-12
+      note: Astera Leo up to 2 TB (S-BX-07); Structera up to 4 TB
+  latency_ns:
+    v: 239
+    unit: ns idle (x16, DDR5); 333 ns from remote socket
+    tag: paper
+    src: S-BX-02
+  buffers_or_logic:
+    v: CXL controller with 4 DDR channels; optional 16 Arm Neoverse V2 cores (Structera A, 200 GB/s to local DRAM), inline
+      compression, encryption
+    tag: vendor spec
+    src: S-BX-12
+  used_in:
+    v: memory expansion and DDR4 reuse in cloud servers
+    tag: vendor spec
+    src: S-BX-12
+  why_chosen: Reuses old DDR4 DIMMs or adds terabytes per server; the x16 link (64 GB/s per direction) caps bandwidth well
+    below the DRAM behind it.
+  fragment: beyond
+- id: cxl_memory_pool
+  name: CXL memory pool (switched, multi-host)
+  family: CXL
+  kind: product
+  jedec:
+    v: not JEDEC (CXL 2.0 pooling with single-level switch; CXL 3.0 sharing and multi-level switching)
+    tag: vendor spec
+    src: S-BX-05
+  status:
+    v: research and early deployments (Alibaba Beluga KV-cache pool, SIGMOD 2026); no general public-cloud pool product found
+    tag: paper
+    src: S-BX-16
+  latency_ns:
+    v:
+    - 500
+    - 750
+    unit: ns
+    tag: paper
+    src: S-BX-02
+    note: 'Melody Fig. 1 CXL+switch ~600 ns; Beluga ~750 ns per 64 B through an XConn switch (prior notes, re-check); Pond:
+      >180 ns added for rack-scale pools'
+  why_chosen: Returns stranded memory (6-25% at Azure) to a shared pool; Pond estimated 7% DRAM cost saving; gives up latency
+    and adds switch hardware and failure domains.
+  fragment: beyond
+- id: omi_ddimm
+  name: OMI DDIMM (OpenCAPI Open Memory Interface, IBM POWER10/Power11)
+  family: CXL
+  kind: module
+  jedec:
+    v: not JEDEC as a protocol (OpenCAPI OMI, now held by the CXL Consortium); PHY spec lists '32.0 Gbps for JEDEC Applications'
+    tag: vendor spec
+    src: S-BX-21
+    note: whether the DDIMM form factor itself is a published JEDEC standard was not verified
+  status:
+    v: shipping since 2021 (POWER10), DDR5 DDIMMs with Power11 (2025)
+    tag: press
+    src: S-BX-23
+  interface:
+    data_width_bits:
+      v: 8
+      unit: lanes per DDIMM
+      tag: vendor spec
+      src: S-BX-20
+    pin_rate_Gbps:
+      v:
+      - 25.6
+      - 32
+      unit: Gb/s per lane
+      tag: vendor spec
+      src: S-BX-22
+    signalling:
+      v: serial differential NRZ (OIF-28G-MR class)
+      tag: vendor spec
+      src: S-BX-22
+  bandwidth:
+    per_module_GBps:
+      v: 25.6
+      unit: GB/s DDR4-3200 per DDIMM (one 64-bit channel); 410 GB/s per POWER10 chip with 16 DDIMMs
+      tag: vendor spec
+      src: S-BX-20
+  capacity:
+    module_GB:
+      v:
+      - 16
+      - 256
+      unit: GB
+      tag: vendor spec
+      src: S-BX-22
+      note: 1U 16-128 GB; 2U beyond 256 GB
+  energy_pJ_per_bit:
+    v:
+    - 5
+    - 6
+    unit: pJ/bit
+    tag: vendor spec
+    src: S-BX-21
+    note: host PHY target, TX+RX+PLL, at 32 Gb/s
+  latency_ns:
+    v:
+    - 6
+    - 10
+    unit: ns added vs direct DDR
+    tag: vendor spec
+    src: S-BX-20
+    note: <10 ns (POWER10 Hot Chips 2020); 6-8 ns (Power11, IBM via STH)
+  buffers_or_logic:
+    v: one buffer chip per DDIMM (Microchip SMC 1000 for DDR4) replacing RCD + data buffers
+    tag: vendor spec
+    src: S-BX-22
+  form_factor:
+    v: 84-pin differential DIMM (DDIMM), 1U or 2U
+    tag: vendor spec
+    src: S-BX-22
+  used_in:
+    v: IBM Power10, Power11 servers (and IBM Z per IT Jungle)
+    tag: press
+    src: S-BX-24
+  why_chosen: Six times the bandwidth per mm of die edge of DDR4 and DDR-generation independence at under 10 ns extra latency;
+    stayed a single-vendor ecosystem.
+  fragment: beyond
+- id: hbm2_pim
+  name: Samsung HBM-PIM (Aquabolt-XL, HBM2 with in-bank compute)
+  family: PIM
+  kind: stack
+  jedec:
+    v: not JEDEC (works with JEDEC HBM2 controllers; an HBM-PIM standard announced for 2022 never published)
+    tag: press
+    src: S-BX-107
+  status:
+    v: announced Feb 2021; customer trials (Xilinx Alveo, AMD MI100-PIM cluster 2023); no volume product
+    tag: vendor spec
+    src: S-BX-101
+  interface:
+    bank_groups_banks:
+      v: 32 PCUs per PIM die, one per bank pair
+      tag: press
+      src: S-BX-108
+      note: placement per TechInsights S-BX-117; see Conflicts
+  bandwidth:
+    per_device_GBps:
+      v: internal x4 of external
+      unit: ratio internal/external
+      tag: vendor spec
+      src: S-BX-101
+  capacity:
+    die_Gb:
+      v: 4
+      unit: Gb per PIM die (standard HBM2 die 8 Gb)
+      tag: press
+      src: S-BX-108
+    device_or_stack_GB:
+      v: 6
+      unit: GB (4 PIM dies + 4 standard dies)
+      tag: press
+      src: S-BX-108
+  compute:
+    v: 16-wide FP16 SIMD per PCU at 300 MHz; ~1.2 TFLOPS per stack; nine instructions
+    tag: press
+    src: S-BX-108
+    note: ISSCC 2021 title 1.2 TFLOPS (S-BX-109)
+  energy_pJ_per_bit:
+    v: 3.5x lower energy per bit transferred than reading out
+    tag: paper
+    src: S-BX-110
+    note: ISCA 2021 abstract; PIM adds 5.4% chip energy (S-BX-107)
+  buffers_or_logic:
+    v: programmable computing units in the DRAM die (20 nm DRAM process), ~27% of die area
+    tag: paper
+    src: S-BX-113
+  used_in:
+    v: Xilinx Alveo trial (2.5x perf, -62% system power on RNN-T, vendor); AMD MI100-PIM 96-GPU research cluster
+    tag: press
+    src: S-BX-107
+  why_chosen: Brings bank-level bandwidth to GEMV without crossing the I/O; gives up half the bits of each PIM die and needs
+    a custom software stack.
+  fragment: beyond
+- id: gddr6_aim
+  name: SK hynix GDDR6-AiM (Accelerator-in-Memory) and AiMX card
+  family: PIM
+  kind: device
+  jedec:
+    v: not JEDEC (GDDR6-based)
+    tag: vendor spec
+    src: S-BX-106
+  status:
+    v: ISSCC 2022 device; AiMX prototype cards 2023-2026 (OCP 2025, CES 2026); no volume product
+    tag: press
+    src: S-BX-116
+  interface:
+    pin_rate_Gbps:
+      v: 16
+      unit: Gb/s per pin
+      tag: paper
+      src: S-BX-106
+    data_width_bits:
+      v: 16
+      unit: bits per die
+      tag: estimate
+      src: S-BX-106
+      note: x16 implied by 32 GB/s at 16 Gb/s
+  bandwidth:
+    per_device_GBps:
+      v:
+      - 32
+      - 512
+      unit: GB/s external vs internal per die (peak, burst)
+      tag: vendor spec
+      src: S-BX-106
+  capacity:
+    die_Gb:
+      v: 8
+      unit: Gb
+      tag: paper
+      src: S-BX-106
+    module_GB:
+      v:
+      - 16
+      - 32
+      unit: GB per AiMX card
+      tag: vendor spec
+      src: S-BX-106
+  compute:
+    v: 512 GFLOPS BF16 per die at 1 GHz (ISSCC title says 1 TFLOPS)
+    tag: vendor spec
+    src: S-BX-106
+  voltage:
+    v: 1.25 V
+    tag: paper
+    src: S-BX-106
+  buffers_or_logic:
+    v: MAC units at every bank, 20-25% of die area; AiMX card uses 2 FPGAs as controllers
+    tag: paper
+    src: S-BX-113
+  used_in:
+    v: 'AiMX prototype: attention (MHA) offload from GPUs when batch > 1'
+    tag: vendor spec
+    src: S-BX-106
+  why_chosen: 16x internal bandwidth for memory-bound attention/GEMV; costs die area, capacity (8 Gb) and needs an FPGA-hosted
+    card and custom software.
+  fragment: beyond
+- id: lpddr5x_pim
+  name: Samsung LPDDR5X-PIM (and LPDDR6 PIM standard in development)
+  family: PIM
+  kind: package
+  jedec:
+    v: JEDEC LPDDR6 PIM standard previewed Apr 2026, nearing completion; LPDDR5X-PIM itself not a JEDEC standard
+    tag: JEDEC
+    src: S-BX-105
+    note: via public press summaries; JEDEC release text not fetched
+  status:
+    v: presented Hot Chips Aug 2026; possible first commercial use in Samsung GAIA AI-PC chip, mass production as early as
+      2027 (reported)
+    tag: press
+    src: S-BX-104
+  interface:
+    data_width_bits:
+      v: 64
+      unit: bits per package
+      tag: vendor spec
+      src: S-BX-103
+    pin_rate_Gbps:
+      v: 9.6
+      unit: Gb/s
+      tag: vendor spec
+      src: S-BX-103
+  bandwidth:
+    per_device_GBps:
+      v:
+      - 76.8
+      - 614
+      unit: GB/s external vs internal (PIM) per x64 package
+      tag: vendor spec
+      src: S-BX-103
+  capacity:
+    device_or_stack_GB:
+      v: 16
+      unit: GB (four dies per rank, 561-ball package)
+      tag: vendor spec
+      src: S-BX-103
+  compute:
+    v: ~1.2 TFLOPS FP8 / 2.4 TOPS with SINT4 weights per package; one PIM block per bank (16)
+    tag: vendor spec
+    src: S-BX-103
+  buffers_or_logic:
+    v: PIM block in every bank; Address Alignment Mode lets a standard LPDDR controller drive it
+    tag: press
+    src: S-BX-104
+  used_in:
+    v: 'demo: Llama-3.1-8B 81.3 vs 27.0 tokens/s (3.01x) vs plain LPDDR5X (vendor)'
+    tag: vendor spec
+    src: S-BX-103
+  why_chosen: 8x the package's external bandwidth for on-device LLM decode at LPDDR cost; gives up die area/bits and needs
+    PIM-aware software.
+  fragment: beyond
+- id: upmem_pim_dimm
+  name: UPMEM PIM DIMM (DDR4 with DPUs in the DRAM die)
+  family: PIM
+  kind: module
+  jedec:
+    v: not JEDEC as PIM; standard DDR4 DIMM form factor and interface
+    tag: vendor spec
+    src: S-BX-112
+  status:
+    v: available; 2,556-DPU real system characterised in 2021 (PrIM); 2025-2026 status unconfirmed
+    tag: paper
+    src: S-BX-111
+  interface:
+    pin_rate_Gbps:
+      v: 2.4
+      unit: Gb/s (DDR4-2400)
+      tag: vendor spec
+      src: S-BX-112
+  bandwidth:
+    per_module_GBps:
+      v: 89.6
+      unit: GB/s internal per DIMM (128 DPUs x 0.7 GB/s)
+      tag: estimate
+      src: S-BX-111
+      note: arithmetic from 700 MB/s per DPU; 2,556 DPUs = 1.7 TB/s aggregate (paper)
+  capacity:
+    die_Gb:
+      v: 4
+      unit: Gb per die (8 DPUs per die)
+      tag: vendor spec
+      src: S-BX-112
+    module_GB:
+      v: 8
+      unit: GB per DIMM (128 DPUs)
+      tag: vendor spec
+      src: S-BX-112
+  compute:
+    v: 32-bit RISC DPUs at 350 MHz shipped (500 MHz design), 8x8 multiply only, no FP
+    tag: paper
+    src: S-BX-111
+  energy_pJ_per_bit:
+    v: 2.3
+    unit: pJ/bit DRAM-to-DPU (~150 pJ per 64-bit operand, vendor) vs ~47 pJ/bit to a host CPU (vendor, 2019)
+    tag: vendor spec
+    src: S-BX-112
+  used_in:
+    v: 'research systems (ETH PrIM: 23.2x a Xeon on average over 16 benchmarks, 2,556 DPUs)'
+    tag: paper
+    src: S-BX-111
+  why_chosen: General-purpose cores next to every DRAM bank for memory-bound integer work; DRAM-process logic is slow, has
+    no FP, and DPUs can only talk through the host.
+  fragment: beyond
+- id: hbf
+  name: High Bandwidth Flash (HBF)
+  family: flash
+  kind: stack
+  jedec:
+    v: not JEDEC; open spec via OCP (Aug 2026), SanDisk + SK hynix MoU (Aug 2025)
+    tag: press
+    src: S-BX-202
+  status:
+    v: 'planned: first die taped out Aug 2026; first inference-product samples 2027 (SanDisk, Aug 2026)'
+    tag: press
+    src: S-BX-203
+  interface:
+    signalling:
+      v: UCIe to the host die (OCP spec)
+      tag: press
+      src: S-BX-202
+  bandwidth:
+    per_device_GBps:
+      v: 1600
+      unit: GB/s read per 16-high stack (gen 1 target); OCP grades 400-3000
+      tag: vendor spec
+      src: S-BX-203
+  capacity:
+    die_Gb:
+      v: 256
+      unit: Gb NAND per die
+      tag: vendor spec
+      src: S-BX-201
+    device_or_stack_GB:
+      v: 512
+      unit: GB per 16-high stack
+      tag: vendor spec
+      src: S-BX-203
+  latency_ns:
+    v: null
+    tag: press
+    src: S-BX-201
+    note: '''microseconds''; no number published'
+  endurance:
+    v: null
+    tag: press
+    src: S-BX-203
+    note: not published; needs 'thermal and endurance qualification'
+  topology:
+    v: TSV-stacked NAND dies on a logic base die, co-packaged next to an accelerator like HBM
+    tag: press
+    src: S-BX-204
+  price_usd_per_GB:
+    v: null
+    tag: press
+    src: S-BX-203
+    note: claimed '8 to 16 times the capacity of HBM at a similar cost'
+  why_chosen: HBM-class bandwidth with ~14x HBM capacity per stack for read-mostly weights; gives up latency (microseconds)
+    and write endurance.
+  fragment: beyond
+- id: optane_pmem
+  name: Intel Optane DC Persistent Memory (3D XPoint DIMM)
+  family: flash
+  kind: module
+  jedec:
+    v: 'not JEDEC: DDR-T protocol on the DDR4 mechanical/electrical interface'
+    tag: paper
+    src: S-BX-207
+  status:
+    v: launched Apr 2019; Micron exited 3D XPoint Mar 2021; Intel wind-down Jul 2022 ($559M inventory impairment)
+    tag: press
+    src: S-BX-208
+  interface:
+    signalling:
+      v: DDR-T (DDR4 pins, variable-latency protocol)
+      tag: paper
+      src: S-BX-207
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 2.3
+      - 6.6
+      unit: GB/s max write / read per DIMM (measured)
+      tag: paper
+      src: S-BX-207
+  capacity:
+    module_GB:
+      v:
+      - 128
+      - 512
+      unit: GB
+      tag: paper
+      src: S-BX-207
+  latency_ns:
+    v: 305
+    unit: ns random load (DRAM 81 ns on the same platform); 169 ns sequential
+    tag: paper
+    src: S-BX-207
+  price_usd_per_GB:
+    v:
+    - 5.4
+    - 7.0
+    unit: USD/GB, 128 GB module, Apr 2019
+    tag: press
+    src: S-BX-210
+    note: search snippets only
+  used_in:
+    v: Intel Cascade Lake and later Xeon only
+    tag: paper
+    src: S-BX-207
+  why_chosen: Cheaper-than-DRAM persistent capacity on the memory bus; lost because it was 4x slower than DRAM, far costlier
+    than NAND, single-vendor and Intel-CPU-only.
+  fragment: beyond
+- id: nvme_ssd_gen5_gen6
+  name: Enterprise NVMe SSD (PCIe 5.0 / 6.0 x4, TLC NAND)
+  family: flash
+  kind: product
+  jedec:
+    v: not JEDEC (NVMe over PCIe; NAND per ONFI/Toggle)
+    tag: vendor spec
+    src: S-BX-211
+  status:
+    v: PCIe 6.0 drives in mass production 2026 (Micron 9650 Feb 2026, Samsung PM1763 Jul 2026)
+    tag: press
+    src: S-BX-212
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 14
+      - 28.4
+      unit: GB/s sequential read per drive (Gen5 ~14, Gen6 28-28.4)
+      tag: vendor spec
+      src: S-BX-212
+  latency_ns:
+    v:
+    - 70000
+    - 75000
+    unit: ns (4 KiB random read, QD1)
+    tag: vendor spec
+    src: S-BX-213
+    note: search snippets only
+  power_W:
+    v: 25
+    unit: W max (Micron 9650)
+    tag: vendor spec
+    src: S-BX-211
+  price_usd_per_GB:
+    v: 0.16
+    unit: USD/GB raw 512 Gb TLC wafer spot, 2026-12-07 (DRAM DDR5 spot ~29 USD/GB)
+    tag: analyst estimate
+    src: S-BX-214
+    note: spike-regime prices; wafer, not finished SSD
+  used_in:
+    v: KV-cache offload tiers (NVIDIA Dynamo G3, CMX G3.5; DeepSeek 3FS)
+    tag: vendor spec
+    src: S-BX-216
+  why_chosen: ~180x cheaper per GB than DRAM for capacity; ~1000x higher latency than DRAM and finite write endurance.
+  fragment: beyond
+- id: low_latency_slc_nand
+  name: Low-latency SLC NAND (Kioxia XL-FLASH, Samsung Z-NAND)
+  family: flash
+  kind: device
+  jedec:
+    v: not JEDEC
+    tag: vendor spec
+    src: S-BX-220
+  status:
+    v: XL-FLASH gen 1/2 shipping; gen 3 samples planned Mar 2027 (announced 2026-11-25)
+    tag: vendor spec
+    src: S-BX-219
+  capacity:
+    die_Gb:
+      v: 128
+      unit: Gb SLC die (256 Gb MLC)
+      tag: vendor spec
+      src: S-BX-220
+  latency_ns:
+    v:
+    - 3000
+    - 5000
+    unit: ns array read (gen 3 3 us; gen 1/2 <5 us; TLC ~40-60 us)
+    tag: vendor spec
+    src: S-BX-219
+  why_chosen: One bit per cell and many small planes cut read latency ~10x; costs bits per die and still microseconds.
+  fragment: beyond
+- id: sram_onchip_hd
+  name: On-chip SRAM, leading-edge high-density macro (reference)
+  family: SRAM
+  kind: device
+  jedec:
+    v: not JEDEC
+    tag: paper
+    src: S-BX-243
+  status:
+    v: shipping in every logic node
+    tag: paper
+    src: S-BX-244
+  capacity:
+    density_Mb_per_mm2:
+      v: 38.1
+      unit: Mb/mm2 (TSMC N2 macro, ISSCC 2025); DRAM 16 Gb 1b die ~431 Mb/mm2
+      tag: paper
+      src: S-BX-243
+      note: DRAM density from lead S-BX-251
+    bitcell_um2:
+      v: 0.021
+      unit: um2 HD bitcell at TSMC N5, N3E and Intel 18A; TSMC N2 0.0175 reported
+      tag: paper
+      src: S-BX-244
+      note: N5/N3E via secondary S-BX-245
+  energy_pJ_per_bit:
+    v: 0.16
+    unit: pJ/bit, 32-bit read from 32 KB SRAM at 45 nm (5 pJ); off-chip LPDDR2 20 pJ/bit (640 pJ)
+    tag: paper
+    src: S-BX-247
+  price_usd_per_GB:
+    v:
+    - 66
+    - 73
+    unit: USD/GB silicon floor (macro only, 100% yield, N3-N5 wafer $17-20k)
+    tag: estimate
+    src: S-BX-250
+    note: DRAM manufacturing cost ~3 USD/GB (estimate); real chips with logic 100-150x DRAM
+  why_chosen: Fastest, lowest-energy memory, right next to compute; ~11x less dense than DRAM and on expensive logic wafers,
+    and the cell stopped shrinking.
+  fragment: beyond
+- id: groq_lpu_sram
+  name: Groq LPU / NVIDIA Groq 3 LPX (SRAM as main memory)
+  family: SRAM
+  kind: product
+  jedec:
+    v: not JEDEC
+    tag: vendor spec
+    src: S-BX-234
+  status:
+    v: GroqChip gen 1 (14 nm) in Groq systems (576-chip Llama-2-70B demo Nov 2023); NVIDIA Groq 3 LPX in full production Aug
+      2026
+    tag: vendor spec
+    src: S-BX-235
+    note: demo from S-BX-231
+  bandwidth:
+    per_device_GBps:
+      v:
+      - 80000
+      - 150000
+      unit: GB/s on-die SRAM per chip (gen 1 80 TB/s; Groq 3 LPU 150 TB/s)
+      tag: vendor spec
+      src: S-BX-234
+    per_module_GBps:
+      v: 40000000
+      unit: GB/s SRAM per 256-LPU rack (40 PB/s)
+      tag: vendor spec
+      src: S-BX-234
+  capacity:
+    device_or_stack_GB:
+      v:
+      - 0.23
+      - 0.5
+      unit: GB SRAM per chip (230 MB gen 1; 500 MB Groq 3)
+      tag: vendor spec
+      src: S-BX-234
+    module_GB:
+      v: 128
+      unit: GB SRAM per 256-LPU rack
+      tag: vendor spec
+      src: S-BX-234
+  used_in:
+    v: LLM decode; Groq 3 LPX paired with Rubin GPUs (288 GB HBM4 each)
+    tag: press
+    src: S-BX-233
+  why_chosen: Weights in SRAM give ~TB/s-per-chip bandwidth and deterministic latency; capacity is so small that a 70B model
+    needs hundreds of chips (576 in the 2023 demo).
+  fragment: beyond
+- id: cerebras_wse3_sram
+  name: Cerebras WSE-3 (wafer-scale, 44 GB SRAM)
+  family: SRAM
+  kind: product
+  jedec:
+    v: not JEDEC
+    tag: vendor spec
+    src: S-BX-236
+  status:
+    v: announced Mar 2024, shipping in CS-3 systems
+    tag: vendor spec
+    src: S-BX-236
+  bandwidth:
+    per_device_GBps:
+      v: 21000000
+      unit: GB/s (21 PB/s) aggregate SRAM
+      tag: vendor spec
+      src: S-BX-238
+  capacity:
+    device_or_stack_GB:
+      v: 44
+      unit: GB SRAM per wafer (46,225 mm2, TSMC 5 nm)
+      tag: vendor spec
+      src: S-BX-236
+  used_in:
+    v: 'inference: 70B model split across as few as four systems; training: weights streamed from external MemoryX (DRAM +
+      flash)'
+    tag: vendor spec
+    src: S-BX-238
+  why_chosen: A whole wafer of SRAM next to 900,000 cores; one wafer holds about one HBM3E stack's worth of bytes.
+  fragment: beyond
+- id: amd_3d_vcache
+  name: AMD 3D V-Cache (hybrid-bonded stacked SRAM die)
+  family: SRAM
+  kind: stack
+  jedec:
+    v: not JEDEC
+    tag: paper
+    src: S-BX-241
+  status:
+    v: shipping since 2022 (Milan-X, Ryzen X3D); 2nd gen 2023; SRAM die under the CCD in 9800X3D (Nov 2024)
+    tag: press
+    src: S-BX-240
+  bandwidth:
+    per_device_GBps:
+      v:
+      - 2000
+      - 2500
+      unit: GB/s die-to-die (gen 1 >2 TB/s, gen 2 up to 2.5 TB/s)
+      tag: press
+      src: S-BX-241
+  capacity:
+    device_or_stack_GB:
+      v: 0.064
+      unit: GB (64 MB) per stacked die; Genoa-X 1,152 MB L3 per socket
+      tag: press
+      src: S-BX-240
+  latency_ns:
+    v: +4 cycles on an L3 hit
+    tag: press
+    src: S-BX-240
+  topology:
+    v: TSMC SoIC hybrid (Cu-Cu) bonding with TSVs, 9 um TSV pitch (gen 1)
+    tag: paper
+    src: S-BX-241
+    note: search snippet of ISSCC 2022 slides
+  why_chosen: Triples L3 per CCD without enlarging the logic die; costs a second die, bonding, and thermal limits on the CCD.
+  fragment: beyond
+- id: dram_1t1c_cell
+  name: DRAM 1T1C cell (reference for all DRAM families)
+  family: DDR
+  kind: device
+  jedec:
+    v: 'refresh rules: JESD79-4 (DDR4) 64 ms window, tREFI 7.8 us; JESD79-5 (DDR5) 32 ms, tREFI 3.9 us (<=85 C)'
+    tag: JEDEC
+    src: S-BX-123
+    note: via a third-party copy of JESD79-5 and a vendor DDR4 datasheet (S-BX-124)
+  status:
+    v: '10 nm-class nodes 1x, 1y, 1z, 1a, 1b, 1c (1-gamma: Micron samples Feb 2025, first Micron EUV node)'
+    tag: press
+    src: S-BX-130
+  capacity:
+    die_Gb:
+      v:
+      - 16
+      - 32
+      unit: Gb per DDR5 die (16 Gb mainstream; 24 Gb samples Dec 2021; 32 Gb announced Sep 2023)
+      tag: press
+      src: S-BX-128
+      note: 32 Gb from S-BX-126 and S-BX-127
+  cell_capacitance_fF:
+    v:
+    - 6
+    - 10
+    unit: fF (~40,000 electrons)
+    tag: analyst estimate
+    src: S-BX-120
+    note: S-BX-122 gives ~6-7 fF and ~100:1 aspect ratio
+  refresh_overhead:
+    v:
+    - 4.5
+    - 10.5
+    unit: '% of time blocked (tRFC/tREFI, all-bank): 8 Gb DDR4 4.5%, 32 Gb DDR5 10.5%'
+    tag: estimate
+    src: S-BX-123
+    note: arithmetic from S-BX-123/124/125
+  why_chosen: Densest cheap read/write memory; the capacitor leaks (refresh), stopped shrinking (~2x density per decade lately),
+    and logic on its process is slow.
+  fragment: beyond
+- id: dram_4f2_vct_3d
+  name: 4F2 vertical-channel-transistor DRAM and 3D (stacked-cell) DRAM
+  family: emerging
+  kind: device
+  jedec:
+    v: not JEDEC (research/development)
+    tag: press
+    src: S-BX-132
+  status:
+    v: Samsung 4F2 VCT working 10a die (reported Apr 2026), mass production 2028 reported, not committed; SK hynix 5-layer
+      3D DRAM 56.1% test yield (VLSI 2024)
+    tag: press
+    src: S-BX-132
+    note: see S-BX-133, S-BX-134
+  why_chosen: 4F2 gives up to ~30% density over 6F2 and stacking could resume density growth; needs vertical transistors,
+    hybrid-bonded periphery and many-layer epitaxy.
+  fragment: beyond
+- id: igzo_dram
+  name: 'Oxide-semiconductor (IGZO) DRAM: 2T0C and OCTRAM'
+  family: emerging
+  kind: device
+  jedec:
+    v: not JEDEC (research)
+    tag: paper
+    src: S-BX-137
+  status:
+    v: 'research: imec 2T0C (IEDM 2020/2021), Kioxia + Nanya OCTRAM (IEDM 2024)'
+    tag: paper
+    src: S-BX-139
+  retention_s:
+    v:
+    - 100
+    - 1000
+    unit: s (imec >400 s, >1,000 s; Kioxia >100 s) vs 0.032-0.064 s for DRAM
+    tag: paper
+    src: S-BX-137
+  off_current_A:
+    v: 1.0e-18
+    unit: A per cell (Kioxia, <1 aA)
+    tag: vendor spec
+    src: S-BX-139
+  why_chosen: Wide-bandgap transistor leaks ~10,000x less, so refresh nearly disappears and layers can be stacked in back-end;
+    lower on-current and reliability still open.
+  fragment: beyond
+- id: nvdram_fe
+  name: Ferroelectric NVDRAM (Micron, IEDM 2023)
+  family: emerging
+  kind: device
+  jedec:
+    v: not JEDEC (research; LPDDR5 command protocol)
+    tag: paper
+    src: S-BX-141
+  status:
+    v: research demonstration Dec 2023; no product announced
+    tag: press
+    src: S-BX-142
+  capacity:
+    die_Gb:
+      v: 32
+      unit: Gb, two stacked layers, 4F2 at 48 nm pitch
+      tag: paper
+      src: S-BX-141
+    density_Gb_per_mm2:
+      v: 0.45
+      unit: Gb/mm2
+      tag: paper
+      src: S-BX-141
+  why_chosen: DRAM-like speed with non-volatility and a stackable 1T1C ferroelectric cell; cost and product path unproven.
+  fragment: beyond
+- id: emram
+  name: Embedded MRAM (STT-MRAM in logic processes)
+  family: emerging
+  kind: device
+  jedec:
+    v: not JEDEC
+    tag: press
+    src: S-BX-146
+  status:
+    v: TSMC 22 nm eMRAM in production; 16 nm FinFET eMRAM (NXP automotive, 2023); Samsung 14 nm, 8 nm planned 2026
+    tag: press
+    src: S-BX-146
+    note: Samsung plan via S-BX-147 snippet
+  endurance:
+    v: 1000000
+    unit: write cycles ('up to 1 million update cycles')
+    tag: press
+    src: S-BX-146
+  why_chosen: Replaces embedded flash below 28 nm as non-volatile on-chip memory; too slow to write and not dense enough to
+    replace SRAM caches.
+  fragment: beyond
+- id: edram
+  name: Embedded DRAM (IBM POWER L3, Intel Crystalwell L4)
+  family: emerging
+  kind: device
+  jedec:
+    v: not JEDEC
+    tag: press
+    src: S-BX-143
+  status:
+    v: 'historic: IBM POWER L3 caches up to POWER9 (14 nm); IBM moved to SRAM L3 at 7 nm (POWER10, up to 120 MB); Intel 128
+      MB Crystalwell L4 2013-2016'
+    tag: press
+    src: S-BX-143
+  capacity:
+    device_or_stack_GB:
+      v: 0.128
+      unit: GB (Crystalwell 128 MB on a ~77 mm2 die)
+      tag: press
+      src: S-BX-145
+      note: search snippets only
+  why_chosen: Denser on-chip cache than SRAM at the cost of capacitor process steps and refresh; abandoned as logic nodes
+    made the capacitor costly.
+  fragment: beyond
+- id: xc_energy_per_bit_ladder
+  name: Energy per bit by distance and interface
+  family: crosscut
+  kind: comparison
+  what: pJ per bit moved; scope (device, link, subsystem) given in each note. Not all rows are comparable.
+  sram_8kB_64b_read_45nm:
+    v: 0.16
+    unit: pJ/bit
+    tag: paper
+    src: S-XC-02
+    note: 10 pJ per 64-bit read, 45 nm 0.9 V (Horowitz ISSCC 2014 Fig. 1.1.9); array only
+  sram_8kB_64b_read_40nm:
+    v: 0.22
+    unit: pJ/bit
+    tag: paper
+    src: S-XC-03
+    note: 14 pJ per 64-bit read at 40 nm; projected 2.1 pJ (0.033 pJ/bit) at 10 nm (Keckler 2011)
+  cache_1MB_64b_read_45nm:
+    v: 1.6
+    unit: pJ/bit
+    tag: paper
+    src: S-XC-02
+    note: 100 pJ per 64-bit read
+  onchip_wire_per_mm_40nm:
+    v: 0.12
+    unit: pJ/bit/mm
+    tag: model
+    src: S-XC-03
+    note: 310 pJ for 256 bits over 10 mm at 40 nm; projected 174 pJ (0.068 pJ/bit/mm)
+  dram_access_ddr3_era:
+    v:
+    - 20
+    - 41
+    unit: pJ/bit
+    tag: model
+    src: S-XC-02
+    note: 1.3-2.6 nJ per 64-bit DRAM access (45 nm era) / 64; whole access incl. I/O
+  dram_interface_ddr3_era:
+    v:
+    - 20
+    - 30
+    unit: pJ/bit
+    tag: paper
+    src: S-XC-03
+    note: interface only, 4 Gb/s pins, 45 nm; plus DRAM access 8-15 pJ/bit (Keckler citing Vogelsang MICRO 2010)
+  gddr5_system:
+    v: 14.0
+    unit: pJ/bit
+    tag: paper
+    src: S-XC-01
+    note: O'Connor 2017 Fig. 1a label; whole DRAM access energy at system level
+  gddr6_device:
+    v: 7.5
+    unit: pJ/bit
+    tag: vendor spec
+    src: S-XC-07
+    note: Micron table, device average; search snippet only
+  gddr6x_device:
+    v: 7.25
+    unit: pJ/bit
+    tag: vendor spec
+    src: S-XC-07
+    note: Micron table, device average, PAM4; search snippet only
+  gddr5x_device:
+    v: 8.0
+    unit: pJ/bit
+    tag: vendor spec
+    src: S-XC-07
+    note: Micron table; search snippet only
+  hbm2_total_model:
+    v: 3.97
+    unit: pJ/bit
+    tag: paper
+    src: S-XC-01
+    note: 'model: activation 1.21 (avg) + on-die movement 2.24 + interposer I/O 0.3; 3.92 incl. ECC in another passage'
+  hbm2_activation_avg:
+    v: 1.21
+    unit: pJ/bit
+    tag: paper
+    src: S-XC-01
+    note: average over GPU workloads; 909 pJ per 1 KB row activation
+  hbm2_activation_full_row:
+    v: 0.11
+    unit: pJ/bit
+    tag: model
+    src: S-XC-01
+    note: 909 pJ / 8192 bits if the whole row is used
+  hbm2_ondie_movement:
+    v: 2.24
+    unit: pJ/bit
+    tag: paper
+    src: S-XC-01
+    note: sense amp -> central stripe -> TSV -> base-die bumps, ~9.9 mm
+  hbm2_interposer_io:
+    v: 0.3
+    unit: pJ/bit
+    tag: paper
+    src: S-XC-01
+    note: actual toggle rates; 0.80 at 50% activity (Table 3)
+  fgdram_proposal:
+    v: 1.95
+    unit: pJ/bit
+    tag: paper
+    src: S-XC-01
+    note: proposal, not a product; target '1 TB/s, 2 pJ/bit DRAM'
+  hbm3e_h200_measured:
+    v: 6.9
+    unit: pJ/bit
+    tag: model
+    src: S-XC-04
+    note: 248 W measured HBM3E power / (4.52 TB/s x 8); read microbenchmark at 94% of peak; incl. standby and refresh; DRAM
+      side
+  hbm4_read_model:
+    v:
+    - 6.24
+    - 6.73
+    unit: pJ/bit
+    tag: paper
+    src: S-XC-04
+    note: modelled read energy 4.8-8.0 Gb/s/pin at VDDC 1.05 V, VDDQ 0.9 V; 3.7-9.5% below HBM3E at 6.4 Gb/s
+  hbm3e_host_phy:
+    v: 0.63
+    unit: pJ/bit
+    tag: model
+    src: S-XC-05
+    note: 'GUC: 6 W PHY at 1.2 TB/s; host PHY only'
+  hbm4e_host_phy:
+    v: 0.375
+    unit: pJ/bit
+    tag: model
+    src: S-XC-05
+    note: 'GUC: 9 W PHY at ~3 TB/s; host PHY only'
+  lpddr5x_subsystem_grace:
+    v: 4.0
+    unit: pJ/bit
+    tag: model
+    src: S-XC-06
+    note: 'NVIDIA: 500 GB/s in about 16 W; scope of host side not stated'
+  ddr5_rdimm_subsystem:
+    v:
+    - 20
+    - 22
+    unit: pJ/bit
+    tag: estimate
+    src: S-XC-06
+    note: 'NVIDIA: Grace LPDDR5X is ''one fifth the power of 12 channels of conventional DDR5'' -> ~80 W over 460-500 GB/s;
+      vendor comparison, not a measurement'
+  ucie_advanced_3nm:
+    v: 0.29
+    unit: pJ/bit
+    tag: paper
+    src: S-XC-09
+    note: JSSC 2026, CoWoS interposer, link both ends; title only
+  ucie_standard_3nm:
+    v: 0.52
+    unit: pJ/bit
+    tag: paper
+    src: S-XC-09
+    note: JSSC 2026, organic substrate; title only
+  ucie_targets:
+    v:
+    - 0.25
+    - 0.5
+    unit: pJ/bit
+    tag: press
+    src: S-XC-08
+    note: UCIe 1.0 targets advanced / standard (consortium spec, not JEDEC)
+  serdes_112g_long_reach:
+    v:
+    - 4.5
+    - 6.5
+    unit: pJ/bit
+    tag: paper
+    src: S-XC-10
+    note: TX+RX per lane incl. DSP, excl. FEC; 42-50 dB; 5 nm 4.5-5.6, 7 nm 5.9-6.5
+  serdes_112g_xsr:
+    v:
+    - 1.55
+    - 1.71
+    unit: pJ/bit
+    tag: paper
+    src: S-XC-10
+    note: in-package extra-short reach, 7-11.5 dB
+  cxl_expander_end_to_end:
+    v:
+    - 15
+    - 30
+    unit: pJ/bit
+    tag: estimate
+    src: S-XC-10
+    note: no public measurement; host+device PCIe/CXL PHY (~5, SerDes class) + CXL controller + DDR5 controller/PHY + DDR5
+      device share
+  fragment: crosscut
+- id: xc_price_per_gb_timeline
+  name: DRAM price per GB over time (spot, contract, HBM)
+  family: crosscut
+  kind: comparison
+  what: USD per GB; spot chip price / chip GB unless noted. Late 2025-2026 is a price-spike regime.
+  ddr4_8Gb_spot_2024_12:
+    v: 1.47
+    unit: USD/GB
+    tag: press
+    src: S-XC-22
+    note: DDR4 1Gx8 3200 spot US$1.466, 2024-12-25
+  ddr4_8Gb_spot_2025_11:
+    v: 12.8
+    unit: USD/GB
+    tag: press
+    src: S-XC-23
+    note: US$12.757, 2025-11-18
+  ddr4_8Gb_spot_2026_12:
+    v: 40.1
+    unit: USD/GB
+    tag: press
+    src: S-XC-21
+    note: session average US$40.143, 2026-12-16 (GMT+8)
+  ddr5_16Gb_spot_rise_2025:
+    v: 307
+    unit: '% increase Sep-Nov 2025'
+    tag: press
+    src: S-XC-23
+  ddr5_16Gb_spot_2026_12:
+    v: 26.3
+    unit: USD/GB
+    tag: press
+    src: S-XC-21
+    note: US$52.50 per 16Gb chip (range 37-66), 2026-12-16
+  ddr5_rdimm32_spot_2026_12:
+    v: 42.7
+    unit: USD/GB
+    tag: press
+    src: S-XC-21
+    note: module spot US$1,365, 2026-12-07
+  ddr5_rdimm64_contract_1q26:
+    v: 14.5
+    unit: USD/GB
+    tag: analyst estimate
+    src: S-XC-29
+    note: US$927 per 64 GB RDIMM; search snippet only
+  ddr5_rdimm64_contract_3q26:
+    v: 23
+    unit: USD/GB
+    tag: analyst estimate
+    src: S-XC-29
+    note: projection ~US$1,500; search snippet only
+  hbm3e_contract_2026:
+    v:
+    - 12
+    - 12.8
+    unit: USD/GB
+    tag: press
+    src: S-XC-19
+    note: US$1.5-1.6 per Gb (DigiTimes via SEDaily, 2026-07); annual LTA pricing
+  hbm4_contract_2h26:
+    v: 16
+    unit: USD/GB
+    tag: press
+    src: S-XC-19
+    note: about US$2 per Gb
+  hbm4_contract_2027_fcst:
+    v:
+    - 32
+    - 40
+    unit: USD/GB
+    tag: press
+    src: S-XC-19
+    note: US$4-5+ per Gb forecast
+  contract_qoq_1q26:
+    v:
+    - 90
+    - 95
+    unit: '% QoQ, conventional DRAM'
+    tag: analyst estimate
+    src: S-XC-24
+    note: revised 2026-02-02 from 55-60%; PC >100%, server ~90%, LPDDR4X/5X ~90%
+  contract_qoq_2q26:
+    v:
+    - 58
+    - 63
+    unit: '% QoQ, conventional DRAM'
+    tag: press
+    src: S-XC-18
+  contract_qoq_4q26:
+    v:
+    - 10
+    - 15
+    unit: '% QoQ, conventional DRAM'
+    tag: analyst estimate
+    src: S-XC-25
+    note: 15-20% incl. HBM; search snippet only
+  hbm_asp_2027_yoy:
+    v: 121
+    unit: '% YoY blended HBM ASP'
+    tag: analyst estimate
+    src: S-XC-17
+  hbm_premium_per_bit_vendor:
+    v: 5
+    unit: x DDR5 per bit
+    tag: press
+    src: S-XC-18
+    note: Micron speaker, Hot Chips 2026 (Aug 2026)
+  hbm_premium_per_bit_implied:
+    v:
+      '2024': 4.5
+      2025F: 5.7
+      2026F: 7.0
+    unit: x non-HBM DRAM per bit
+    tag: model
+    src: S-XC-27
+    note: (revenue share/bit share) HBM / same for rest; forecast made Oct 2025, before the 2026 commodity surge
+  gddr7_price:
+    v: null
+    unit: USD/GB
+    tag: estimate
+    src: none found
+    note: not found publicly this session
+  lpddr5x_price:
+    v: null
+    unit: USD/GB
+    tag: estimate
+    src: S-XC-24
+    note: only QoQ % found (~+90% 1Q26)
+  fragment: crosscut
+- id: xc_price_per_gbps
+  name: 'Price per GB/s: HBM3E stack vs DDR5 RDIMM'
+  family: crosscut
+  kind: comparison
+  what: USD per GB/s of peak bandwidth for one attach unit
+  hbm3e_stack:
+    v: 0.45
+    unit: USD per GB/s
+    tag: model
+    src: S-XC-19
+    note: '36 GB, 1 TB/s stack (B300: 288 GB, 8 TB/s / 8 stacks, S-XC-30) x US$12-12.8/GB = ~US$430-460'
+  ddr5_rdimm64_contract_1q26:
+    v: 18
+    unit: USD per GB/s
+    tag: model
+    src: S-XC-29
+    note: US$927 / 51.2 GB/s (one DDR5-6400 channel, 64 data bits)
+  ddr5_rdimm_spot_2026_12:
+    v: 53
+    unit: USD per GB/s
+    tag: model
+    src: S-XC-21
+    note: 64 GB x US$42.7/GB / 51.2 GB/s
+  why: HBM costs more per GB in normal times (~5x per bit) but is 40-120x cheaper per GB/s; buy bandwidth in HBM, capacity
+    in DDR/LPDDR/CXL
+  fragment: crosscut
+- id: xc_market_structure
+  name: DRAM market structure and the HBM wafer trade
+  family: crosscut
+  kind: comparison
+  what: shares of DRAM revenue, bits, wafers; trade ratio
+  hbm_revenue_share:
+    v:
+      '2023': 8
+      '2024': 19
+      2025F: 33
+      2026F: 41
+    unit: '% of DRAM revenue'
+    tag: analyst estimate
+    src: S-XC-27
+    note: EE Times Japan 2025-10-24, analyst presentation attributed to TrendForce
+  hbm_bit_share:
+    v:
+      '2024': 5
+      2025F: 8
+      2026F: 9
+    unit: '% of DRAM bits'
+    tag: analyst estimate
+    src: S-XC-27
+  hbm_wafer_input_share:
+    v:
+      end2025: 18
+      end2026: 22
+      end2027: 30
+    unit: '% of DRAM wafer input, top-3 suppliers'
+    tag: analyst estimate
+    src: S-XC-16
+  hbm_bit_supply_share:
+    v:
+      end2025: 8
+      end2026: 9
+      end2027: 13
+    unit: '% of DRAM bit supply'
+    tag: analyst estimate
+    src: S-XC-16
+  hbm_capacity_share_samsung:
+    v:
+      '2026': 20
+      '2027': 30
+    unit: '% of industry DRAM capacity'
+    tag: press
+    src: S-XC-17
+    note: Samsung exec via Reuters, 2026-09
+  ai_wafer_share_2026:
+    v: 20
+    unit: '% of DRAM supply (HBM + GDDR7, wafer-equivalent)'
+    tag: press
+    src: S-XC-20
+    note: Commercial Times via TrendForce, 2025-12-26
+  dram_capacity_2026:
+    v: 40
+    unit: EB per year
+    tag: press
+    src: S-XC-20
+    note: growth 10-15%/yr
+  trade_ratio_hbm_reported:
+    v:
+    - 3
+    - 4
+    unit: x wafer per GB vs standard DRAM
+    tag: press
+    src: S-XC-18
+    note: ~3x HBM3E (Micron Hot Chips 2026; SEDaily S-XC-19; ijiwei S-XC-17); 4x (Commercial Times S-XC-20)
+  trade_ratio_hbm_implied:
+    v:
+      '2025': 2.5
+      '2026': 2.85
+      '2027': 2.9
+    unit: x wafer per bit
+    tag: model
+    src: S-XC-16
+    note: (wafer share/bit share) HBM / same for rest
+  trade_ratio_gddr7:
+    v: 1.7
+    unit: x wafer per GB vs standard DRAM
+    tag: press
+    src: S-XC-20
+  revenue_per_wafer_flip:
+    v: DDR5 64GB RDIMM overtook HBM in revenue per wafer in 1Q26
+    tag: analyst estimate
+    src: S-XC-16
+  server_share_2026:
+    v:
+      bits: 40
+      revenue: 47
+    unit: '% of DRAM'
+    tag: analyst estimate
+    src: S-XC-28
+    note: Gartner 2Q26; search snippet only
+  dram_revenue_3q26:
+    v: 192.6
+    unit: USD billion per quarter
+    tag: analyst estimate
+    src: S-XC-26
+    note: +24.5% QoQ; Samsung 37.8%, SK hynix 28.7%, Micron 20.6%; search snippet only
+  per_die_bandwidth:
+    v:
+      HBM3E_die: 256
+      DDR5_die: 8
+    unit: GB/s
+    tag: press
+    src: S-XC-18
+    note: HBM4 die 256 banks vs DDR5 32
+  fragment: crosscut
+- id: xc_latency_by_attach
+  name: Load-to-use latency by attach
+  family: crosscut
+  kind: comparison
+  what: idle pointer-chase latency unless noted
+  cpu_local_ddr5:
+    v:
+    - 111
+    - 114
+    unit: ns
+    tag: paper
+    src: S-XC-11
+    note: Intel SPR/EMR 2-socket, Intel MLC; SKX DDR4 90 ns
+  cpu_remote_socket_ddr5:
+    v:
+    - 191
+    - 193
+    unit: ns
+    tag: paper
+    src: S-XC-11
+  cxl_direct:
+    v:
+    - 214
+    - 394
+    unit: ns
+    tag: paper
+    src: S-XC-11
+    note: 4 CXL 1.1 devices (3 ASIC 214-271 ns, 1 FPGA 394 ns); bandwidth 18-52 GB/s
+  cxl_remote_socket:
+    v:
+    - 333
+    - 621
+    unit: ns
+    tag: paper
+    src: S-XC-11
+  cxl_switched:
+    v: 600
+    unit: ns
+    tag: paper
+    src: S-XC-11
+    note: approximately; cited from another study
+  cxl_vs_remote_ddr5:
+    v:
+    - 1.35
+    - 3
+    unit: x remote-socket DDR5 latency
+    tag: paper
+    src: S-XC-12
+  gpu_l1:
+    v: 19
+    unit: ns
+    tag: model
+    src: S-XC-13
+    note: 32-33 clocks at 1.755 GHz
+  gpu_l2_h800:
+    v:
+    - 150
+    - 290
+    unit: ns
+    tag: model
+    src: S-XC-13
+    note: 264.5-502 clocks (near/far partition) at 1.755 GHz
+  gpu_hbm2e_h800:
+    v: 374
+    unit: ns
+    tag: model
+    src: S-XC-13
+    note: 656 clocks at 1.755 GHz max clock; A100 566 clocks = 401 ns
+  gpu_gddr6x_rtx4090:
+    v: 227
+    unit: ns
+    tag: model
+    src: S-XC-13
+    note: 571 clocks at 2.52 GHz
+  phy_adders:
+    v:
+      UCIe: <2
+      PCIe_CXL_PHY: <10
+      networking_SerDes: 20+ (+>100 with FEC)
+    unit: ns (TX+RX)
+    tag: press
+    src: S-XC-08
+  fragment: crosscut
+- id: xc_memory_wall
+  name: 'Memory wall: compute vs bandwidth growth'
+  family: crosscut
+  kind: axis
+  flops_growth:
+    v: 3.0
+    unit: x per 2 years (peak server FLOPS, 20 yr)
+    tag: paper
+    src: S-XC-15
+  dram_bw_growth:
+    v: 1.6
+    unit: x per 2 years
+    tag: paper
+    src: S-XC-15
+  interconnect_bw_growth:
+    v: 1.4
+    unit: x per 2 years
+    tag: paper
+    src: S-XC-15
+  rubin_flop_per_byte:
+    v:
+    - 1600
+    - 2300
+    unit: FLOP per byte of HBM
+    tag: model
+    src: S-XC-31
+    note: 35 PFLOPS dense / 50 PFLOPS inference NVFP4 over 22 TB/s; preliminary specs
+  decode_batch1_intensity:
+    v: 2
+    unit: FLOP per weight byte (FP8, batch 1)
+    tag: model
+    src: S-XC-35
+    note: 2 FLOP per parameter, 1 byte per parameter
+  hbm_share_gpu_power:
+    v: 35
+    unit: '% (248 W of 700 W, H200)'
+    tag: paper
+    src: S-XC-04
+  memory_share_package_silicon:
+    v: 90
+    unit: '% of silicon area in a two-GPU package'
+    tag: press
+    src: S-XC-18
+  dram_power_bound:
+    v: 60 W at 3.9 pJ/bit caps bandwidth near 1.9 TB/s; 4 TB/s would need >120 W
+    tag: paper
+    src: S-XC-01
+  fragment: crosscut
+- id: xc_beachfront_and_pins
+  name: Bandwidth per mm of die edge and per pin
+  family: crosscut
+  kind: comparison
+  ucie_a_spec:
+    v:
+    - 165
+    - 1317
+    unit: GB/s per mm
+    tag: press
+    src: S-XC-08
+    note: 4-32 GT/s, 25-55 um bumps (45 um assumed), reach <=2 mm
+  ucie_s_spec:
+    v:
+    - 28
+    - 224
+    unit: GB/s per mm
+    tag: press
+    src: S-XC-08
+    note: 100-130 um bumps, reach <=25 mm
+  ucie_a_3nm_measured:
+    v: 659
+    unit: GB/s per mm
+    tag: paper
+    src: S-XC-09
+    note: 5.27 Tb/s/mm; direction counting not stated
+  ucie_s_3nm_measured:
+    v: 56
+    unit: GB/s per mm
+    tag: paper
+    src: S-XC-09
+    note: 0.448 Tb/s/mm
+  hbm3e_stack_edge:
+    v: 110
+    unit: GB/s per mm of stack edge
+    tag: estimate
+    src: S-XC-05
+    note: 1.2 TB/s over ~11 mm stack side; footprint assumed, PHY width unpublished
+  hbm4_stack_edge:
+    v:
+    - 200
+    - 250
+    unit: GB/s per mm of stack edge
+    tag: estimate
+    src: S-XC-31
+    note: 2-2.75 TB/s per stack over ~11-12 mm
+  gddr7_die_edge:
+    v:
+    - 20
+    - 25
+    unit: GB/s per mm
+    tag: estimate
+    src: S-XC-34
+    note: 1,792 GB/s over ~75-85 mm of die edge on a ~750 mm2 GPU; edge length unpublished
+  lpddr5x_die_edge:
+    v:
+    - 15
+    - 20
+    unit: GB/s per mm
+    tag: estimate
+    src: none (estimate)
+    note: x16 at 10.67 Gb/s = 21 GB/s over ~1-1.5 mm; weak
+  ddr5_die_edge:
+    v: 10
+    unit: GB/s per mm
+    tag: estimate
+    src: none (estimate)
+    note: 51 GB/s channel over ~4-6 mm; weak
+  serdes_112g_area_per_lane:
+    v:
+    - 0.37
+    - 0.49
+    unit: mm2 per lane (5 nm LR)
+    tag: paper
+    src: S-XC-10
+  hbm_phy_area:
+    v:
+      HBM3E: 11
+      HBM4/4E: 15
+    unit: mm2 per stack interface
+    tag: vendor spec
+    src: S-XC-05
+  per_pin_GBps:
+    v:
+      DDR5-6400: 0.8
+      LPDDR5X-10667: 1.33
+      GDDR7-28: 3.5
+      GDDR7-32: 4.0
+      HBM3E-9.6: 1.2
+      HBM4-8: 1.0
+      UCIe-32GT: 4.0
+      PCIe6-lane-per-direction: 8.0
+    unit: GB/s per data pin (per lane for UCIe/PCIe)
+    tag: model
+    src: S-XC-05
+    note: rate/8; input rates from family notes, S-XC-05 (HBM4 8 GT/s), S-XC-33, S-XC-34
+  pins_per_TBps:
+    v:
+      DDR5-6400: 1250
+      LPDDR5X-10667: 750
+      GDDR7-32: 250
+      HBM3E-9.6: 833
+      HBM4-8: 1000
+    unit: data pins per TB/s
+    tag: model
+    src: S-XC-05
+  fragment: crosscut
+- id: xc_llm_decode_bytes
+  name: LLM decode bytes per token (weights + KV cache)
+  family: crosscut
+  kind: workload
+  llama70b_kv_per_token:
+    v: 327680
+    unit: bytes per token (BF16)
+    tag: model
+    src: S-XC-35
+    note: 2 x 80 layers x 8 KV heads x 128 x 2 B
+  llama70b_kv_128k_ctx:
+    v: 40
+    unit: GiB per sequence
+    tag: model
+    src: S-XC-35
+  llama70b_weights_fp8:
+    v: 70
+    unit: GB
+    tag: estimate
+    src: S-XC-35
+    note: ~70 B parameters x 1 byte; BF16 ~140 GB
+  llama70b_batch1_ceiling_h200:
+    v: 68
+    unit: tokens/s
+    tag: model
+    src: S-XC-04
+    note: 4.8 TB/s / 70 GB, ignoring KV and overheads
+  kv_equals_weights_tokens:
+    v: 213000
+    unit: context tokens summed over the batch
+    tag: model
+    src: S-XC-35
+    note: 70 GB / 320 KiB; e.g. batch 26 x 8k context
+  deepseek_v3_params:
+    v:
+      total_B: 671
+      active_B: 37
+    unit: billion parameters
+    tag: paper
+    src: S-XC-36
+  deepseek_v3_kv_per_token:
+    v: 70272
+    unit: bytes per token (BF16 latent)
+    tag: model
+    src: S-XC-36
+    note: (512 + 64) x 61 layers x 2 B (MLA)
+  fragment: crosscut
+- id: xc_canonical_systems
+  name: Typical memory configurations by device class
+  family: crosscut
+  kind: system
+  phone_snapdragon_8_elite_gen5:
+    v:
+      type: LPDDR5X-10667, 4 x 16-bit
+      capacity_GB: 24
+      bandwidth_GBps: 84.8
+    tag: press
+    src: S-XC-33
+    note: search snippet only
+  laptop_apple_m4_family:
+    v:
+      M4:
+      - 32
+      - 120
+      M4_Pro:
+      - 64
+      - 273
+      M4_Max:
+      - 128
+      - 546
+    unit: '[max GB, GB/s]'
+    tag: vendor spec
+    src: S-XC-32
+    note: LPDDR5X unified memory on package; search snippet only
+  gpu_rtx5090:
+    v:
+      type: GDDR7 512-bit 28 Gb/s
+      capacity_GB: 32
+      bandwidth_GBps: 1792
+    tag: press
+    src: S-XC-34
+    note: search snippet only
+  server_socket_12ch_ddr5_6400:
+    v: 614
+    unit: GB/s per socket
+    tag: model
+    src: see DDR family notes
+    note: 12 x 51.2 GB/s; channel count/speed from DDR family notes, not re-checked here
+  gb300_nvl72:
+    v:
+      HBM3E_TB: 20
+      HBM3E_TBps: 576
+      LPDDR5X_TB: 17
+      LPDDR5X_TBps: 14
+      GPUs: 72
+      CPUs: 36
+    tag: vendor spec
+    src: S-XC-30
+  b300_gpu:
+    v:
+      HBM3E_GB: 288
+      TBps: 8
+      stacks: 8
+    tag: model
+    src: S-XC-30
+    note: rack totals / 72
+  vera_rubin_nvl72:
+    v:
+      HBM4_TB: 20.7
+      HBM4_TBps: 1580
+      LPDDR5X_TB: 54
+      per_GPU_HBM4_GB: 288
+      per_GPU_TBps: 22
+      per_Vera_LPDDR5X_TB: 1.5
+    tag: vendor spec
+    src: S-XC-31
+    note: preliminary; EU page shows 19.2 TB/s per GPU
+  socamm2_vs_rdimm_power:
+    v: 0.33
+    unit: x RDIMM power (vendor claim)
+    tag: vendor spec
+    src: S-XC-37
+    note: 128GB SOCAMM2 vs two 64GB DDR5 RDIMMs; search snippet only
+  why: 'GB300 NVL72: LPDDR5X tier = 85% of HBM capacity at 2.4% of its bandwidth; Vera Rubin NVL72: LPDDR5X = 2.6x HBM capacity'
+  fragment: crosscut
+- id: ddr4_sdram
+  name: DDR4 SDRAM (device)
+  family: DDR
+  kind: device
+  jedec:
+    v: JESD79-4
+    tag: JEDEC
+    src: S-DDR-03
+    note: via Micron datasheet stating JESD79-4 compliance
+  status:
+    v: shipping since 2014; legacy in new servers (DDR5 platforms since 2022-23)
+    tag: estimate
+    src: S-DDR-20
+    note: 'AMD table: EPYC 7002/7003 DDR4-3200 (2019-21), EPYC 9004 DDR5 (2022); DDR4 launch year from memory'
+  interface:
+    data_width_bits:
+      v:
+      - 4
+      - 16
+      unit: bits per device (x4, x8, x16)
+      tag: vendor spec
+      src: S-DDR-03
+    pin_rate_Gbps:
+      v:
+      - 1.6
+      - 3.2
+      unit: Gb/s per pin
+      tag: vendor spec
+      src: S-DDR-03
+      note: 3200 MT/s top JEDEC bin; Micron -062E; low end 1600 from memory of JESD79-4
+    signalling:
+      v: NRZ
+      tag: vendor spec
+      src: S-DDR-03
+      note: 1.2 V pseudo-open-drain DQ
+    burst_length:
+      v: BL8 (BC4)
+      tag: vendor spec
+      src: S-DDR-03
+    prefetch:
+      v: 8n
+      tag: vendor spec
+      src: S-DDR-03
+    bank_groups_banks:
+      v: 'x4/x8: 4 BG x 4 = 16 banks; x16: 2 BG x 4 = 8 banks'
+      tag: vendor spec
+      src: S-DDR-03
+  bandwidth:
+    per_device_GBps:
+      v:
+      - 1.6
+      - 6.4
+      unit: GB/s
+      tag: model
+      src: S-DDR-03
+      note: x4 to x16 at 3200 MT/s
+    per_module_GBps:
+      v: 25.6
+      unit: GB/s per 64-bit channel at 3200
+      tag: model
+      src: S-DDR-03
+  capacity:
+    die_Gb:
+      v:
+      - 4
+      - 16
+      unit: Gb
+      tag: vendor spec
+      src: S-DDR-19
+      note: 16 Gb max single-die package
+  voltage:
+    v: VDD = VDDQ = 1.2 V; VPP 2.5 V
+    tag: vendor spec
+    src: S-DDR-03
+    note: VPP value from memory (PDF line garbled)
+  timing_ns:
+    v: tAA = tRCD = tRP = 13.75 ns (DDR4-3200, CL22)
+    tag: vendor spec
+    src: S-DDR-03
+  refresh:
+    v: 64 ms window, tREFI 7.8 us; tRFC1 350 ns (8 and 16 Gb, Micron)
+    tag: vendor spec
+    src: S-DDR-03
+    note: some sources quote 550 ns for 16 Gb; Micron's 16 Gb part is 350 ns
+  ecc_ras:
+    v: no on-die ECC; module ECC 72-bit (64 + 8)
+    tag: vendor spec
+    src: S-DDR-19
+  why_chosen: 'The 2014-2022 server and PC workhorse: one 64-bit channel per DIMM, 4 bank groups; replaced because its 3200
+    MT/s ceiling and 16 Gb die limit could not keep up with core counts.'
+  fragment: ddr
+- id: ddr5_sdram
+  name: DDR5 SDRAM (device)
+  family: DDR
+  kind: device
+  jedec:
+    v: JESD79-5 (2020), -5A (2021), -5B, -5C (2024-04-17, to 8800 MT/s, PRAC); 9200 MT/s modules in SPD JESD400-5D (2025)
+    tag: JEDEC
+    src: S-DDR-05
+    note: via press (S-DDR-05/06/07/46); JEDEC pages not readable
+  status:
+    v: shipping since 2021-22; 16, 24 and 32 Gb dies in volume (32 Gb monolithic since May 2024)
+    tag: vendor spec
+    src: S-DDR-38
+  interface:
+    data_width_bits:
+      v:
+      - 4
+      - 16
+      unit: bits per device (x4, x8, x16)
+      tag: vendor spec
+      src: S-DDR-01
+    channels:
+      v: 1
+      unit: channel per device; a module has two 32-bit sub-channels
+      tag: vendor spec
+      src: S-DDR-31
+    pin_rate_Gbps:
+      v:
+      - 4.8
+      - 9.2
+      unit: Gb/s per pin
+      tag: JEDEC
+      src: S-DDR-10
+      note: JESD79-5C bins to 8800 (S-DDR-05); 9200 named as JEDEC's top DDR5 RDIMM speed in the 2026 DDR6 preview (S-DDR-10,
+        S-DDR-11)
+    signalling:
+      v: NRZ
+      tag: vendor spec
+      src: S-DDR-01
+      note: 1.1 V pseudo-open-drain I/O; DFE on DRAM receivers
+    burst_length:
+      v: BL16 (BC8); BL32 option for x4
+      tag: vendor spec
+      src: S-DDR-02
+    prefetch:
+      v: 16n
+      tag: vendor spec
+      src: S-DDR-01
+    bank_groups_banks:
+      v: 'x4/x8: 8 BG x 4 = 32 banks; x16: 4 BG x 4 = 16 banks'
+      tag: vendor spec
+      src: S-DDR-01
+  bandwidth:
+    per_device_GBps:
+      v:
+      - 3.2
+      - 12.8
+      unit: GB/s at 6400 MT/s (x4 to x16)
+      tag: model
+      src: S-DDR-01
+  capacity:
+    die_Gb:
+      v:
+      - 8
+      - 32
+      unit: Gb shipping (spec to 64 Gb)
+      tag: vendor spec
+      src: S-DDR-30
+      note: 64 Gb defined in spec (S-DDR-19, S-DDR-30); 32 Gb shipping (S-DDR-38)
+    device_or_stack_GB:
+      v: 3DS up to 16 dies per package (CID0-3)
+      tag: vendor spec
+      src: S-DDR-01
+  voltage:
+    v: VDD = VDDQ = 1.1 V, VPP 1.8 V
+    tag: vendor spec
+    src: S-DDR-01
+  timing_ns:
+    v: tAA = tRCD = tRP = 16.0 ns at 5600, 6400, 7200 (CL46/52/58)
+    tag: vendor spec
+    src: S-DDR-01
+  refresh:
+    v: '32 ms window, tREFI 3.9 us (1.95 us > 85 C); 16 Gb: tRFC1 295 ns, tRFC2 160 ns, tRFCsb 130 ns; 24/32 Gb tRFC1 ~410
+      ns'
+    tag: vendor spec
+    src: S-DDR-02
+    note: 16 Gb values S-DDR-02/S-DDR-04; 24/32 Gb value is a lead (S-DDR-49), tag estimate
+  refresh_overhead_pct:
+    v:
+    - 7.6
+    - 10.5
+    unit: '% of time blocked by all-bank refresh, <= 85 C'
+    tag: model
+    src: S-DDR-02
+    note: 295/3900 (16 Gb); 410/3900 (24/32 Gb, estimate); doubles above 85 C
+  energy_pJ_per_bit:
+    v: 7
+    unit: pJ/bit
+    tag: estimate
+    src: S-DDR-01
+    note: 'x8 DDR5-6400 read above standby from worst-case IDD4R/IDDQ4R/IPP4R limits: core ~3.1 + I/O ~3.7; upper bound, excludes
+      RCD/PMIC/host PHY'
+  ecc_ras:
+    v: on-die ECC SEC (128 data + 8 parity), ECS scrub; PPR; RFM/ARFM/DRFM; PRAC (JESD79-5C)
+    tag: vendor spec
+    src: S-DDR-02
+  why_chosen: Doubles DDR4's usable bandwidth by parallelism (16n prefetch, 8 bank groups, two independent 32-bit sub-channels
+    per DIMM, same-bank refresh) at the same ~16 ns array latency, and allows 24-64 Gb dies; pays with on-die ECC area, a
+    PMIC on every module and more ECC chips per module.
+  fragment: ddr
+- id: ddr6_sdram
+  name: DDR6 SDRAM (in development)
+  family: DDR
+  kind: device
+  jedec:
+    v: in development at JEDEC JC-42; preview 2026-11-18; no standard number public
+    tag: JEDEC
+    src: S-DDR-10
+    note: via press
+  status:
+    v: planned; preview 2026-11-18; commercialization expected 2028-2029 or later
+    tag: press
+    src: S-DDR-11
+  interface:
+    data_width_bits:
+      v: 96
+      unit: 'DQ per module (DDR5: 64)'
+      tag: JEDEC
+      src: S-DDR-10
+      note: via press
+    channels:
+      v: 'pseudo-channels; Tom''s: four 24-bit sub-channels'
+      tag: press
+      src: S-DDR-12
+      note: 'conflict: STH says count/width not stated (S-DDR-09)'
+    pin_rate_Gbps:
+      v:
+      - 12.8
+      - 14.4
+      unit: Gb/s per pin (RDIMM start; roadmap 'and beyond')
+      tag: JEDEC
+      src: S-DDR-11
+      note: via press
+    signalling:
+      v: NRZ assumed; VSS-terminated I/O
+      tag: press
+      src: S-DDR-09
+      note: modulation not stated
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 153.6
+      - 172.8
+      unit: GB/s per module
+      tag: model
+      src: S-DDR-09
+  capacity:
+    die_Gb:
+      v: 128
+      unit: 'Gb max die (DDR5: 64)'
+      tag: JEDEC
+      src: S-DDR-10
+      note: via press
+  form_factor:
+    v: 74 mm module (DDR5 133 mm); RDIMM, UDIMM, possibly CAMM
+    tag: JEDEC
+    src: S-DDR-10
+    note: via press
+  why_chosen: DDR5's 64-bit, 133 mm DIMM ran out of bandwidth per module; DDR6 widens to 96 data lines, starts at 12.8 GT/s
+    and doubles banks, on a shorter module; costs a new pinout and platform.
+  fragment: ddr
+- id: ddr4_rdimm_lrdimm
+  name: DDR4 RDIMM and LRDIMM
+  family: DDR
+  kind: module
+  jedec:
+    v: JESD79-4 devices; RCD and data buffer (DDR4)
+    tag: vendor spec
+    src: S-DDR-32
+  status:
+    v: legacy
+    tag: estimate
+    src: S-DDR-20
+  interface:
+    data_width_bits:
+      v: 72
+      unit: bits (64 data + 8 ECC)
+      tag: vendor spec
+      src: S-DDR-31
+    pin_rate_Gbps:
+      v:
+      - 2.133
+      - 3.2
+      unit: Gb/s
+      tag: vendor spec
+      src: S-DDR-32
+      note: 3DPC RDIMM limited to 2133, LRDIMM 2400 in IDT test
+  topology:
+    v: multi-drop data bus, 1-3 DIMMs per channel
+    tag: vendor spec
+    src: S-DDR-32
+  signal_margin_mV:
+    v: 'RDIMM read-eye V+ at 2400: 159 (1DPC), 103 (2DPC), 56 (3DPC); LRDIMM 159, 117, 84'
+    tag: vendor spec
+    src: S-DDR-32
+    note: measured, IDT/Micron white paper 2016
+  buffers_or_logic:
+    v: 'RDIMM: RCD (command/address/clock). LRDIMM: RCD + 9 data buffers (4:1 load reduction)'
+    tag: vendor spec
+    src: S-DDR-32
+  ecc_ras:
+    v: 72-bit ECC; x4 chipkill
+    tag: vendor spec
+    src: S-DDR-31
+  why_chosen: RDIMM buffered only command/address; LRDIMM also buffered data so 3 DIMMs per channel and 4-rank modules could
+    run faster (2400 vs 2133 at 3DPC), at the cost of buffer latency, power and price.
+  fragment: ddr
+- id: ddr5_udimm_sodimm
+  name: DDR5 UDIMM and SODIMM (client)
+  family: DDR
+  kind: module
+  jedec:
+    v: JESD79-5 devices; module standards (numbers not confirmed this session)
+    tag: estimate
+    src: S-DDR-30
+  status:
+    v: shipping since 2021
+    tag: estimate
+    src: S-DDR-07
+  interface:
+    data_width_bits:
+      v: 64
+      unit: bits (2 x 32 sub-channels); ECC UDIMM 2 x 36 (EC4)
+      tag: press
+      src: S-DDR-30
+    channels:
+      v: 2
+      unit: sub-channels per module
+      tag: vendor spec
+      src: S-DDR-19
+    pin_rate_Gbps:
+      v:
+      - 4.8
+      - 6.4
+      unit: Gb/s (JEDEC bins; above 6400 needs a CKD)
+      tag: JEDEC
+      src: S-DDR-40
+      note: via press snippet
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 38.4
+      - 51.2
+      unit: GB/s
+      tag: model
+      src: S-DDR-30
+  buffers_or_logic:
+    v: PMIC (5 V input), SPD hub; no clock or CA buffer
+    tag: vendor spec
+    src: S-DDR-31
+  form_factor:
+    v: UDIMM 133 mm, 288 pins; SODIMM ~70 mm
+    tag: press
+    src: S-DDR-12
+  why_chosen: 'Cheapest DDR5 module: no buffers, so every DRAM loads the host''s clock and command lines; that load caps speed
+    near 6400 MT/s.'
+  fragment: ddr
+- id: ddr5_cudimm_csodimm
+  name: DDR5 CUDIMM and CSODIMM (clocked client modules)
+  family: DDR
+  kind: module
+  jedec:
+    v: JESD82-531 (DDR5CK01 client clock driver, 2023); JESD323 CUDIMM, JESD324 CSODIMM (2024)
+    tag: JEDEC
+    src: S-DDR-40
+    note: search snippets only
+  status:
+    v: shipping (client desktops/laptops, 2024+)
+    tag: press
+    src: S-DDR-40
+    note: snippet
+  interface:
+    pin_rate_Gbps:
+      v:
+      - 6.4
+      - 9.2
+      unit: Gb/s (CKD required from 6400; first version to 7200, target 9200)
+      tag: JEDEC
+      src: S-DDR-40
+      note: snippet
+  buffers_or_logic:
+    v: 'CKD: re-drives the clock only (CA and DQ stay unbuffered); PMIC; SPD hub'
+    tag: estimate
+    src: S-DDR-40
+  why_chosen: 'A one-chip fix for the client clock: re-driving the clock on the module lets unbuffered DDR5 pass 6400 MT/s,
+    at the cost of a small chip and its latency, without the full RCD of a server DIMM.'
+  fragment: ddr
+- id: ddr5_camm2
+  name: DDR5 CAMM2
+  family: DDR
+  kind: module
+  jedec:
+    v: JESD318 CAMM2 Common Standard (2023-12-05), shared with LPDDR5/5X CAMM2 (different pinout)
+    tag: JEDEC
+    src: S-DDR-39
+  status:
+    v: standard published 2023-12; DDR5 CAMM2 in performance notebooks/desktops
+    tag: JEDEC
+    src: S-DDR-39
+  interface:
+    channels:
+      v:
+      - 1
+      - 2
+      unit: DDR5 channels per module (single- or dual-channel CAMM2)
+      tag: JEDEC
+      src: S-DDR-39
+  capacity:
+    module_GB:
+      v:
+      - 8
+      - 128
+      unit: GB
+      tag: press
+      src: S-DDR-39
+      note: capacity range from TechSpot search snippet, not in the JEDEC text read
+  form_factor:
+    v: compression-attached, lies flat; stacked single-channel halves at 2.85 mm and 7.5 mm
+    tag: JEDEC
+    src: S-DDR-39
+  why_chosen: 'Replaces two SODIMM sockets with one flat compression connector: shorter, stub-free path and thinner laptops;
+    gives up the commodity SODIMM ecosystem.'
+  fragment: ddr
+- id: ddr5_rdimm
+  name: DDR5 RDIMM
+  family: DDR
+  kind: module
+  jedec:
+    v: JESD79-5 devices; DDR5 RCD (JESD82-511 family, number not confirmed); PMIC (JESD301 family)
+    tag: estimate
+    src: S-DDR-18
+    note: PMIC 50x0 spec JESD301-1 named in S-DDR-04
+  status:
+    v: shipping since 2022-23 (4800) ; 6400 on 2024 platforms; 8000 on 2026 platforms; 9200 512 GB announced (volume 2H 2027)
+    tag: vendor spec
+    src: S-DDR-20
+  interface:
+    data_width_bits:
+      v: 80
+      unit: bits = 2 x (32 data + 8 ECC), EC8 '10x4'; EC4 variant 2 x 36
+      tag: vendor spec
+      src: S-DDR-19
+    channels:
+      v: 2
+      unit: independent sub-channels per module
+      tag: vendor spec
+      src: S-DDR-31
+    pin_rate_Gbps:
+      v:
+      - 4.8
+      - 9.2
+      unit: Gb/s
+      tag: vendor spec
+      src: S-DDR-36
+      note: 'platforms: 6400 (2024), 8000 (2026, 1DPC); 9200 announced'
+    burst_length:
+      v: BL16 = 64 B per sub-channel
+      tag: vendor spec
+      src: S-DDR-31
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 38.4
+      - 73.6
+      unit: GB/s (4800 to 9200)
+      tag: model
+      src: S-DDR-20
+  capacity:
+    module_GB:
+      v:
+      - 16
+      - 256
+      unit: GB with monolithic dies (to 512 GB+ with 3DS)
+      tag: press
+      src: S-DDR-35
+  voltage:
+    v: 12 V input to on-module PMIC; DRAM 1.1 V
+    tag: vendor spec
+    src: S-DDR-19
+  energy_pJ_per_bit:
+    v: null
+    note: no public module pJ/bit; see power_W
+  power_W:
+    v:
+    - 10
+    - 25
+    unit: W per module
+    tag: press
+    src: S-DDR-35
+    note: '128 GB: 10 W at 4800 (S-DDR-34), 11.05 W (Micron test, S-DDR-36); high-capacity 15-25 W (S-DDR-35); 12-ch socket
+      180-300 W'
+  topology:
+    v: multi-drop data bus (1DPC or 2DPC); CA point-to-point to RCD
+    tag: vendor spec
+    src: S-DDR-20
+  buffers_or_logic:
+    v: RCD (CA + clock), PMIC, SPD hub, 2 temperature sensors
+    tag: vendor spec
+    src: S-DDR-19
+  ecc_ras:
+    v: on-die ECC + side-band ECC 2 x 8 bits; x4 single-device data correction (chipkill)
+    tag: vendor spec
+    src: S-DDR-21
+  ecc_overhead_pct:
+    v: 25
+    unit: '% extra DRAM (16 ECC per 64 data); DDR4 12.5 %'
+    tag: model
+    src: S-DDR-31
+  form_factor:
+    v: 288-pin DIMM, 133 mm
+    tag: press
+    src: S-DDR-12
+  price_usd_per_GB:
+    v:
+    - 12
+    - 74
+    unit: USD/GB
+    tag: press
+    src: S-DDR-41
+    note: ~$12/GB server DDR5 Nov 2025 (S-DDR-43); 32 GB RDIMM spot $1,365 = $42.7/GB on 2026-12-07 (S-DDR-41); 256 GB RDIMM
+      retail ~$19,000 = $74/GB Sept 2026 (S-DDR-36)
+  used_in:
+    v: every x86 server since 2022 (EPYC 9004/9005/9006, Xeon 4th gen to Xeon 6)
+    tag: vendor spec
+    src: S-DDR-20
+  why_chosen: 'The default server memory: an RCD buffers command/address so many x4 chips (chipkill, capacity) can share a
+    channel; data stay unbuffered, so speed falls with DIMMs per channel and the top speeds are 1DPC only.'
+  fragment: ddr
+- id: ddr5_3ds_rdimm
+  name: DDR5 3DS RDIMM (TSV-stacked packages)
+  family: DDR
+  kind: module
+  jedec:
+    v: JESD79-5 3DS (stacked) devices, up to 16H via CID0-3
+    tag: vendor spec
+    src: S-DDR-01
+  status:
+    v: shipping (256 GB); 512 GB DDR5-9200 announced 2026-09, volume 2H 2027
+    tag: vendor spec
+    src: S-DDR-36
+  interface:
+    pin_rate_Gbps:
+      v:
+      - 4.8
+      - 9.2
+      unit: Gb/s
+      tag: vendor spec
+      src: S-DDR-36
+  capacity:
+    module_GB:
+      v:
+      - 128
+      - 512
+      unit: GB (spec room to 2 TB)
+      tag: press
+      src: S-DDR-36
+      note: 2 TB 'possible' per S-DDR-30
+  power_W:
+    v: 16
+    unit: W for 512 GB (vs 44.2 W for 4 x 128 GB)
+    tag: vendor spec
+    src: S-DDR-37
+    note: Micron claim, test conditions not given
+  topology:
+    v: 'TSV stack: one die per package drives the bus'
+    tag: estimate
+    src: S-DDR-36
+  buffers_or_logic:
+    v: RCD, PMIC; TSV stacks; staggered refresh across logical ranks (tRFC/3)
+    tag: vendor spec
+    src: S-DDR-04
+  price_usd_per_GB:
+    v: null
+    note: 512 GB price not announced (S-DDR-36)
+  why_chosen: Capacity beyond what monolithic dies allow without adding bus loads; costs TSV processing, yield, latency (monolithic
+    32 Gb 128 GB claimed 16 % lower latency and 22 % better energy than 3DS, S-DDR-38).
+  fragment: ddr
+- id: ddr5_lrdimm
+  name: DDR5 LRDIMM
+  family: DDR
+  kind: module
+  jedec:
+    v: DDR5 data buffer defined; standard number not confirmed
+    tag: estimate
+    src: S-DDR-31
+  status:
+    v: 'defined but not adopted: EPYC 9004 supports only RDIMM and 3DS RDIMM; no product found'
+    tag: press
+    src: S-DDR-31
+  buffers_or_logic:
+    v: RCD + data buffers
+    tag: estimate
+    src: S-DDR-32
+  why_chosen: 'Faded: DDR5 platforms dropped 3DPC, and capacity came from 24/32 Gb dies and 3DS stacks, so the data buffer''s
+    latency, power and cost no longer paid off; the buffer idea returned in MRDIMM for bandwidth (estimate).'
+  fragment: ddr
+- id: ddr5_mrdimm_gen1
+  name: DDR5 MRDIMM gen 1 (8800 MT/s; MCR DIMM lineage)
+  family: DDR
+  kind: module
+  jedec:
+    v: JEDEC MRDIMM class announced 2024-07-22; AMD calls Intel's 8800 modules pre-standard
+    tag: JEDEC
+    src: S-DDR-13
+    note: conflict with S-DDR-20
+  status:
+    v: shipping with Xeon 6900P since 2024; sampling 2024-07 (32-256 GB)
+    tag: vendor spec
+    src: S-DDR-33
+  interface:
+    data_width_bits:
+      v: 80
+      unit: bits (DDR5 RDIMM pinout)
+      tag: JEDEC
+      src: S-DDR-13
+    pin_rate_Gbps:
+      v: 8.8
+      unit: Gb/s host side; DRAM at 4.4
+      tag: vendor spec
+      src: S-DDR-24
+      note: DRAM rate = host/2 [model]
+  bandwidth:
+    per_module_GBps:
+      v: 70.4
+      unit: GB/s
+      tag: model
+      src: S-DDR-22
+  capacity:
+    module_GB:
+      v:
+      - 32
+      - 256
+      unit: GB
+      tag: vendor spec
+      src: S-DDR-33
+  buffers_or_logic:
+    v: multiplexing RCD + multiplexing data buffers (two ranks interleaved)
+    tag: press
+    src: S-DDR-34
+  used_in:
+    v: Intel Xeon 6900P (12 ch, 844.8 GB/s per socket)
+    tag: vendor spec
+    src: S-DDR-22
+  why_chosen: Doubles the host data rate over the DRAM rate by interleaving two ranks through buffers; claimed +39 % effective
+    bandwidth and up to 40 % lower loaded latency vs RDIMM (S-DDR-33); costs buffer chips, power, price and 1DPC.
+  fragment: ddr
+- id: ddr5_mrdimm_gen2
+  name: DDR5 MRDIMM gen 2 (12800 MT/s)
+  family: DDR
+  kind: module
+  jedec:
+    v: JESD82-552 DDR5MDB02 (published 2026); JESD82-542 DDR5MRCD02 (to follow); module standard nearing completion (May 2026)
+    tag: JEDEC
+    src: S-DDR-14
+    note: via press and AMD (S-DDR-20)
+  status:
+    v: shipping on AMD EPYC 9006 (first support 2026-11); Xeon 6900P at 8800 from Q1 2027
+    tag: vendor spec
+    src: S-DDR-22
+  interface:
+    data_width_bits:
+      v: 80
+      unit: bits (same DDR5 DIMM pinout)
+      tag: JEDEC
+      src: S-DDR-13
+    pin_rate_Gbps:
+      v: 12.8
+      unit: Gb/s host side; DRAM ~6.4
+      tag: vendor spec
+      src: S-DDR-20
+  bandwidth:
+    per_module_GBps:
+      v: 102.4
+      unit: GB/s
+      tag: vendor spec
+      src: S-DDR-20
+  measured:
+    v: 'STREAM Triad 2S EPYC 9996: 1,901 GB/s vs 1,201 GB/s on DDR5-8000 (+58 %); 58 % of peak'
+    tag: press
+    src: S-DDR-28
+  buffers_or_logic:
+    v: 1 MRCD + 10 MDB per module, PMIC, SPD hub
+    tag: vendor spec
+    src: S-DDR-16
+  power_W:
+    v: null
+    note: 'AMD: ''somewhat more power than a comparable RDIMM'' (S-DDR-20); no number'
+  ecc_ras:
+    v: 'same as RDIMM: side-band ECC, on-die ECC, SDDC; link CRC on EPYC 9006'
+    tag: vendor spec
+    src: S-DDR-20
+  price_usd_per_GB:
+    v: null
+    note: premium over RDIMM per AMD (S-DDR-20); no public price
+  used_in:
+    v: AMD EPYC 9006 Venice SP7 (16 ch, 1,638.4 GB/s per socket), SP8 (8 ch)
+    tag: vendor spec
+    src: S-DDR-22
+  why_chosen: 'Bandwidth per channel without new DRAM or pins: two ranks at 6400 multiplexed to 12800 on the host link; buys
+    2x a DDR5-6400 channel for 11 logic chips, more power, a price premium and one DIMM per channel.'
+  fragment: ddr
+- id: ddr5_mrdimm_gen3
+  name: DDR5 MRDIMM gen 3 (planned)
+  family: DDR
+  kind: module
+  jedec:
+    v: in development at JC-45
+    tag: JEDEC
+    src: S-DDR-14
+    note: via press
+  status:
+    v: planned (2026)
+    tag: press
+    src: S-DDR-15
+  interface:
+    pin_rate_Gbps:
+      v: 17.6
+      unit: Gb/s (press paraphrase of Intel roadmap, 2029-2030)
+      tag: press
+      src: S-DDR-26
+  why_chosen: Next step of rank multiplexing; no specification public.
+  fragment: ddr
+- id: ddr5_tff_mrdimm
+  name: DDR5 tall-form-factor (TFF) MRDIMM
+  family: DDR
+  kind: module
+  jedec:
+    v: 'JEDEC Tall MRDIMM planned (2024): twice the DRAM single-die packages'
+    tag: JEDEC
+    src: S-DDR-13
+  status:
+    v: sampling 2024 (Micron 256 GB); MRCD/MDB support four ranks
+    tag: vendor spec
+    src: S-DDR-33
+  interface:
+    pin_rate_Gbps:
+      v:
+      - 8.8
+      - 12.8
+      unit: Gb/s host
+      tag: vendor spec
+      src: S-DDR-16
+  capacity:
+    module_GB:
+      v: 256
+      unit: GB with 80 monolithic 32 Gb DRAMs (no 3DS)
+      tag: press
+      src: S-DDR-34
+  power_W:
+    v: 20
+    unit: W (256 GB TFF, ~)
+    tag: press
+    src: S-DDR-34
+  form_factor:
+    v: double-height DIMM; needs 2U+ chassis; DRAM up to 20 C cooler at same power/airflow
+    tag: vendor spec
+    src: S-DDR-20
+    note: thermal claim S-DDR-33
+  why_chosen: 'Capacity without TSV stacking: a taller board holds twice the packages, at the cost of chassis height (2U+)
+    and per-module power.'
+  fragment: ddr
+- id: amd_epyc_9005_memory
+  name: AMD EPYC 9005 (Turin) memory subsystem
+  family: DDR
+  kind: product
+  status:
+    v: shipping since 2024-10
+    tag: vendor spec
+    src: S-DDR-23
+  interface:
+    channels:
+      v: 12
+      unit: DDR5 channels per socket
+      tag: vendor spec
+      src: S-DDR-23
+    pin_rate_Gbps:
+      v: 6.4
+      unit: Gb/s at 1DPC
+      tag: vendor spec
+      src: S-DDR-23
+  bandwidth:
+    per_module_GBps:
+      v: 614
+      unit: GB/s peak per socket
+      tag: vendor spec
+      src: S-DDR-20
+  capacity:
+    module_GB:
+      v: 6144
+      unit: GB max per socket (2DPC)
+      tag: vendor spec
+      src: S-DDR-23
+  why_chosen: '12 x 64-bit DDR5 channels: 614 GB/s for up to 192 cores = 3.2 GB/s per core (S-DDR-20).'
+  fragment: ddr
+- id: amd_epyc_9006_memory
+  name: AMD EPYC 9006 (Venice) memory subsystem
+  family: DDR
+  kind: product
+  status:
+    v: announced/shipping 2026 (MRDIMM-12800 support as of 2026-11-05)
+    tag: vendor spec
+    src: S-DDR-22
+  interface:
+    channels:
+      v: 16
+      unit: DDR5 channels per socket, 1DPC (SP7); SP8 8 channels
+      tag: vendor spec
+      src: S-DDR-20
+    pin_rate_Gbps:
+      v:
+      - 8.0
+      - 12.8
+      unit: Gb/s (RDIMM 8000; MRDIMM 12800)
+      tag: vendor spec
+      src: S-DDR-20
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 1024
+      - 1638.4
+      unit: GB/s peak per socket
+      tag: vendor spec
+      src: S-DDR-22
+  capacity:
+    module_GB:
+      v: 4096
+      unit: GB per socket (16 x 256 GB)
+      tag: vendor spec
+      src: S-DDR-21
+  why_chosen: More channels (16) plus multiplexed ranks to restore bandwidth per core (6.4 GB/s at 256 cores); gives up 2DPC
+    capacity.
+  fragment: ddr
+- id: intel_xeon6_memory
+  name: Intel Xeon 6 (Granite Rapids) memory subsystem
+  family: DDR
+  kind: product
+  status:
+    v: 6900P shipping since 2024-09; 6700P 8000 MT/s RDIMM on select SKUs from Aug-Sep 2026
+    tag: press
+    src: S-DDR-25
+  interface:
+    channels:
+      v:
+      - 8
+      - 12
+      unit: DDR5 channels per socket (6700P 8, 6900P 12)
+      tag: press
+      src: S-DDR-27
+      note: snippet for channel counts; 12 ch confirmed by 12 x 64 GB per socket config (S-DDR-24)
+    pin_rate_Gbps:
+      v:
+      - 5.2
+      - 8.8
+      unit: Gb/s (2DPC 5200; 1DPC 6400/8000; MRDIMM 8800)
+      tag: press
+      src: S-DDR-25
+  bandwidth:
+    per_module_GBps:
+      v: 844.8
+      unit: GB/s peak per socket (6900P, MRDIMM 8800)
+      tag: vendor spec
+      src: S-DDR-22
+  capacity:
+    module_GB:
+      v: 4096
+      unit: GB per socket in an 8 TB 2S config (32 x 256 GB)
+      tag: vendor spec
+      src: S-DDR-24
+  why_chosen: Intel went first to multiplexed-rank DIMMs (8800) on the 12-channel 6900P; the 8-channel 6700P keeps 2DPC for
+    capacity at 5200 MT/s.
+  fragment: ddr
+- id: gddr5
+  name: GDDR5 SGRAM
+  family: GDDR
+  kind: device
+  jedec:
+    v: JESD212 (2009)
+    tag: JEDEC
+    src: S-GD-23
+    note: standard number and year from the paper's reference list; standard not read
+  status:
+    v: legacy; superseded by GDDR6 from 2018
+    tag: estimate
+    src: S-GD-06
+  interface:
+    data_width_bits:
+      v: 32
+      unit: bits per device (x16 in clamshell)
+      tag: vendor spec
+      src: S-GD-06
+    channels:
+      v: 1
+      unit: channels per device
+      tag: vendor spec
+      src: S-GD-06
+    pin_rate_Gbps:
+      v:
+      - 4
+      - 8
+      unit: Gb/s
+      tag: vendor spec
+      src: S-GD-06
+      note: '''Up to 8 Gb/s''; low end is an estimate'
+    signalling:
+      v: NRZ, POD15/POD135 single-ended
+      tag: vendor spec
+      src: S-GD-07
+    burst_length:
+      v: 8
+      tag: vendor spec
+      src: S-GD-06
+    prefetch:
+      v: 8n (32 bytes per access)
+      tag: vendor spec
+      src: S-GD-06
+  bandwidth:
+    per_device_GBps:
+      v: 32
+      unit: GB/s at 8 Gb/s
+      tag: model
+      src: S-GD-06
+      note: 32 pins x 8 Gb/s / 8
+  capacity:
+    die_Gb:
+      v:
+      - 0.5
+      - 8
+      unit: Gb
+      tag: vendor spec
+      src: S-GD-07
+  voltage:
+    v: VDD/VDDQ 1.5 V or 1.35 V
+    tag: vendor spec
+    src: S-GD-06
+  energy_pJ_per_bit:
+    v: 14.0
+    unit: pJ/bit
+    tag: paper
+    src: S-GD-23
+    note: NVIDIA MICRO 2017 Fig. 1a; DRAM access energy incl. I/O, system context
+  topology:
+    v: point-to-point
+    tag: vendor spec
+    src: S-GD-06
+  form_factor:
+    v: 170-ball FBGA 14x12 mm, 0.8 mm pitch, soldered
+    tag: vendor spec
+    src: S-GD-06
+  why_chosen: Fast single-ended point-to-point DRAM soldered next to a GPU; the baseline GDDR6/HBM were built to beat (14
+    pJ/bit).
+  fragment: gddr
+- id: gddr5x
+  name: GDDR5X SGRAM
+  family: GDDR
+  kind: device
+  jedec:
+    v: JESD232A (2016)
+    tag: JEDEC
+    src: S-GD-23
+    note: from reference list; not read
+  status:
+    v: legacy (2016-2018)
+    tag: estimate
+    src: S-GD-08
+  interface:
+    data_width_bits:
+      v: 32
+      unit: bits per device
+      tag: vendor spec
+      src: S-GD-06
+    channels:
+      v: 1
+      tag: vendor spec
+      src: S-GD-06
+    pin_rate_Gbps:
+      v:
+      - 10
+      - 11.4
+      unit: Gb/s shipped (spec up to 12)
+      tag: vendor spec
+      src: S-GD-08
+    signalling:
+      v: NRZ
+      tag: vendor spec
+      src: S-GD-06
+    burst_length:
+      v: 16 (or 8)
+      tag: vendor spec
+      src: S-GD-06
+    prefetch:
+      v: 16n (64 bytes per access)
+      tag: vendor spec
+      src: S-GD-06
+  capacity:
+    die_Gb:
+      v: 8
+      unit: Gb
+      tag: vendor spec
+      src: S-GD-06
+  voltage:
+    v: VDD/VDDQ 1.35 V, VPP 1.8 V
+    tag: vendor spec
+    src: S-GD-06
+  topology:
+    v: point-to-point
+    tag: vendor spec
+    src: S-GD-06
+  form_factor:
+    v: 190-ball FBGA 14x10 mm, 0.65 mm pitch
+    tag: vendor spec
+    src: S-GD-06
+  why_chosen: Doubled prefetch to double pin rate without a faster array; its 64-byte access was too coarse, which GDDR6 fixed
+    by splitting channels.
+  fragment: gddr
+- id: gddr6
+  name: GDDR6 SGRAM
+  family: GDDR
+  kind: device
+  jedec:
+    v: JESD250 (published July 2017)
+    tag: JEDEC
+    src: S-GD-05
+    note: date via Wikipedia; standard behind login, not read; organisation via Micron TN-ED-03
+  status:
+    v: shipping since 2018; suppliers phasing it out in 2026
+    tag: analyst estimate
+    src: S-GD-31
+  interface:
+    data_width_bits:
+      v: 32
+      unit: bits per device (2 x16 channels; x8 per channel in clamshell)
+      tag: vendor spec
+      src: S-GD-06
+    channels:
+      v: 2
+      unit: independent 16-bit channels per device
+      tag: vendor spec
+      src: S-GD-06
+    pin_rate_Gbps:
+      v:
+      - 14
+      - 20
+      unit: Gb/s (shipping range)
+      tag: vendor spec
+      src: S-GD-10
+      note: JEDEC 12-14 at 2019 (S-GD-08); Micron up to 16 (S-GD-06); 20 in RTX 6000 Ada (S-GD-10)
+    signalling:
+      v: NRZ, POD135 single-ended, VDDQ-terminated
+      tag: vendor spec
+      src: S-GD-07
+    burst_length:
+      v: 16
+      tag: vendor spec
+      src: S-GD-06
+    prefetch:
+      v: 16n; 32 bytes per channel access
+      tag: vendor spec
+      src: S-GD-06
+    bank_groups_banks:
+      v: 16 banks per channel
+      tag: vendor spec
+      src: S-GD-06
+  bandwidth:
+    per_device_GBps:
+      v:
+      - 56
+      - 80
+      unit: GB/s at 14-20 Gb/s
+      tag: model
+      src: S-GD-06
+      note: 32 x rate / 8
+  capacity:
+    die_Gb:
+      v:
+      - 8
+      - 16
+      unit: Gb shipping (32 Gb in spec)
+      tag: vendor spec
+      src: S-GD-06
+    device_or_stack_GB:
+      v:
+      - 1
+      - 2
+      unit: GB per device
+      tag: vendor spec
+      src: S-GD-06
+  voltage:
+    v: VDD = VDDQ 1.35 V (1.25 V at reduced rates), VPP 1.8 V
+    tag: vendor spec
+    src: S-GD-06
+  energy_pJ_per_bit:
+    v: 7.5
+    unit: pJ/bit
+    tag: vendor spec
+    src: S-GD-25
+    note: Micron figure via press (search snippet); device-level; a secondary paper gives 5.5 (S-GD-24). See Conflicts 2-3.
+  topology:
+    v: 'point-to-point data; clamshell: CA point-to-two-point'
+    tag: vendor spec
+    src: S-GD-06
+  buffers_or_logic:
+    v: none; per-pin VREFD, 1-tap DFE, TX EQ, DBI/CABI, WCK forwarded clock in the DRAM
+    tag: vendor spec
+    src: S-GD-06
+  ecc_ras:
+    v: link CRC (2x CRC-8 per burst on EDC pins); no on-die ECC
+    tag: vendor spec
+    src: S-GD-06
+  form_factor:
+    v: 180-ball FBGA 14x12 mm, 0.75 mm pitch, soldered on the GPU board
+    tag: vendor spec
+    src: S-GD-06
+  price_usd_per_GB:
+    v: 3.4
+    unit: USD/GB spot
+    tag: press
+    src: S-GD-30
+    note: June 2023 DRAMeXchange spot, 8 Gb IC $3.364; 2021-22 peak ~$13; 2026 prices rising (S-GD-31)
+  used_in:
+    v: PS5 (16 GB, 256-bit, 14 Gb/s, 448 GB/s), PS5 Pro (18 Gb/s, 576 GB/s), Xbox Series X (320-bit, mixed 1/2 GB), RTX 6000
+      Ada (48 GB, 20 Gb/s), AMD RX 9070 XT (16 GB)
+    tag: press
+    src: S-GD-32
+    note: also S-GD-10, S-GD-33, S-GD-34
+  why_chosen: 'Highest bandwidth per dollar without stacking: one cheap BGA per 32 pins, run fast because each wire has one
+    load; gives up capacity, upgradeability and energy (I/O on a PCB).'
+  fragment: gddr
+- id: gddr6x
+  name: GDDR6X (Micron, PAM4)
+  family: GDDR
+  kind: device
+  jedec:
+    v: not JEDEC (Micron with NVIDIA)
+    tag: vendor spec
+    src: S-GD-09
+  status:
+    v: shipped 2020-2024 (RTX 30/40); superseded by GDDR7
+    tag: vendor spec
+    src: S-GD-09
+  interface:
+    data_width_bits:
+      v: 32
+      unit: bits per device
+      tag: estimate
+      src: S-GD-25
+      note: 84 GB/s per chip at 21 Gb/s implies x32
+    channels:
+      v: 2
+      unit: 16-bit channels
+      tag: press
+      src: S-GD-25
+      note: search snippet
+    pin_rate_Gbps:
+      v:
+      - 19
+      - 22.4
+      unit: Gb/s shipped; 24 on roadmap
+      tag: vendor spec
+      src: S-GD-09
+    signalling:
+      v: PAM4
+      tag: vendor spec
+      src: S-GD-09
+      note: 2 bits per symbol
+  bandwidth:
+    per_device_GBps:
+      v: 84
+      unit: GB/s at 21 Gb/s
+      tag: press
+      src: S-GD-25
+  capacity:
+    die_Gb:
+      v:
+      - 8
+      - 16
+      unit: Gb
+      tag: model
+      src: S-GD-09
+      note: 'RTX 3090: 24 GB on 384-bit = 24 x 1 GB clamshell; RTX 4090: 12 x 2 GB'
+  energy_pJ_per_bit:
+    v: 7.25
+    unit: pJ/bit
+    tag: vendor spec
+    src: S-GD-25
+    note: Micron claim via press (search snippet); ~15% below GDDR6 per bit; unit conflict (AnandTech said per byte)
+  topology:
+    v: point-to-point
+    tag: estimate
+    src: S-GD-06
+    note: same board topology as GDDR6
+  ecc_ras:
+    v: link EDR (error detection and replay)
+    tag: vendor spec
+    src: S-GD-09
+  used_in:
+    v: RTX 3080/3090 (19-19.5 Gb/s), RTX 4090 (21 Gb/s, 1008 GB/s), RTX 4080 (22.4 Gb/s)
+    tag: vendor spec
+    src: S-GD-09
+  why_chosen: Single-vendor shortcut past NRZ's ~16-20 Gb/s by sending 2 bits per symbol; paid with a 1/3-height eye and multi-level
+    receivers, then abandoned for JEDEC PAM3.
+  fragment: gddr
+- id: gddr7
+  name: GDDR7 SGRAM
+  family: GDDR
+  kind: device
+  jedec:
+    v: JESD239 (published 2024-03-05)
+    tag: JEDEC
+    src: S-GD-01
+    note: via JEDEC press release; standard behind login
+  status:
+    v: shipping since early 2025 (RTX 50) at 28-30 Gb/s; 32 Gb/s sampling (Apr 2026); 36-42.5 Gb/s bins announced; 48 Gb/s
+      ISSCC 2026
+    tag: press
+    src: S-GD-21
+  interface:
+    data_width_bits:
+      v: 32
+      unit: bits per device (x16 in 2-channel/clamshell mode)
+      tag: JEDEC
+      src: S-GD-01
+      note: channel width 8 bits per AnandTech snippet (S-GD-04)
+    channels:
+      v: 4
+      unit: independent 8-bit channels per device
+      tag: JEDEC
+      src: S-GD-01
+    pin_rate_Gbps:
+      v:
+      - 28
+      - 32
+      unit: Gb/s shipping/sampling; spec to 48
+      tag: vendor spec
+      src: S-GD-09
+      note: 28 RTX 5090, 30 RTX 5080 (S-GD-09); 32 sampling (S-GD-21); 48 JEDEC headroom (S-GD-03)
+    signalling:
+      v: PAM3 (3 bits per 2 symbols); NRZ mode at low speed
+      tag: JEDEC
+      src: S-GD-03
+    prefetch:
+      v: 32n; 256 bits = 32 bytes per channel access
+      tag: press
+      src: S-GD-04
+      note: search snippet only
+  bandwidth:
+    per_device_GBps:
+      v:
+      - 112
+      - 192
+      unit: GB/s (28 Gb/s shipping to 48 Gb/s spec)
+      tag: JEDEC
+      src: S-GD-01
+      note: 192 GB/s per device in the press release; 112 = 32 x 28 / 8 [model]
+  capacity:
+    die_Gb:
+      v:
+      - 16
+      - 24
+      unit: Gb shipping (spec 16-32)
+      tag: vendor spec
+      src: S-GD-21
+      note: JEDEC 16-32 Gb (S-GD-01); 64 Gb claim in AnandTech/Wikipedia unverified
+    device_or_stack_GB:
+      v:
+      - 2
+      - 3
+      unit: GB per device
+      tag: vendor spec
+      src: S-GD-21
+  voltage:
+    v: about 1.2 V (Samsung first parts; 1.1 V planned; dual VDD on 24 Gb)
+    tag: press
+    src: S-GD-05
+    note: JEDEC values not read
+  energy_pJ_per_bit:
+    v: 5
+    unit: pJ/bit (device)
+    tag: estimate
+    src: S-GD-18
+    note: No absolute figure published. 7.5 pJ/bit GDDR6 / 1.5 from Micron '>50% power-efficiency improvement' (burst read).
+      Wide uncertainty (4-6.5).
+  topology:
+    v: point-to-point data; clamshell via 2-channel mode
+    tag: JEDEC
+    src: S-GD-02
+  buffers_or_logic:
+    v: none; DRAM-side equalisation, training with core-independent LFSR patterns
+    tag: JEDEC
+    src: S-GD-01
+  ecc_ras:
+    v: on-die ECC with real-time reporting (SEC per NVIDIA), error check and scrub, CA parity with command blocking, data
+      poison, link CRC/EDR
+    tag: JEDEC
+    src: S-GD-01
+    note: SEC and EDR from S-GD-09
+  form_factor:
+    v: single-die BGA soldered next to the GPU
+    tag: estimate
+    src: S-GD-09
+  price_usd_per_GB:
+    v:
+    - 10
+    - 23
+    unit: USD/GB
+    tag: press
+    src: S-GD-29
+    note: 'July 2026 (price spike): 2 GB ~$20, 3 GB $60-70, supply-chain sources via TrendForce'
+  used_in:
+    v: RTX 5090 (32 GB, 512-bit, 28 Gb/s, 1792 GB/s), RTX 5080 (30 Gb/s), RTX PRO 6000 (96 GB clamshell 3 GB, 1792 GB/s),
+      Rubin CPX (announced 128 GB, later pulled)
+    tag: vendor spec
+    src: S-GD-09
+    note: also S-GD-10, S-GD-14, S-GD-16
+  why_chosen: Doubles GDDR6 bandwidth per pin with PAM3 (taller eye than PAM4) and adds on-die ECC for AI/pro use; still a
+    PCB link, so capacity tops out at ~96-128 GB per GPU and energy per bit stays above HBM.
+  fragment: gddr
+- id: gddr_clamshell
+  name: GDDR clamshell configuration (x16 / x8 / 2-channel mode)
+  family: GDDR
+  kind: module
+  jedec:
+    v: mode defined in GDDR5/5X/6/7 standards (x16 mode; x8 mode in JESD250; 2-channel mode in JESD239)
+    tag: vendor spec
+    src: S-GD-06
+    note: GDDR7 via S-GD-02
+  status:
+    v: shipping (e.g. RTX 3090, RTX 6000 Ada, RTX 5060 Ti 16 GB, RTX PRO 6000)
+    tag: vendor spec
+    src: S-GD-10
+  interface:
+    data_width_bits:
+      v: 16
+      unit: data bits per device; two devices share one 32-bit controller
+      tag: vendor spec
+      src: S-GD-06
+  capacity:
+    module_GB:
+      v:
+      - 2
+      - 8
+      unit: GB per 32-bit controller (two devices)
+      tag: model
+      src: S-GD-06
+      note: 2 x 1 GB (GDDR6X 8 Gb) up to 2 x 4 GB (32 Gb GDDR7, in spec, not shipping)
+  topology:
+    v: data point-to-point to each device; command/address point-to-two-point; devices on opposite PCB sides
+    tag: vendor spec
+    src: S-GD-06
+  used_in:
+    v: 'RTX PRO 6000: 32 x 3 GB GDDR7 = 96 GB on 512 bits'
+    tag: press
+    src: S-GD-13
+  why_chosen: Doubles capacity per controller at the same bandwidth; costs twice the chips, a double-sided board and back-side
+    cooling, and loads the CA bus twice.
+  fragment: gddr
+- id: rtx5090_gddr7
+  name: GeForce RTX 5090 memory system (GB202)
+  family: GDDR
+  kind: product
+  status:
+    v: shipping since 2025-01
+    tag: vendor spec
+    src: S-GD-09
+  interface:
+    data_width_bits:
+      v: 512
+      unit: bits (sixteen 32-bit controllers)
+      tag: vendor spec
+      src: S-GD-09
+    pin_rate_Gbps:
+      v: 28
+      unit: Gb/s
+      tag: vendor spec
+      src: S-GD-09
+    signalling:
+      v: PAM3
+      tag: vendor spec
+      src: S-GD-09
+  bandwidth:
+    per_module_GBps:
+      v: 1792
+      unit: GB/s per GPU
+      tag: vendor spec
+      src: S-GD-09
+  capacity:
+    module_GB:
+      v: 32
+      unit: GB per GPU (16 x 2 GB)
+      tag: vendor spec
+      src: S-GD-11
+  ecc_ras:
+    v: on-die SEC always on; EDR
+    tag: vendor spec
+    src: S-GD-09
+  used_in:
+    v: 750 mm2 GB202 die, 575 W TGP
+    tag: vendor spec
+    src: S-GD-09
+  why_chosen: 'Largest consumer GDDR bus: 512 bits uses most of a near-reticle die edge to reach 1.8 TB/s without HBM packaging.'
+  fragment: gddr
+- id: rtx_pro_6000_gddr7
+  name: RTX PRO 6000 Blackwell memory system
+  family: GDDR
+  kind: product
+  status:
+    v: shipping since 2025
+    tag: vendor spec
+    src: S-GD-10
+  interface:
+    data_width_bits:
+      v: 512
+      unit: bits
+      tag: vendor spec
+      src: S-GD-10
+    pin_rate_Gbps:
+      v: 28
+      unit: Gb/s
+      tag: vendor spec
+      src: S-GD-10
+  bandwidth:
+    per_module_GBps:
+      v: 1792
+      unit: GB/s per GPU
+      tag: vendor spec
+      src: S-GD-10
+  capacity:
+    module_GB:
+      v: 96
+      unit: GB per GPU (32 x 3 GB clamshell)
+      tag: vendor spec
+      src: S-GD-12
+      note: chip count/clamshell from S-GD-13 (press)
+  ecc_ras:
+    v: ECC (on-die)
+    tag: vendor spec
+    src: S-GD-12
+  why_chosen: 'Maximum GDDR capacity on one GPU: 3 GB dies on both sides of the board; same bandwidth as the RTX 5090.'
+  fragment: gddr
+- id: rubin_cpx_gddr7
+  name: NVIDIA Rubin CPX (GDDR7 version, announced)
+  family: GDDR
+  kind: product
+  status:
+    v: 'announced 2025-09-09 for end-2026; pulled from roadmap at GTC 2026 (March); Sept 2026 analyst report: revived with
+      168 GB HBM4 (not confirmed by NVIDIA)'
+    tag: press
+    src: S-GD-16
+    note: also S-GD-14 (NVIDIA), S-GD-17 (Kuo via press)
+  interface:
+    data_width_bits:
+      v: 512
+      unit: bits
+      tag: analyst estimate
+      src: S-GD-15
+      note: SemiAnalysis 'likely'; see Conflict 8
+    pin_rate_Gbps:
+      v: 32
+      unit: Gb/s
+      tag: analyst estimate
+      src: S-GD-15
+  bandwidth:
+    per_module_GBps:
+      v: 2000
+      unit: GB/s per GPU
+      tag: analyst estimate
+      src: S-GD-15
+      note: vs 20.5 TB/s per R200 with HBM4
+  capacity:
+    module_GB:
+      v: 128
+      unit: GB GDDR7
+      tag: vendor spec
+      src: S-GD-14
+  price_usd_per_GB:
+    v: null
+    note: GDDR7 >50% lower $/GB than HBM (SemiAnalysis)
+    tag: analyst estimate
+    src: S-GD-15
+  why_chosen: Prefill is compute-bound, so trade HBM bandwidth for cheaper GB, no CoWoS and a single die; the plan was reversed
+    in 2026.
+  fragment: gddr
+- id: ps5_gddr6
+  name: PlayStation 5 unified memory
+  family: GDDR
+  kind: product
+  status:
+    v: shipping since 2020-11
+    tag: press
+    src: S-GD-32
+  interface:
+    data_width_bits:
+      v: 256
+      unit: bits
+      tag: press
+      src: S-GD-32
+    pin_rate_Gbps:
+      v: 14
+      unit: Gb/s (18 on PS5 Pro)
+      tag: press
+      src: S-GD-32
+  bandwidth:
+    per_module_GBps:
+      v: 448
+      unit: GB/s (576 on PS5 Pro)
+      tag: press
+      src: S-GD-32
+  capacity:
+    module_GB:
+      v: 16
+      unit: GB GDDR6, shared by CPU and GPU
+      tag: press
+      src: S-GD-32
+  why_chosen: One pool for CPU and GPU sized for the GPU's bandwidth; CPU accepts GDDR latency; PS5 Pro adds 2 GB DDR5 for
+    the OS (teardown).
+  fragment: gddr
+- id: xbox_series_x_gddr6
+  name: Xbox Series X memory (mixed-density GDDR6)
+  family: GDDR
+  kind: product
+  status:
+    v: shipping since 2020-11
+    tag: press
+    src: S-GD-33
+  interface:
+    data_width_bits:
+      v: 320
+      unit: bits (10 devices)
+      tag: press
+      src: S-GD-33
+  bandwidth:
+    per_module_GBps:
+      v: 560 (first 10 GB) / 336 (last 6 GB)
+      unit: GB/s
+      tag: paper
+      src: S-GD-33
+      note: ISSCC 2021 slides, search snippet
+  capacity:
+    module_GB:
+      v: 16
+      unit: GB (6 x 2 GB + 4 x 1 GB)
+      tag: press
+      src: S-GD-33
+  why_chosen: 'Mixing chip sizes buys capacity cheaply but the extra 6 GB sits on only six chips, so it gets 6/10 of the bandwidth:
+    capacity and bandwidth are coupled in GDDR.'
+  fragment: gddr
+- id: hbm1
+  name: HBM (first generation)
+  family: HBM
+  kind: stack
+  jedec:
+    v: JESD235 (October 2013)
+    tag: JEDEC
+    src: S-HBM-27
+    note: date via Wikipedia citing jedec.org; standard text needs login
+  status:
+    v: shipped 2015 (AMD Fiji / R9 Fury X); obsolete
+    tag: press
+    src: S-HBM-27
+  interface:
+    data_width_bits:
+      v: 1024
+      unit: bits per stack
+      tag: JEDEC
+      src: S-HBM-27
+    channels:
+      v: 8
+      unit: 128-bit channels per stack
+      tag: JEDEC
+      src: S-HBM-03
+      note: 8 channels stated in the JESD235B release; unchanged from HBM1
+    pin_rate_Gbps:
+      v: 1.0
+      unit: Gb/s
+      tag: JEDEC
+      src: S-HBM-27
+    signalling:
+      v: NRZ
+      tag: JEDEC
+      src: S-HBM-27
+      note: DDR, unterminated short interposer wires
+  bandwidth:
+    per_module_GBps:
+      v: 128
+      unit: GB/s per stack
+      tag: JEDEC
+      src: S-HBM-27
+  capacity:
+    die_Gb:
+      v: 2
+      unit: Gb
+      tag: estimate
+      src: S-HBM-27
+      note: 'derived: 1 GB per 4-high stack in Fiji'
+    device_or_stack_GB:
+      v: 1
+      unit: GB per stack (4-high)
+      tag: press
+      src: S-HBM-27
+  topology:
+    v: TSV stack + silicon interposer
+    tag: press
+    src: S-HBM-27
+  used_in:
+    v: 'AMD Radeon R9 Fury X (Fiji, 2015): 4 stacks, 4 GB, 512 GB/s'
+    tag: press
+    src: S-HBM-27
+    note: 512 GB/s derived 4 x 128
+  why_chosen: 'First stacked DRAM standard: a 1024-bit bus at 1 Gb/s per pin over a silicon interposer gave a GPU 512 GB/s
+    at lower power than GDDR5; it gave up capacity (4 GB) and needed a costly interposer.'
+  fragment: hbm
+- id: hbm2
+  name: HBM2
+  family: HBM
+  kind: stack
+  jedec:
+    v: JESD235A (January 2016); JESD235B (December 2018)
+    tag: JEDEC
+    src: S-HBM-03
+    note: 235A date via S-HBM-27; 235B from JEDEC release reprint
+  status:
+    v: shipped 2016-2020 (P100, V100, A100); superseded
+    tag: press
+    src: S-HBM-27
+  interface:
+    data_width_bits:
+      v: 1024
+      unit: bits per stack
+      tag: JEDEC
+      src: S-HBM-03
+    channels:
+      v: 8 x 128-bit channels, or 16 x 64-bit pseudo-channels (pseudo-channel mode, BL4, 32 B per access)
+      tag: JEDEC
+      src: S-HBM-12
+      note: pseudo-channel mode added in JESD235A
+    pin_rate_Gbps:
+      v:
+      - 2.0
+      - 2.4
+      unit: Gb/s
+      tag: JEDEC
+      src: S-HBM-03
+      note: 2.0 in JESD235A, 2.4 in JESD235B
+    signalling:
+      v: NRZ
+      tag: JEDEC
+      src: S-HBM-03
+    burst_length:
+      v: 4
+      unit: beats (pseudo-channel mode)
+      tag: JEDEC
+      src: S-HBM-12
+    prefetch:
+      v: 128 bits per bank per internal clock (bank at 500 MHz)
+      tag: paper
+      src: S-HBM-12
+    bank_groups_banks:
+      v: 16 banks share one channel I/O; 16K rows per bank in 32 subarrays of 512 rows
+      tag: paper
+      src: S-HBM-12
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 256
+      - 307
+      unit: GB/s per stack
+      tag: JEDEC
+      src: S-HBM-03
+  capacity:
+    die_Gb:
+      v:
+      - 8
+      - 16
+      unit: Gb
+      tag: JEDEC
+      src: S-HBM-03
+      note: 16 Gb layers and 12-high added in JESD235B
+    device_or_stack_GB:
+      v:
+      - 1
+      - 24
+      unit: GB per stack
+      tag: JEDEC
+      src: S-HBM-03
+      note: 2/4/8/12-high; shipped parts 4-8 GB
+  voltage:
+    v: 1.2 V
+    tag: vendor spec
+    src: S-HBM-13
+    note: core and I/O 1.2 V per Synopsys (HBM3 reduced them)
+  energy_pJ_per_bit:
+    v: 3.92
+    unit: pJ/bit
+    tag: paper
+    src: S-HBM-12
+    note: 'whole access incl. ECC: 1.21 activation + 2.24 on-die data movement + 0.3 interposer I/O; NVIDIA floorplan model,
+      not silicon measurement; 3.97 elsewhere in the same paper'
+  topology:
+    v: TSV stack + silicon interposer
+    tag: JEDEC
+    src: S-HBM-03
+  reach_mm:
+    v: 9.9
+    unit: mm on-die path bank-to-bump
+    tag: paper
+    src: S-HBM-12
+    note: internal path inside the stack; the interposer hop is a few mm (estimate)
+  buffers_or_logic:
+    v: base (buffer) die in DRAM process
+    tag: paper
+    src: S-HBM-12
+  used_in:
+    v: NVIDIA P100, V100, A100 (5120-bit HBM2, 1555 GB/s)
+    tag: vendor spec
+    src: S-HBM-22
+  why_chosen: 'Doubled HBM1''s pin rate and capacity for HPC GPUs; pseudo-channels raised effective bandwidth with small accesses.
+    Cost: interposer and a stack limited to 8 GB in practice.'
+  fragment: hbm
+- id: hbm2e
+  name: 'HBM2E (JEDEC: HBM2, JESD235C)'
+  family: HBM
+  kind: stack
+  jedec:
+    v: JESD235C (c. early 2020); JEDEC still calls it HBM2
+    tag: JEDEC
+    src: S-HBM-28
+    note: search snippet only
+  status:
+    v: shipped 2020-2023 (A100 80GB, MI250X, H100 PCIe)
+    tag: press
+    src: S-HBM-27
+  interface:
+    data_width_bits:
+      v: 1024
+      unit: bits per stack
+      tag: JEDEC
+      src: S-HBM-03
+    channels:
+      v: 8 x 128-bit / 16 pseudo-channels x 64-bit
+      tag: JEDEC
+      src: S-HBM-13
+    pin_rate_Gbps:
+      v:
+      - 3.2
+      - 3.6
+      unit: Gb/s
+      tag: vendor spec
+      src: S-HBM-27
+      note: 3.2 JEDEC (JESD235C, S-HBM-28); 3.6 SK hynix product
+    signalling:
+      v: NRZ
+      tag: JEDEC
+      src: S-HBM-28
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 410
+      - 460
+      unit: GB/s per stack
+      tag: vendor spec
+      src: S-HBM-27
+  capacity:
+    die_Gb:
+      v: 16
+      unit: Gb
+      tag: vendor spec
+      src: S-HBM-27
+    device_or_stack_GB:
+      v:
+      - 8
+      - 16
+      unit: GB per stack (8-high 16 Gb)
+      tag: vendor spec
+      src: S-HBM-27
+  topology:
+    v: TSV stack + silicon interposer
+    tag: press
+    src: S-HBM-27
+  used_in:
+    v: AMD MI250X (128 GB, 3.2 TB/s); NVIDIA H100 PCIe (80 GB HBM2e, 5 stacks)
+    tag: vendor spec
+    src: S-HBM-22
+  why_chosen: Speed bump of HBM2 within the same 1024-bit interface; the standard lagged vendor parts (3.6 Gb/s).
+  fragment: hbm
+- id: hbm3
+  name: HBM3
+  family: HBM
+  kind: stack
+  jedec:
+    v: JESD238 (January 2022)
+    tag: JEDEC
+    src: S-HBM-02
+  status:
+    v: shipping since 2022 (SK hynix for H100)
+    tag: press
+    src: S-HBM-27
+  interface:
+    data_width_bits:
+      v: 1024
+      unit: bits per stack
+      tag: JEDEC
+      src: S-HBM-13
+    channels:
+      v: 16 x 64-bit channels = 32 pseudo-channels x 32-bit
+      tag: JEDEC
+      src: S-HBM-02
+    pin_rate_Gbps:
+      v: 6.4
+      unit: Gb/s (max)
+      tag: JEDEC
+      src: S-HBM-02
+      note: H100 and MI300X run ~5.2 Gb/s (derived)
+    signalling:
+      v: NRZ, 0.4 V low-swing
+      tag: JEDEC
+      src: S-HBM-02
+    burst_length:
+      v: 8
+      unit: beats (32 bit x 8 = 32 B)
+      tag: vendor spec
+      src: S-HBM-13
+    bank_groups_banks:
+      v: up to 64 banks for a 16-high stack
+      tag: vendor spec
+      src: S-HBM-13
+      note: Synopsys does not say per channel or per pseudo-channel
+  bandwidth:
+    per_module_GBps:
+      v: 819
+      unit: GB/s per stack
+      tag: JEDEC
+      src: S-HBM-02
+  capacity:
+    die_Gb:
+      v:
+      - 8
+      - 32
+      unit: Gb (first parts 16 Gb)
+      tag: JEDEC
+      src: S-HBM-02
+    device_or_stack_GB:
+      v:
+      - 4
+      - 64
+      unit: GB per stack (spec); 16-24 GB shipped
+      tag: JEDEC
+      src: S-HBM-02
+  voltage:
+    v: core 1.1 V; I/O swing 0.4 V
+    tag: JEDEC
+    src: S-HBM-02
+  energy_pJ_per_bit:
+    v: null
+    tag: estimate
+    src: S-HBM-21
+    note: no public vendor figure; see hbm3e for a KAIST-derived ~3.3 pJ/bit estimate
+  topology:
+    v: TSV stack + silicon interposer (CoWoS-S)
+    tag: vendor spec
+    src: S-HBM-22
+  buffers_or_logic:
+    v: base die in DRAM process (PHY, TSV interface, test)
+    tag: paper
+    src: S-HBM-14
+  ecc_ras:
+    v: mandatory on-die symbol-based ECC with per-read severity reporting (2 pins/PC); DM removed, 2 host ECC pins per pseudo-channel;
+      RFM/ARFM row-hammer management
+    tag: JEDEC
+    src: S-HBM-02
+    note: pin details from S-HBM-13
+  form_factor:
+    v: stack ~11 x 10-11 mm, 720 µm tall
+    tag: press
+    src: S-HBM-18
+  used_in:
+    v: 'H100 SXM5: 80 GB in 5 of 6 sites, 5120-bit, 3.35 TB/s; MI300X 192 GB, 8 stacks, 5.3 TB/s'
+    tag: vendor spec
+    src: S-HBM-22
+    note: 3.35 TB/s from S-HBM-23; MI300X from S-HBM-26
+  why_chosen: 'Doubled channels (16) and pin rate (6.4 Gb/s) on the same 1024 wires and footprint; on-die ECC for reliability
+    at 16-32 Gb density. Still capped by interposer beachfront: H100 fits 6 sites.'
+  fragment: hbm
+- id: hbm3e
+  name: HBM3E
+  family: HBM
+  kind: stack
+  jedec:
+    v: no separate JEDEC document found; vendor speed extension of JESD238
+    tag: press
+    src: S-HBM-27
+    note: see Conflicts in docs/sources/hbm.md
+  status:
+    v: shipping since 2024 (8-high 24 GB, 12-high 36 GB); 16-high 48 GB sampled
+    tag: press
+    src: S-HBM-31
+  interface:
+    data_width_bits:
+      v: 1024
+      unit: bits per stack
+      tag: vendor spec
+      src: S-HBM-20
+    channels:
+      v: 16 channels x 2 pseudo-channels x 32 bit
+      tag: paper
+      src: S-HBM-14
+    pin_rate_Gbps:
+      v:
+      - 9.2
+      - 9.8
+      unit: Gb/s (vendor ratings)
+      tag: vendor spec
+      src: S-HBM-27
+      note: 'Samsung measured 10.0 (S-HBM-14); B200/B300/MI355X run ~7.8 Gb/s (derived: 1 TB/s per stack)'
+    signalling:
+      v: NRZ
+      tag: vendor spec
+      src: S-HBM-14
+    burst_length:
+      v: 8
+      unit: beats
+      tag: vendor spec
+      src: S-HBM-13
+    bank_groups_banks:
+      v: 4 bank groups x 4 banks per pseudo-channel
+      tag: paper
+      src: S-HBM-14
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 1180
+      - 1280
+      unit: GB/s per stack
+      tag: vendor spec
+      src: S-HBM-27
+      note: derived from 9.2-10 Gb/s x 1024 / 8; Micron states 1.2 TB/s
+  capacity:
+    die_Gb:
+      v: 24
+      unit: Gb
+      tag: press
+      src: S-HBM-31
+    device_or_stack_GB:
+      v:
+      - 24
+      - 36
+      unit: GB per stack (8-high, 12-high); 48 at 16-high sampled
+      tag: press
+      src: S-HBM-31
+  voltage:
+    v: VDDQ 1.1 V
+    tag: paper
+    src: S-HBM-14
+  energy_pJ_per_bit:
+    v: 3.3
+    unit: pJ/bit (whole stack)
+    tag: estimate
+    src: S-HBM-21
+    note: 'derived: KAIST ''up to 32 W'' per stack / (1.2 TB/s x 8); host PHY adds ~0.63 pJ/bit (GUC 6 W at 1.2 TB/s, S-HBM-20)'
+  topology:
+    v: TSV stack + silicon interposer / CoWoS-L
+    tag: press
+    src: S-HBM-31
+  buffers_or_logic:
+    v: base die in DRAM process
+    tag: paper
+    src: S-HBM-14
+  ecc_ras:
+    v: as HBM3 (on-die ECC, severity reporting, RFM)
+    tag: estimate
+    src: S-HBM-13
+    note: inherits JESD238 features
+  form_factor:
+    v: ~11 x 11 mm (Samsung die) / 10 x 11 mm base (SK hynix), 720 µm package height
+    tag: press
+    src: S-HBM-15
+    note: vendors differ (S-HBM-14)
+  price_usd_per_GB:
+    v:
+    - 12
+    - 12.8
+    unit: USD/GB
+    tag: press
+    src: S-HBM-30
+    note: $1.5-1.6 per Gb contract, mid-2026, DigiTimes via Seoul Economic Daily
+  used_in:
+    v: B200 192 GB / 8 TB/s (8 x 8-high); B300 288 GB / 8 TB/s (8 x 12-high); MI325X 256 GB / 6 TB/s; MI355X 288 GB / 8 TB/s
+    tag: vendor spec
+    src: S-HBM-23
+    note: AMD from S-HBM-26
+  why_chosen: Pushed the 1024-bit HBM3 interface to ~9-10 Gb/s and 24 Gb x 12-high = 36 GB for AI accelerators; capacity is
+    bought with height (more ranks share the same data lines), not bandwidth.
+  fragment: hbm
+- id: hbm4
+  name: HBM4
+  family: HBM
+  kind: stack
+  jedec:
+    v: JESD270-4 (April 2025)
+    tag: JEDEC
+    src: S-HBM-01
+  status:
+    v: 'shipping: Samsung mass-production shipments Feb 2026; Micron volume shipments Q1 2026; SK hynix 12-high in mass production
+      (2026); in NVIDIA Rubin (shipping, Oct 2026)'
+    tag: press
+    src: S-HBM-24
+    note: Samsung S-HBM-09, Micron S-HBM-08, SK hynix S-HBM-15
+  interface:
+    data_width_bits:
+      v: 2048
+      unit: bits per stack
+      tag: JEDEC
+      src: S-HBM-01
+    channels:
+      v: 32 channels x 2 pseudo-channels (64 PCs x 32 bit)
+      tag: JEDEC
+      src: S-HBM-01
+      note: 32 I/O per PC from S-HBM-14
+    pin_rate_Gbps:
+      v:
+      - 8
+      - 11.7
+      unit: Gb/s
+      tag: JEDEC
+      src: S-HBM-01
+      note: JEDEC up to 8; vendors 10 (SK hynix), >11 (Micron), 11.7 sustained / 13 max (Samsung); Rubin ships at 9.375
+    signalling:
+      v: NRZ
+      tag: JEDEC
+      src: S-HBM-01
+    bank_groups_banks:
+      v: 2 bank groups x 8 banks per pseudo-channel (Samsung)
+      tag: paper
+      src: S-HBM-14
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 2048
+      - 3300
+      unit: GB/s per stack
+      tag: JEDEC
+      src: S-HBM-01
+      note: 2 TB/s JEDEC; 2.4 TB/s in shipping Rubin (S-HBM-24); >2.8 Micron, 3.3 Samsung max (vendor claims)
+  capacity:
+    die_Gb:
+      v:
+      - 24
+      - 32
+      unit: Gb
+      tag: JEDEC
+      src: S-HBM-01
+      note: shipping parts 24 Gb
+    device_or_stack_GB:
+      v:
+      - 24
+      - 64
+      unit: GB per stack
+      tag: JEDEC
+      src: S-HBM-01
+      note: 4/8/12/16-high; volume 36 GB 12-high; 48 GB 16-high sampled (Micron, S-HBM-08)
+  voltage:
+    v: VDDQ 0.7/0.75/0.8/0.9 V; VDDC 1.0/1.05 V
+    tag: JEDEC
+    src: S-HBM-01
+  energy_pJ_per_bit:
+    v:
+    - 2.2
+    - 2.7
+    unit: pJ/bit (whole stack)
+    tag: estimate
+    src: S-HBM-21
+    note: 'derived: KAIST ~43 W per stack / (2.0-2.4 TB/s x 8). Vendors give only relative gains: +20% (Micron), +40% (Samsung,
+      SK hynix) vs HBM3E'
+  topology:
+    v: TSV stack + silicon interposer / CoWoS-L
+    tag: press
+    src: S-HBM-25
+  reach_mm:
+    v: null
+    tag: estimate
+    src: S-HBM-07
+    note: stack placed immediately adjacent to the processor; a few mm (estimate); no public figure
+  buffers_or_logic:
+    v: logic-process base die (TSMC 12FFC or N5; Samsung 4 nm)
+    tag: press
+    src: S-HBM-20
+    note: Samsung from S-HBM-09/S-HBM-14
+  ecc_ras:
+    v: on-die ECC (as HBM3); Directed Refresh Management (DRFM) for row hammer; RAS features
+    tag: JEDEC
+    src: S-HBM-01
+  form_factor:
+    v: ~12.4-12.8 x 11 mm; 775 µm nominal package height for 12- and 16-high
+    tag: press
+    src: S-HBM-15
+    note: 775 µm also S-HBM-17
+  price_usd_per_GB:
+    v: 16
+    unit: USD/GB
+    tag: press
+    src: S-HBM-30
+    note: about $2 per Gb in 2H 2026; forecast $4-5 per Gb in 2027
+  used_in:
+    v: NVIDIA Rubin 288 GB (8 x 36 GB), 19.2 TB/s shipping (22 TB/s announced); AMD MI455X 432 GB (12 stacks), 23.3 TB/s
+    tag: press
+    src: S-HBM-24
+    note: MI455X from S-HBM-25
+  why_chosen: Doubles the interface to 2048 bits because beachfront, not pin speed, limits stacks per processor; pays with
+    a bigger footprint, larger PHY (15 vs 11 mm2), a logic-process base die and 16-high stacks squeezed into 775 µm.
+  fragment: hbm
+- id: hbm4e
+  name: HBM4E
+  family: HBM
+  kind: stack
+  jedec:
+    v: null
+    tag: estimate
+    src: S-HBM-11
+    note: no published JEDEC HBM4E document found as of 2026-12-15
+  status:
+    v: 'sampling: SK hynix 12-high 48 GB samples June 2026; Samsung sampling 2H 2026; for Rubin Ultra (2027)'
+    tag: press
+    src: S-HBM-11
+    note: Samsung S-HBM-09
+  interface:
+    data_width_bits:
+      v: 2048
+      unit: bits per stack
+      tag: vendor spec
+      src: S-HBM-20
+    pin_rate_Gbps:
+      v:
+      - 12
+      - 16
+      unit: Gb/s
+      tag: press
+      src: S-HBM-11
+      note: 12 GUC/TSMC; 16 SK hynix samples and Rambus controller
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 3000
+      - 4100
+      unit: GB/s per stack
+      tag: estimate
+      src: S-HBM-20
+      note: 3 TB/s GUC; 4.1 derived from 16 Gb/s x 2048 / 8 (not vendor-stated)
+  capacity:
+    device_or_stack_GB:
+      v: 48
+      unit: GB (12-high samples)
+      tag: press
+      src: S-HBM-11
+  buffers_or_logic:
+    v: logic base die; custom base dies (C-HBM4E) on TSMC N3P with controller, die-to-die PHY, customer logic (2027)
+    tag: press
+    src: S-HBM-20
+  why_chosen: 'Next speed step on the HBM4 interface; custom base dies let the processor vendor move its memory controller
+    and logic into the stack. Cost: foundry base-die cost and per-customer stacks.'
+  fragment: hbm
+- id: sphbm4
+  name: SPHBM4 (Standard Package HBM4)
+  family: HBM
+  kind: stack
+  jedec:
+    v: JESD330-4 (published 2026-07-13)
+    tag: JEDEC
+    src: S-HBM-04
+  status:
+    v: standard published July 2026; no product announced as of 2026-12
+    tag: press
+    src: S-HBM-04
+  interface:
+    data_width_bits:
+      v: 512
+      unit: data signals per stack (vs 2048 for HBM4)
+      tag: JEDEC
+      src: S-HBM-04
+    channels:
+      v: 16-bit DDR channels running 4x the rate of the matching 64-bit HBM4 channel
+      tag: press
+      src: S-HBM-06
+    pin_rate_Gbps:
+      v: null
+      tag: JEDEC
+      src: S-HBM-04
+      note: 4:1 serialization for the same bandwidth as HBM4; absolute rate not stated publicly
+  bandwidth:
+    per_module_GBps:
+      v: same as HBM4 (design intent)
+      tag: JEDEC
+      src: S-HBM-04
+  capacity:
+    device_or_stack_GB:
+      v: same as HBM4 (same core dies)
+      tag: JEDEC
+      src: S-HBM-04
+  topology:
+    v: TSV stack on standard organic substrate (no silicon interposer)
+    tag: JEDEC
+    src: S-HBM-04
+  reach_mm:
+    v: 20
+    unit: mm
+    tag: press
+    src: S-HBM-05
+    note: search snippet only; bump pitch > 90 µm
+  buffers_or_logic:
+    v: new interface base die with 4:1 serializing PHY
+    tag: JEDEC
+    src: S-HBM-04
+  why_chosen: 'Escapes the silicon interposer: 4x fewer, faster pins at > 90 µm pitch route on organic substrate and reach
+    20 mm, so more stacks fit per processor edge (2 -> 3 per 25 mm per Eliyan). Cost: a more complex, more power-hungry base
+    die.'
+  fragment: hbm
+- id: hbm_silicon_interposer_attach
+  name: HBM attach on silicon interposer (CoWoS-S / CoWoS-L)
+  family: HBM
+  kind: package
+  jedec:
+    v: not JEDEC (foundry packaging)
+    tag: vendor spec
+    src: S-HBM-33
+  status:
+    v: shipping; CoWoS-L 5.5x reticle with up to 12 HBM3E/HBM4 stacks in production (2026)
+    tag: press
+    src: S-HBM-32
+  interface:
+    data_width_bits:
+      v:
+      - 1024
+      - 2048
+      unit: data wires per stack; ~3,000 total signals for HBM4
+      tag: vendor spec
+      src: S-HBM-34
+  topology:
+    v: '2.5D: processor and HBM stacks side by side on a silicon interposer or on silicon bridges in an RDL interposer'
+    tag: vendor spec
+    src: S-HBM-34
+  reach_mm:
+    v: null
+    tag: estimate
+    src: S-HBM-07
+    note: a few mm; stack immediately adjacent to the processor
+  form_factor:
+    v: CoWoS-S up to 3.3x reticle (~2700 mm2); CoWoS-L 5.5x (2026), 9.5x with 12 HBM5 (2027), >14x with 24 HBM5E (2029 plan);
+      reticle 858 mm2
+    tag: press
+    src: S-HBM-32
+    note: CoWoS-S size from S-HBM-33 (snippet)
+  energy_pJ_per_bit:
+    v: 0.3
+    unit: pJ/bit (interposer wires only, HBM2)
+    tag: paper
+    src: S-HBM-12
+  why_chosen: Only silicon offers ~2 µm lines for the ~2,000 wires escaping a 55 µm-pitch bump field (S-HBM-35); limits stacks
+    to about two per 25 mm of processor edge and ties memory to the processor package.
+  fragment: hbm
+- id: nvidia_b300_hbm
+  name: NVIDIA B300 (Blackwell Ultra) HBM subsystem
+  family: HBM
+  kind: product
+  status:
+    v: shipping (2025)
+    tag: vendor spec
+    src: S-HBM-23
+  interface:
+    data_width_bits:
+      v: 8192
+      unit: bits (16 x 512-bit controllers)
+      tag: vendor spec
+      src: S-HBM-23
+    pin_rate_Gbps:
+      v: 7.8
+      unit: Gb/s
+      tag: estimate
+      src: S-HBM-23
+      note: 'derived: 8 TB/s x 8 / 8192'
+  bandwidth:
+    per_module_GBps:
+      v: 8000
+      unit: GB/s per GPU (1 TB/s per stack)
+      tag: vendor spec
+      src: S-HBM-23
+  capacity:
+    device_or_stack_GB:
+      v: 36
+      unit: GB per stack (12 x 24 Gb)
+      tag: press
+      src: S-HBM-31
+    module_GB:
+      v: 288
+      unit: GB per GPU (8 stacks)
+      tag: vendor spec
+      src: S-HBM-23
+  topology:
+    v: two reticle-sized dies + 8 HBM3E stacks on CoWoS-L
+    tag: press
+    src: S-HBM-31
+  why_chosen: 'Same 8 TB/s as B200 but 12-high instead of 8-high stacks: +50 % capacity, no bandwidth gain.'
+  fragment: hbm
+- id: nvidia_rubin_hbm
+  name: NVIDIA Rubin GPU HBM4 subsystem
+  family: HBM
+  kind: product
+  status:
+    v: shipping (2026); spec revised Sept 2026
+    tag: press
+    src: S-HBM-24
+  interface:
+    data_width_bits:
+      v: 16384
+      unit: bits (8 x 2048)
+      tag: press
+      src: S-HBM-24
+    pin_rate_Gbps:
+      v: 9.375
+      unit: Gb/s (shipping; 10.75 announced)
+      tag: press
+      src: S-HBM-24
+  bandwidth:
+    per_module_GBps:
+      v: 19200
+      unit: GB/s per GPU (22,000 announced)
+      tag: press
+      src: S-HBM-24
+  capacity:
+    module_GB:
+      v: 288
+      unit: GB per GPU (8 x 36 GB)
+      tag: press
+      src: S-HBM-24
+  why_chosen: HBM4's 2048-bit stacks give 2.4x B300's bandwidth from the same eight stack sites and the same 288 GB.
+  fragment: hbm
+- id: amd_mi455x_hbm
+  name: AMD Instinct MI455X HBM4 subsystem
+  family: HBM
+  kind: product
+  status:
+    v: announced/presented (Hot Chips, Aug 2026)
+    tag: press
+    src: S-HBM-25
+  bandwidth:
+    per_module_GBps:
+      v: 23300
+      unit: GB/s per GPU (12 stacks)
+      tag: press
+      src: S-HBM-25
+  capacity:
+    module_GB:
+      v: 432
+      unit: GB per GPU (12 x 36 GB)
+      tag: press
+      src: S-HBM-25
+  topology:
+    v: chiplets + 12 HBM4 stacks on CoWoS-L
+    tag: press
+    src: S-HBM-25
+  why_chosen: Buys capacity with more stack sites (12 vs 8) on a larger CoWoS-L package; per stack it runs slower (~7.6 Gb/s,
+    derived) than Rubin.
+  fragment: hbm
+- id: nvidia_h100_hbm
+  name: NVIDIA H100 SXM5 HBM3 subsystem
+  family: HBM
+  kind: product
+  status:
+    v: shipping since 2022
+    tag: vendor spec
+    src: S-HBM-22
+  interface:
+    data_width_bits:
+      v: 5120
+      unit: bits (10 x 512-bit controllers; 5 of 6 stack sites used)
+      tag: vendor spec
+      src: S-HBM-22
+    pin_rate_Gbps:
+      v: 5.2
+      unit: Gb/s
+      tag: estimate
+      src: S-HBM-23
+      note: 'derived: 3.35 TB/s x 8 / 5120'
+  bandwidth:
+    per_module_GBps:
+      v: 3350
+      unit: GB/s per GPU
+      tag: vendor spec
+      src: S-HBM-23
+  capacity:
+    module_GB:
+      v: 80
+      unit: GB (5 x 16 GB)
+      tag: vendor spec
+      src: S-HBM-22
+  why_chosen: One reticle-sized die has room for six HBM sites along its edges; one is disabled (yield), leaving 5 stacks.
+  fragment: hbm
+- id: lpddr4x
+  name: LPDDR4X SDRAM
+  family: LPDDR
+  kind: device
+  jedec:
+    v: JESD209-4 (LPDDR4, 2014) with LPDDR4X low-VDDQ extension
+    tag: JEDEC
+    src: S-LP-39
+    note: via press; JEDEC site not readable
+  status:
+    v: shipping (mature, legacy phones and embedded)
+    tag: vendor spec
+    src: S-LP-07
+  interface:
+    data_width_bits:
+      v: 16
+      unit: bits per channel
+      tag: vendor spec
+      src: S-LP-07
+      note: 2 channels x16 per die
+    channels:
+      v: 2
+      unit: channels per die
+      tag: vendor spec
+      src: S-LP-07
+    pin_rate_Gbps:
+      v: 4.266
+      unit: Gb/s
+      tag: vendor spec
+      src: S-LP-07
+    signalling:
+      v: NRZ, LVSTL single-ended, VSS-terminated ODT
+      tag: vendor spec
+      src: S-LP-07
+    burst_length:
+      v: 16 or 32
+      tag: vendor spec
+      src: S-LP-07
+    prefetch:
+      v: 16n (32 B per access on x16)
+      tag: vendor spec
+      src: S-LP-07
+    bank_groups_banks:
+      v: 8 banks per channel
+      tag: vendor spec
+      src: S-LP-07
+  bandwidth:
+    per_device_GBps:
+      v: 8.5
+      unit: GB/s per x16 channel
+      tag: vendor spec
+      src: S-LP-07
+  voltage:
+    v: 'VDD1 1.8 V, VDD2 1.1 V, VDDQ 0.6 V (LPDDR4: VDDQ 1.1 V)'
+    tag: vendor spec
+    src: S-LP-07
+  topology:
+    v: point-to-point, soldered (board, package or PoP)
+    tag: estimate
+    src: S-LP-07
+    note: no module standard existed for LPDDR4X
+  why_chosen: Cut I/O voltage from 1.1 V to 0.6 V on the LPDDR4 two-x16-channel die to save I/O power in phones; gives up
+    nothing but reach, since the link is already short and soldered.
+  fragment: lpddr
+- id: lpddr5
+  name: LPDDR5 SDRAM
+  family: LPDDR
+  kind: device
+  jedec:
+    v: JESD209-5 (Feb 2019); JESD209-5A (Jan 2020)
+    tag: JEDEC
+    src: S-LP-39
+    note: via press
+  status:
+    v: shipping since 2020
+    tag: estimate
+    src: S-LP-39
+    note: standard 2019; product year from general knowledge
+  interface:
+    data_width_bits:
+      v: 16
+      unit: bits per channel
+      tag: vendor spec
+      src: S-LP-06
+      note: LPDDR5/5X share the die organisation
+    channels:
+      v: 2
+      unit: channels per die
+      tag: vendor spec
+      src: S-LP-06
+    pin_rate_Gbps:
+      v: 6.4
+      unit: Gb/s
+      tag: JEDEC
+      src: S-LP-39
+      note: via press
+    signalling:
+      v: NRZ, LVSTL, VSS-terminated, WCK data clock
+      tag: vendor spec
+      src: S-LP-06
+    burst_length:
+      v: 16 or 32
+      tag: vendor spec
+      src: S-LP-06
+    prefetch:
+      v: 16n or 32n
+      tag: vendor spec
+      src: S-LP-06
+    bank_groups_banks:
+      v: '16 banks: 4 BG x 4 banks, or 16-bank mode (8-bank mode at low speed)'
+      tag: vendor spec
+      src: S-LP-06
+  bandwidth:
+    per_device_GBps:
+      v: 12.8
+      unit: GB/s per x16 channel
+      tag: estimate
+      src: S-LP-39
+      note: 16 x 6.4 / 8
+  voltage:
+    v: VDD1 1.8 V, VDD2H 1.05 V, VDD2L 0.9 V, VDDQ 0.5 V
+    tag: vendor spec
+    src: S-LP-06
+    note: values from the LPDDR5/5X data sheet
+  ecc_ras:
+    v: optional link ECC (protects the transfer, not storage)
+    tag: JEDEC
+    src: S-LP-39
+    note: via press snippet
+  used_in:
+    v: phones; Apple M3 Ultra (inferred LPDDR5-6400); Grace reports Type LPDDR5 in SMBIOS
+    tag: estimate
+    src: S-LP-23
+  why_chosen: Doubled LPDDR4 speed with a separate fast data clock (WCK) and slow command clock, keeping 0.5 V I/O; still
+    soldered and short-reach.
+  fragment: lpddr
+- id: lpddr5x
+  name: LPDDR5X SDRAM
+  family: LPDDR
+  kind: device
+  jedec:
+    v: JESD209-5B (Jul 2021, LPDDR5X as optional extension); later revisions
+    tag: JEDEC
+    src: S-LP-38
+    note: via press
+  status:
+    v: shipping; 8533 standard grade, 9600 and 10667 shipping parts (10.7 Gb/s on Dimensity 9400, 2024)
+    tag: vendor spec
+    src: S-LP-44
+  interface:
+    data_width_bits:
+      v: 16
+      unit: bits per channel
+      tag: vendor spec
+      src: S-LP-06
+    channels:
+      v: 2
+      unit: channels per die
+      tag: vendor spec
+      src: S-LP-06
+    pin_rate_Gbps:
+      v:
+      - 8.533
+      - 10.667
+      unit: Gb/s
+      tag: vendor spec
+      src: S-LP-06
+      note: JEDEC launch 8533 (S-LP-38); Micron data sheet 9600; 10667 Samsung/MediaTek (S-LP-49, S-LP-50)
+    signalling:
+      v: NRZ, LVSTL 0.5/0.3 V, VSS-terminated ODT, TX/RX equalisation, per-pin DFE
+      tag: vendor spec
+      src: S-LP-06
+    burst_length:
+      v: 16 or 32
+      tag: vendor spec
+      src: S-LP-06
+    prefetch:
+      v: 16n or 32n (32 B per BL16 access on x16)
+      tag: vendor spec
+      src: S-LP-06
+    bank_groups_banks:
+      v: 16 banks per channel (BG mode 4x4 or 16-bank mode); 2 KB page
+      tag: vendor spec
+      src: S-LP-06
+  bandwidth:
+    per_device_GBps:
+      v: 19.2
+      unit: GB/s per x16 channel at 9600
+      tag: vendor spec
+      src: S-LP-06
+  capacity:
+    die_Gb:
+      v:
+      - 16
+      - 32
+      unit: Gb
+      tag: vendor spec
+      src: S-LP-17
+      note: 16 Gb common; 32 Gb monolithic (Micron, 2026)
+    device_or_stack_GB:
+      v:
+      - 2
+      - 64
+      unit: GB per package
+      tag: estimate
+      src: S-LP-15
+      note: 1-die 2 GB (S-LP-06) to 16-die stacks of 32 Gb (16-high stacks in SOCAMM, S-LP-15)
+  voltage:
+    v: VDD1 1.8 V, VDD2H 1.05 V, VDD2L 0.9 V, VDDQ 0.5 V (0.45 V up to 7500; 0.3 V ODT off)
+    tag: vendor spec
+    src: S-LP-06
+  energy_pJ_per_bit:
+    v:
+    - 2.9
+    - 4.0
+    unit: pJ/bit
+    tag: estimate
+    src: S-LP-06
+    note: Device read ~3.2 pJ/bit from Micron IDD4R-IDD3N at 9600 (worst-case max currents, S-LP-06); ~2.9 pJ/bit from Micron
+      x8 IDD4R at 6400 (S-LP-08); 4 pJ/bit module (Micron LPCAMM2, S-LP-08) and Grace subsystem 16 W / 500 GB/s (S-LP-22).
+      DDR5 x8 at 5600 by the same method ~7.4 pJ/bit.
+  topology:
+    v: point-to-point; soldered, on-package, PoP, or CAMM2/SOCAMM2 compression module
+    tag: vendor spec
+    src: S-LP-08
+  ecc_ras:
+    v: optional link ECC; no on-die ECC listed; Adaptive Refresh Management
+    tag: vendor spec
+    src: S-LP-06
+    note: ARFM from S-LP-38
+  price_usd_per_GB:
+    v:
+    - 10
+    - 20
+    unit: USD/GB
+    tag: analyst estimate
+    src: S-LP-47
+    note: LPDDR5 contract ~$10/GB early 2026 (SemiAnalysis), projected $19.3-19.8/GB 2Q26; price-spike regime
+  used_in:
+    v: flagship phones, Apple M4, Lunar Lake, Strix Halo, NVIDIA Grace and Vera, LPCAMM2, SOCAMM/SOCAMM2
+    tag: vendor spec
+    src: S-LP-20
+  why_chosen: Highest bandwidth and lowest energy per bit of the commodity DRAMs on a short soldered link; pays with no slots,
+    capacity fixed by die stacking, and no spare byte lane for server ECC.
+  fragment: lpddr
+- id: lpddr6
+  name: LPDDR6 SDRAM
+  family: LPDDR
+  kind: device
+  jedec:
+    v: JESD209-6 (published 2025-07-09)
+    tag: JEDEC
+    src: S-LP-01
+    note: via press reprint
+  status:
+    v: CXMT mass production announced Sep 2026 (Xiaomi 18 Fold); Samsung validated on Snapdragon Sep 2026; SK hynix mass production
+      planned 2H 2026
+    tag: press
+    src: S-LP-43
+    note: S-LP-44; no independent shipping-handset confirmation seen
+  interface:
+    data_width_bits:
+      v: 24
+      unit: bits per channel (two 12-bit sub-channels)
+      tag: JEDEC
+      src: S-LP-01
+      note: via press; S-LP-04
+    channels:
+      v: 2 sub-channels per die, 4 CA pins each; up to 4 channels (96 bits) per package
+      tag: JEDEC
+      src: S-LP-01
+      note: package figure from S-LP-05
+    pin_rate_Gbps:
+      v:
+      - 10.667
+      - 14.4
+      unit: Gb/s
+      tag: JEDEC
+      src: S-LP-02
+      note: via press snippet; first products 10.7, CXMT 12.8 peak
+    signalling:
+      v: NRZ
+      tag: estimate
+      src: S-LP-04
+      note: bandwidth math assumes 1 bit/UI; one press article claims PAM3 support (S-LP-45); see Conflicts
+    burst_length:
+      v: BL24 (288 bits per sub-channel burst = 256 data + 32 metadata/ECC/mask); 32 B or 64 B on the fly
+      tag: press
+      src: S-LP-04
+  bandwidth:
+    per_device_GBps:
+      v: 38.4
+      unit: GB/s payload per x24 channel at 14.4 Gb/s
+      tag: press
+      src: S-LP-04
+      note: 43.2 GB/s raw x 0.889
+  capacity:
+    die_Gb:
+      v:
+      - 4
+      - 64
+      unit: Gb (standard range)
+      tag: JEDEC
+      src: S-LP-01
+      note: range from FoneArena summary (snippet); first parts 16 Gb
+  voltage:
+    v: 'two VDD2 rails: VDD2C ~1.0-1.025 V, VDD2D ~0.875 V; VDDQ not found'
+    tag: press
+    src: S-LP-03
+    note: S-LP-04
+  energy_pJ_per_bit:
+    v: null
+    unit: pJ/bit
+    tag: vendor spec
+    src: S-LP-43
+    note: no absolute value; vendors claim -20% (CXMT, SK hynix) and -21% (Samsung) power vs LPDDR5X
+  topology:
+    v: point-to-point; soldered/PoP; LPDDR6 SOCAMM2 in development
+    tag: JEDEC
+    src: S-LP-13
+    note: via press snippet
+  ecc_ras:
+    v: on-die ECC, programmable link protection, in-band metadata, CA parity, scrubbing, MBIST, PRAC
+    tag: JEDEC
+    src: S-LP-01
+  why_chosen: Raises per-pin rate and moves metadata/ECC inside a 288-bit burst so LPDDR can serve phones and data centers;
+    costs a wider (24-bit) channel, more complex power rails, and is new and pricier.
+  fragment: lpddr
+- id: lpcamm2
+  name: LPCAMM2 (LPDDR5X CAMM2 module)
+  family: LPDDR
+  kind: module
+  jedec:
+    v: JESD318 CAMM2 Common Standard (2023-12-05); PS-007A LPDDR5 CAMM2 connector performance (2024-10-31)
+    tag: JEDEC
+    src: S-LP-09
+    note: via press; S-LP-11
+  status:
+    v: shipping since 2024 (ThinkPad P1 Gen 7); 9600 MT/s modules 2026
+    tag: press
+    src: S-LP-35
+    note: S-LP-37
+  interface:
+    data_width_bits:
+      v: 128
+      unit: bits per module
+      tag: vendor spec
+      src: S-LP-08
+      note: one module fills a 128-bit client bus
+    pin_rate_Gbps:
+      v:
+      - 7.5
+      - 9.6
+      unit: Gb/s
+      tag: vendor spec
+      src: S-LP-08
+    signalling:
+      v: NRZ LPDDR5X
+      tag: vendor spec
+      src: S-LP-08
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 120
+      - 153.6
+      unit: GB/s
+      tag: estimate
+      src: S-LP-08
+      note: 128 x 7.5 / 8 to 128 x 9.6 / 8
+  capacity:
+    module_GB:
+      v:
+      - 16
+      - 96
+      unit: GB
+      tag: vendor spec
+      src: S-LP-08
+      note: 16/32/64 GB (Micron 2023); 96 GB at 9600 pictured 2026 (S-LP-37)
+  voltage:
+    v: VDD 1.05 V, VDDQ 0.5 V
+    tag: vendor spec
+    src: S-LP-08
+  energy_pJ_per_bit:
+    v: 4
+    unit: pJ/bit
+    tag: vendor spec
+    src: S-LP-08
+    note: Micron spec table; what is counted is not stated
+  topology:
+    v: point-to-point; four LPDDR5X packages on a compression-attached module next to the CPU
+    tag: vendor spec
+    src: S-LP-08
+  form_factor:
+    v: flat module, compression connector, screws; 11,934 mm3 vs 32,808 mm3 for dual-stacked DDR5 SODIMMs
+    tag: vendor spec
+    src: S-LP-08
+  used_in:
+    v: Lenovo ThinkPad P1 Gen 7 (2024), Lenovo ThinkBook 14+/16+ (2026, China)
+    tag: press
+    src: S-LP-35
+  why_chosen: Brings LPDDR5X speed and idle power to a replaceable laptop module via a short compression connector; costs
+    a new connector, higher price than SODIMM, and one module per 128-bit bus.
+  fragment: lpddr
+- id: socamm
+  name: SOCAMM (gen 1)
+  family: LPDDR
+  kind: module
+  jedec:
+    v: not JEDEC (NVIDIA-led with memory vendors)
+    tag: press
+    src: S-LP-14
+  status:
+    v: shipped in NVIDIA GB300 systems 2025; superseded by SOCAMM2
+    tag: press
+    src: S-LP-15
+  interface:
+    data_width_bits:
+      v: 128
+      unit: bits per module
+      tag: estimate
+      src: S-LP-25
+      note: 4 modules per Grace (S-LP-25), Grace bus 512 bits physical (estimate)
+    pin_rate_Gbps:
+      v: 8.533
+      unit: Gb/s
+      tag: press
+      src: S-LP-14
+      note: snippet
+  capacity:
+    module_GB:
+      v: 128
+      unit: GB
+      tag: press
+      src: S-LP-15
+    device_or_stack_GB:
+      v: up to four 16-die LPDDR5X stacks
+      tag: press
+      src: S-LP-15
+  form_factor:
+    v: 14 x 90 mm, flat, 694 I/O pins (reported), three screws
+    tag: press
+    src: S-LP-15
+    note: pins from S-LP-14; screws S-LP-16
+  used_in:
+    v: 'NVIDIA GB300 Grace: 4 x 128 GB, 496 GB listed per Grace'
+    tag: vendor spec
+    src: S-LP-25
+    note: snippet
+  why_chosen: Made Grace's LPDDR5X replaceable and scalable after GB200 had to solder it; costs a proprietary form factor
+    and a connector in an LPDDR link.
+  fragment: lpddr
+- id: socamm2
+  name: SOCAMM2 (JESD328)
+  family: LPDDR
+  kind: module
+  jedec:
+    v: JESD328 LPDDR5/5X SOCAMM2 (announced near completion 2025-10-20; LPDDR6 SOCAMM2 in development 2026)
+    tag: JEDEC
+    src: S-LP-12
+    note: via press; final publication date not confirmed
+  status:
+    v: 192 GB in mass production (SK hynix, Apr 2026); 256 GB sampling (Micron, Mar 2026)
+    tag: press
+    src: S-LP-19
+    note: S-LP-17
+  interface:
+    data_width_bits:
+      v: 128
+      unit: bits per module
+      tag: press
+      src: S-LP-21
+      note: 'Vera: eight 128-bit LPDDR5X controllers; 153.6 GB/s per module implies 128 bits at 9.6'
+    pin_rate_Gbps:
+      v: 9.6
+      unit: Gb/s
+      tag: JEDEC
+      src: S-LP-12
+      note: '''where platform signal integrity allows'''
+  bandwidth:
+    per_module_GBps:
+      v: 153.6
+      unit: GB/s
+      tag: vendor spec
+      src: S-LP-18
+  capacity:
+    die_Gb:
+      v:
+      - 16
+      - 32
+      unit: Gb
+      tag: press
+      src: S-LP-17
+    module_GB:
+      v:
+      - 192
+      - 256
+      unit: GB
+      tag: press
+      src: S-LP-17
+      note: LPDDR6 SOCAMM2 roadmap up to 512 GB (S-LP-13)
+  energy_pJ_per_bit:
+    v: null
+    unit: pJ/bit
+    tag: vendor spec
+    src: S-LP-17
+    note: 'only relative claims vs DDR5 RDIMM: 1/3 power (Micron), >70% (Samsung S-LP-18), >75% (SK hynix S-LP-19) better
+      efficiency; internal tests'
+  topology:
+    v: point-to-point, one module per 128-bit channel group, horizontal compression-attached
+    tag: vendor spec
+    src: S-LP-18
+  buffers_or_logic:
+    v: SPD device (identification, telemetry); no data buffer
+    tag: JEDEC
+    src: S-LP-12
+  form_factor:
+    v: small-outline CAMM2, horizontal; footprint ~1/3 of RDIMM (Micron)
+    tag: vendor spec
+    src: S-LP-17
+  used_in:
+    v: NVIDIA Vera (8 modules, up to 1.5 TB, up to 1.2 TB/s)
+    tag: vendor spec
+    src: S-LP-20
+  why_chosen: Gives a server CPU LPDDR5X bandwidth per watt with RDIMM-like serviceability; gives up DDR5's capacity per channel
+    scaling, buffered multi-rank loading, and spare ECC lanes.
+  fragment: lpddr
+- id: wide_io2
+  name: Wide I/O 2
+  family: LPDDR
+  kind: device
+  jedec:
+    v: JESD229-2 (Sept 2014)
+    tag: JEDEC
+    src: S-LP-40
+    note: via press
+  status:
+    v: no volume product found; original Wide I/O used in PlayStation Vita
+    tag: press
+    src: S-LP-42
+  interface:
+    data_width_bits:
+      v: 512
+      unit: bits per die
+      tag: estimate
+      src: S-LP-40
+      note: 68 GB/s / 1.066 Gb/s x 8
+    channels:
+      v: 4 or 8
+      unit: channels per die
+      tag: JEDEC
+      src: S-LP-40
+    pin_rate_Gbps:
+      v:
+      - 0.8
+      - 1.066
+      unit: Gb/s
+      tag: JEDEC
+      src: S-LP-40
+  bandwidth:
+    per_device_GBps:
+      v:
+      - 34
+      - 68
+      unit: GB/s per die
+      tag: JEDEC
+      src: S-LP-40
+  capacity:
+    die_Gb:
+      v:
+      - 8
+      - 32
+      unit: Gb
+      tag: JEDEC
+      src: S-LP-40
+  voltage:
+    v: 1.1 V
+    tag: JEDEC
+    src: S-LP-40
+  topology:
+    v: DRAM stacked on the SoC with TSVs
+    tag: JEDEC
+    src: S-LP-40
+  why_chosen: Very wide, slow, low-power interface by stacking DRAM on the phone SoC; failed on TSV cost (~40% of 3D cost),
+    heat from the SoC, test and supply chain, while LPDDR4 was cheaper.
+  fragment: lpddr
+- id: nvidia_grace_lpddr5x
+  name: NVIDIA Grace CPU memory (co-packaged LPDDR5X)
+  family: on-package
+  kind: product
+  jedec:
+    v: uses JESD209-5x devices; package not JEDEC
+    tag: estimate
+    src: S-LP-22
+  status:
+    v: shipping since 2023 (Grace Superchip, GH200, GB200)
+    tag: vendor spec
+    src: S-LP-24
+  interface:
+    data_width_bits:
+      v: 480
+      unit: data bits per Grace (SMBIOS 'Data Width')
+      tag: vendor spec
+      src: S-LP-23
+      note: Total Width 540 bits; 480 x 8.533/8 = 512 GB/s
+    pin_rate_Gbps:
+      v:
+      - 6.4
+      - 8.533
+      unit: Gb/s
+      tag: estimate
+      src: S-LP-22
+      note: derived from 384 and 512 GB/s on 480 bits
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 384
+      - 512
+      unit: GB/s per Grace
+      tag: vendor spec
+      src: S-LP-22
+      note: 512 for 120/240 GB, 384 for 480 GB
+  capacity:
+    module_GB:
+      v:
+      - 120
+      - 480
+      unit: GB per Grace
+      tag: vendor spec
+      src: S-LP-22
+  energy_pJ_per_bit:
+    v: 4
+    unit: pJ/bit
+    tag: vendor spec
+    src: S-LP-22
+    note: '''up to 500 GB/s ... in only about 16W'' for the LPDDR5X subsystem = 16 W / 4 Tb/s'
+  ecc_ras:
+    v: ECC ('Single-bit ECC' in SMBIOS); channel sparing
+    tag: vendor spec
+    src: S-LP-23
+    note: implementation not public; capacity reservation inferred (estimate)
+  price_usd_per_GB:
+    v: similar in cost to 8-channel DDR5 (2023 claim)
+    tag: vendor spec
+    src: S-LP-24
+  used_in:
+    v: Grace CPU Superchip, GH200, GB200 (soldered)
+    tag: vendor spec
+    src: S-LP-22
+    note: GB200 soldered per S-LP-15
+  why_chosen: LPDDR5X next to the CPU gives ~500 GB/s at ~16 W; gives up field-replaceable and expandable memory, and ECC
+    needs capacity set aside.
+  fragment: lpddr
+- id: nvidia_vera_socamm2
+  name: NVIDIA Vera CPU memory (8 x SOCAMM2 LPDDR5X)
+  family: LPDDR
+  kind: product
+  status:
+    v: shipping 2026
+    tag: vendor spec
+    src: S-LP-20
+  interface:
+    data_width_bits:
+      v: 1024
+      unit: bits ('32x 32b channels')
+      tag: vendor spec
+      src: S-LP-20
+    pin_rate_Gbps:
+      v:
+      - 7.5
+      - 9.6
+      unit: Gb/s
+      tag: vendor spec
+      src: S-LP-20
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 960
+      - 1229
+      unit: GB/s per Vera CPU
+      tag: vendor spec
+      src: S-LP-20
+      note: 1.2 TB/s for 256-768 GB; 1 TB/s for 1-1.5 TB; Vera Rubin 30x32b at 7500 = 900 GB/s
+  capacity:
+    module_GB:
+      v:
+      - 384
+      - 1536
+      unit: GB per CPU
+      tag: vendor spec
+      src: S-LP-20
+      note: 'Vera Rubin: 768 GB raw, 720 GB usable'
+  ecc_ras:
+    v: '''Enhanced LPDDR5X'' RAS; Vera Rubin 720 of 768 GB usable'
+    tag: vendor spec
+    src: S-LP-20
+  why_chosen: Server CPU chooses LPDDR5X on modules for bandwidth per watt (S-LP-21); gives up DDR5 RDIMM capacity scaling
+    per channel and pays for ECC in capacity.
+  fragment: lpddr
+- id: apple_m4_max
+  name: Apple M4 Max unified memory
+  family: on-package
+  kind: product
+  status:
+    v: shipping since 2024-10
+    tag: vendor spec
+    src: S-LP-28
+  interface:
+    data_width_bits:
+      v: 512
+      unit: bits
+      tag: press
+      src: S-LP-30
+      note: inferred by press; Apple does not publish
+    pin_rate_Gbps:
+      v: 8.533
+      unit: Gb/s
+      tag: press
+      src: S-LP-30
+      note: inferred
+  bandwidth:
+    per_module_GBps:
+      v: 546
+      unit: GB/s
+      tag: vendor spec
+      src: S-LP-28
+  capacity:
+    module_GB:
+      v: 128
+      unit: GB max
+      tag: vendor spec
+      src: S-LP-28
+  topology:
+    v: LPDDR5X packages on the SoC package substrate
+    tag: estimate
+    src: S-LP-30
+  why_chosen: GPU-class bandwidth at LPDDR power by ganging 32 x16 channels on the package; capacity fixed at purchase.
+  fragment: lpddr
+- id: apple_m3_ultra
+  name: Apple M3 Ultra unified memory
+  family: on-package
+  kind: product
+  status:
+    v: shipping since 2025-03
+    tag: vendor spec
+    src: S-LP-29
+  interface:
+    data_width_bits:
+      v: 1024
+      unit: bits
+      tag: estimate
+      src: S-LP-30
+      note: 1024 x 6.4 / 8 = 819 GB/s; Apple does not publish
+    pin_rate_Gbps:
+      v: 6.4
+      unit: Gb/s
+      tag: estimate
+      src: S-LP-30
+  bandwidth:
+    per_module_GBps:
+      v: 819
+      unit: GB/s
+      tag: press
+      src: S-LP-30
+      note: 'Apple: ''over 800GB/s'' (S-LP-29)'
+  capacity:
+    module_GB:
+      v: 512
+      unit: GB max
+      tag: vendor spec
+      src: S-LP-29
+  why_chosen: Two M3 Max dies bridged give 1024 bits of LPDDR5 and 512 GB in one package; capacity and bandwidth fixed, no
+    expansion.
+  fragment: lpddr
+- id: apple_m5_max_ultra
+  name: Apple M5 Max / M5 Ultra unified memory
+  family: on-package
+  kind: product
+  status:
+    v: listed on Apple Mac Studio specs, accessed 2026-12-15
+    tag: vendor spec
+    src: S-LP-27
+  interface:
+    data_width_bits:
+      v:
+      - 512
+      - 1024
+      unit: bits
+      tag: estimate
+      src: S-LP-27
+      note: 614 GB/s = 512 x 9.6/8; 1.2 TB/s ~ 1024 x 9.6/8; type and width not published
+  bandwidth:
+    per_module_GBps:
+      v:
+      - 614
+      - 1200
+      unit: GB/s
+      tag: vendor spec
+      src: S-LP-27
+  capacity:
+    module_GB:
+      v:
+      - 128
+      - 512
+      unit: GB max
+      tag: vendor spec
+      src: S-LP-27
+  why_chosen: Same wide on-package LPDDR approach at a faster speed grade.
+  fragment: lpddr
+- id: intel_lunar_lake_mop
+  name: Intel Lunar Lake memory on package
+  family: on-package
+  kind: product
+  status:
+    v: shipping since 2024-09; Intel said volume memory returns off-package after Lunar Lake
+    tag: press
+    src: S-LP-34
+  interface:
+    data_width_bits:
+      v: 128
+      unit: bits
+      tag: press
+      src: S-LP-33
+      note: 160-bit in one report; see Conflicts
+    pin_rate_Gbps:
+      v: 8.533
+      unit: Gb/s
+      tag: press
+      src: S-LP-33
+  bandwidth:
+    per_module_GBps:
+      v: 136.5
+      unit: GB/s
+      tag: estimate
+      src: S-LP-33
+      note: 128 x 8.533 / 8
+  capacity:
+    module_GB:
+      v:
+      - 16
+      - 32
+      unit: GB
+      tag: press
+      src: S-LP-33
+  energy_pJ_per_bit:
+    v: null
+    unit: pJ/bit
+    tag: vendor spec
+    src: S-LP-32
+    note: 'Intel: PHY power -40% vs board or socketed memory; up to 250 mm2 board area saved'
+  why_chosen: On-package LPDDR5X cut PHY power 40% and board area; Intel judged the margin cost of buying and packaging DRAM
+    too high to repeat.
+  fragment: lpddr
+- id: amd_strix_halo
+  name: AMD Ryzen AI Max+ 395 (Strix Halo) memory
+  family: LPDDR
+  kind: product
+  status:
+    v: shipping since 2025
+    tag: vendor spec
+    src: S-LP-31
+  interface:
+    data_width_bits:
+      v: 256
+      unit: bits
+      tag: vendor spec
+      src: S-LP-31
+      note: snippet
+    pin_rate_Gbps:
+      v: 8.0
+      unit: Gb/s
+      tag: vendor spec
+      src: S-LP-31
+  bandwidth:
+    per_module_GBps:
+      v: 256
+      unit: GB/s
+      tag: vendor spec
+      src: S-LP-31
+  capacity:
+    module_GB:
+      v: 128
+      unit: GB max (up to 96 GB to GPU)
+      tag: vendor spec
+      src: S-LP-31
+  topology:
+    v: soldered LPDDR5X on the board around the package
+    tag: estimate
+    src: S-LP-31
+  why_chosen: A 256-bit soldered LPDDR5X bus gives an x86 APU 256 GB/s for its large iGPU; no upgrades.
+  fragment: lpddr

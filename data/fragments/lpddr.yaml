@@ -1,0 +1,279 @@
+# LPDDR family fragment. Sources: docs/sources/lpddr.md (S-LP-xx). Compiled 2026-12-15.
+# Bandwidth in GB/s = 1e9 B/s. Peak bandwidth = data pins x pin rate / 8.
+
+- id: lpddr4x
+  name: "LPDDR4X SDRAM"
+  family: LPDDR
+  kind: device
+  jedec: {v: "JESD209-4 (LPDDR4, 2014) with LPDDR4X low-VDDQ extension", tag: JEDEC, src: S-LP-39, note: "via press; JEDEC site not readable"}
+  status: {v: "shipping (mature, legacy phones and embedded)", tag: vendor spec, src: S-LP-07}
+  interface:
+    data_width_bits: {v: 16, unit: "bits per channel", tag: vendor spec, src: S-LP-07, note: "2 channels x16 per die"}
+    channels: {v: 2, unit: "channels per die", tag: vendor spec, src: S-LP-07}
+    pin_rate_Gbps: {v: 4.266, unit: "Gb/s", tag: vendor spec, src: S-LP-07}
+    signalling: {v: "NRZ, LVSTL single-ended, VSS-terminated ODT", tag: vendor spec, src: S-LP-07}
+    burst_length: {v: "16 or 32", tag: vendor spec, src: S-LP-07}
+    prefetch: {v: "16n (32 B per access on x16)", tag: vendor spec, src: S-LP-07}
+    bank_groups_banks: {v: "8 banks per channel", tag: vendor spec, src: S-LP-07}
+  bandwidth:
+    per_device_GBps: {v: 8.5, unit: "GB/s per x16 channel", tag: vendor spec, src: S-LP-07}
+  voltage: {v: "VDD1 1.8 V, VDD2 1.1 V, VDDQ 0.6 V (LPDDR4: VDDQ 1.1 V)", tag: vendor spec, src: S-LP-07}
+  topology: {v: "point-to-point, soldered (board, package or PoP)", tag: estimate, src: S-LP-07, note: "no module standard existed for LPDDR4X"}
+  why_chosen: "Cut I/O voltage from 1.1 V to 0.6 V on the LPDDR4 two-x16-channel die to save I/O power in phones; gives up nothing but reach, since the link is already short and soldered."
+
+- id: lpddr5
+  name: "LPDDR5 SDRAM"
+  family: LPDDR
+  kind: device
+  jedec: {v: "JESD209-5 (Feb 2019); JESD209-5A (Jan 2020)", tag: JEDEC, src: S-LP-39, note: "via press"}
+  status: {v: "shipping since 2020", tag: estimate, src: S-LP-39, note: "standard 2019; product year from general knowledge"}
+  interface:
+    data_width_bits: {v: 16, unit: "bits per channel", tag: vendor spec, src: S-LP-06, note: "LPDDR5/5X share the die organisation"}
+    channels: {v: 2, unit: "channels per die", tag: vendor spec, src: S-LP-06}
+    pin_rate_Gbps: {v: 6.4, unit: "Gb/s", tag: JEDEC, src: S-LP-39, note: "via press"}
+    signalling: {v: "NRZ, LVSTL, VSS-terminated, WCK data clock", tag: vendor spec, src: S-LP-06}
+    burst_length: {v: "16 or 32", tag: vendor spec, src: S-LP-06}
+    prefetch: {v: "16n or 32n", tag: vendor spec, src: S-LP-06}
+    bank_groups_banks: {v: "16 banks: 4 BG x 4 banks, or 16-bank mode (8-bank mode at low speed)", tag: vendor spec, src: S-LP-06}
+  bandwidth:
+    per_device_GBps: {v: 12.8, unit: "GB/s per x16 channel", tag: estimate, src: S-LP-39, note: "16 x 6.4 / 8"}
+  voltage: {v: "VDD1 1.8 V, VDD2H 1.05 V, VDD2L 0.9 V, VDDQ 0.5 V", tag: vendor spec, src: S-LP-06, note: "values from the LPDDR5/5X data sheet"}
+  ecc_ras: {v: "optional link ECC (protects the transfer, not storage)", tag: JEDEC, src: S-LP-39, note: "via press snippet"}
+  used_in: {v: "phones; Apple M3 Ultra (inferred LPDDR5-6400); Grace reports Type LPDDR5 in SMBIOS", tag: estimate, src: S-LP-23}
+  why_chosen: "Doubled LPDDR4 speed with a separate fast data clock (WCK) and slow command clock, keeping 0.5 V I/O; still soldered and short-reach."
+
+- id: lpddr5x
+  name: "LPDDR5X SDRAM"
+  family: LPDDR
+  kind: device
+  jedec: {v: "JESD209-5B (Jul 2021, LPDDR5X as optional extension); later revisions", tag: JEDEC, src: S-LP-38, note: "via press"}
+  status: {v: "shipping; 8533 standard grade, 9600 and 10667 shipping parts (10.7 Gb/s on Dimensity 9400, 2024)", tag: vendor spec, src: S-LP-44}
+  interface:
+    data_width_bits: {v: 16, unit: "bits per channel", tag: vendor spec, src: S-LP-06}
+    channels: {v: 2, unit: "channels per die", tag: vendor spec, src: S-LP-06}
+    pin_rate_Gbps: {v: [8.533, 10.667], unit: "Gb/s", tag: vendor spec, src: S-LP-06, note: "JEDEC launch 8533 (S-LP-38); Micron data sheet 9600; 10667 Samsung/MediaTek (S-LP-49, S-LP-50)"}
+    signalling: {v: "NRZ, LVSTL 0.5/0.3 V, VSS-terminated ODT, TX/RX equalisation, per-pin DFE", tag: vendor spec, src: S-LP-06}
+    burst_length: {v: "16 or 32", tag: vendor spec, src: S-LP-06}
+    prefetch: {v: "16n or 32n (32 B per BL16 access on x16)", tag: vendor spec, src: S-LP-06}
+    bank_groups_banks: {v: "16 banks per channel (BG mode 4x4 or 16-bank mode); 2 KB page", tag: vendor spec, src: S-LP-06}
+  bandwidth:
+    per_device_GBps: {v: 19.2, unit: "GB/s per x16 channel at 9600", tag: vendor spec, src: S-LP-06}
+  capacity:
+    die_Gb: {v: [16, 32], unit: "Gb", tag: vendor spec, src: S-LP-17, note: "16 Gb common; 32 Gb monolithic (Micron, 2026)"}
+    device_or_stack_GB: {v: [2, 64], unit: "GB per package", tag: estimate, src: S-LP-15, note: "1-die 2 GB (S-LP-06) to 16-die stacks of 32 Gb (16-high stacks in SOCAMM, S-LP-15)"}
+  voltage: {v: "VDD1 1.8 V, VDD2H 1.05 V, VDD2L 0.9 V, VDDQ 0.5 V (0.45 V up to 7500; 0.3 V ODT off)", tag: vendor spec, src: S-LP-06}
+  energy_pJ_per_bit:
+    v: [2.9, 4.0]
+    unit: "pJ/bit"
+    tag: estimate
+    src: S-LP-06
+    note: "Device read ~3.2 pJ/bit from Micron IDD4R-IDD3N at 9600 (worst-case max currents, S-LP-06); ~2.9 pJ/bit from Micron x8 IDD4R at 6400 (S-LP-08); 4 pJ/bit module (Micron LPCAMM2, S-LP-08) and Grace subsystem 16 W / 500 GB/s (S-LP-22). DDR5 x8 at 5600 by the same method ~7.4 pJ/bit."
+  topology: {v: "point-to-point; soldered, on-package, PoP, or CAMM2/SOCAMM2 compression module", tag: vendor spec, src: S-LP-08}
+  ecc_ras: {v: "optional link ECC; no on-die ECC listed; Adaptive Refresh Management", tag: vendor spec, src: S-LP-06, note: "ARFM from S-LP-38"}
+  price_usd_per_GB: {v: [10, 20], unit: "USD/GB", tag: analyst estimate, src: S-LP-47, note: "LPDDR5 contract ~$10/GB early 2026 (SemiAnalysis), projected $19.3-19.8/GB 2Q26; price-spike regime"}
+  used_in: {v: "flagship phones, Apple M4, Lunar Lake, Strix Halo, NVIDIA Grace and Vera, LPCAMM2, SOCAMM/SOCAMM2", tag: vendor spec, src: S-LP-20}
+  why_chosen: "Highest bandwidth and lowest energy per bit of the commodity DRAMs on a short soldered link; pays with no slots, capacity fixed by die stacking, and no spare byte lane for server ECC."
+
+- id: lpddr6
+  name: "LPDDR6 SDRAM"
+  family: LPDDR
+  kind: device
+  jedec: {v: "JESD209-6 (published 2025-07-09)", tag: JEDEC, src: S-LP-01, note: "via press reprint"}
+  status: {v: "CXMT mass production announced Sep 2026 (Xiaomi 18 Fold); Samsung validated on Snapdragon Sep 2026; SK hynix mass production planned 2H 2026", tag: press, src: S-LP-43, note: "S-LP-44; no independent shipping-handset confirmation seen"}
+  interface:
+    data_width_bits: {v: 24, unit: "bits per channel (two 12-bit sub-channels)", tag: JEDEC, src: S-LP-01, note: "via press; S-LP-04"}
+    channels: {v: "2 sub-channels per die, 4 CA pins each; up to 4 channels (96 bits) per package", tag: JEDEC, src: S-LP-01, note: "package figure from S-LP-05"}
+    pin_rate_Gbps: {v: [10.667, 14.4], unit: "Gb/s", tag: JEDEC, src: S-LP-02, note: "via press snippet; first products 10.7, CXMT 12.8 peak"}
+    signalling: {v: "NRZ", tag: estimate, src: S-LP-04, note: "bandwidth math assumes 1 bit/UI; one press article claims PAM3 support (S-LP-45); see Conflicts"}
+    burst_length: {v: "BL24 (288 bits per sub-channel burst = 256 data + 32 metadata/ECC/mask); 32 B or 64 B on the fly", tag: press, src: S-LP-04}
+  bandwidth:
+    per_device_GBps: {v: 38.4, unit: "GB/s payload per x24 channel at 14.4 Gb/s", tag: press, src: S-LP-04, note: "43.2 GB/s raw x 0.889"}
+  capacity:
+    die_Gb: {v: [4, 64], unit: "Gb (standard range)", tag: JEDEC, src: S-LP-01, note: "range from FoneArena summary (snippet); first parts 16 Gb"}
+  voltage: {v: "two VDD2 rails: VDD2C ~1.0-1.025 V, VDD2D ~0.875 V; VDDQ not found", tag: press, src: S-LP-03, note: "S-LP-04"}
+  energy_pJ_per_bit: {v: null, unit: "pJ/bit", tag: vendor spec, src: S-LP-43, note: "no absolute value; vendors claim -20% (CXMT, SK hynix) and -21% (Samsung) power vs LPDDR5X"}
+  topology: {v: "point-to-point; soldered/PoP; LPDDR6 SOCAMM2 in development", tag: JEDEC, src: S-LP-13, note: "via press snippet"}
+  ecc_ras: {v: "on-die ECC, programmable link protection, in-band metadata, CA parity, scrubbing, MBIST, PRAC", tag: JEDEC, src: S-LP-01}
+  why_chosen: "Raises per-pin rate and moves metadata/ECC inside a 288-bit burst so LPDDR can serve phones and data centers; costs a wider (24-bit) channel, more complex power rails, and is new and pricier."
+
+- id: lpcamm2
+  name: "LPCAMM2 (LPDDR5X CAMM2 module)"
+  family: LPDDR
+  kind: module
+  jedec: {v: "JESD318 CAMM2 Common Standard (2023-12-05); PS-007A LPDDR5 CAMM2 connector performance (2024-10-31)", tag: JEDEC, src: S-LP-09, note: "via press; S-LP-11"}
+  status: {v: "shipping since 2024 (ThinkPad P1 Gen 7); 9600 MT/s modules 2026", tag: press, src: S-LP-35, note: "S-LP-37"}
+  interface:
+    data_width_bits: {v: 128, unit: "bits per module", tag: vendor spec, src: S-LP-08, note: "one module fills a 128-bit client bus"}
+    pin_rate_Gbps: {v: [7.5, 9.6], unit: "Gb/s", tag: vendor spec, src: S-LP-08}
+    signalling: {v: "NRZ LPDDR5X", tag: vendor spec, src: S-LP-08}
+  bandwidth:
+    per_module_GBps: {v: [120, 153.6], unit: "GB/s", tag: estimate, src: S-LP-08, note: "128 x 7.5 / 8 to 128 x 9.6 / 8"}
+  capacity:
+    module_GB: {v: [16, 96], unit: "GB", tag: vendor spec, src: S-LP-08, note: "16/32/64 GB (Micron 2023); 96 GB at 9600 pictured 2026 (S-LP-37)"}
+  voltage: {v: "VDD 1.05 V, VDDQ 0.5 V", tag: vendor spec, src: S-LP-08}
+  energy_pJ_per_bit: {v: 4, unit: "pJ/bit", tag: vendor spec, src: S-LP-08, note: "Micron spec table; what is counted is not stated"}
+  topology: {v: "point-to-point; four LPDDR5X packages on a compression-attached module next to the CPU", tag: vendor spec, src: S-LP-08}
+  form_factor: {v: "flat module, compression connector, screws; 11,934 mm3 vs 32,808 mm3 for dual-stacked DDR5 SODIMMs", tag: vendor spec, src: S-LP-08}
+  used_in: {v: "Lenovo ThinkPad P1 Gen 7 (2024), Lenovo ThinkBook 14+/16+ (2026, China)", tag: press, src: S-LP-35}
+  why_chosen: "Brings LPDDR5X speed and idle power to a replaceable laptop module via a short compression connector; costs a new connector, higher price than SODIMM, and one module per 128-bit bus."
+
+- id: socamm
+  name: "SOCAMM (gen 1)"
+  family: LPDDR
+  kind: module
+  jedec: {v: "not JEDEC (NVIDIA-led with memory vendors)", tag: press, src: S-LP-14}
+  status: {v: "shipped in NVIDIA GB300 systems 2025; superseded by SOCAMM2", tag: press, src: S-LP-15}
+  interface:
+    data_width_bits: {v: 128, unit: "bits per module", tag: estimate, src: S-LP-25, note: "4 modules per Grace (S-LP-25), Grace bus 512 bits physical (estimate)"}
+    pin_rate_Gbps: {v: 8.533, unit: "Gb/s", tag: press, src: S-LP-14, note: "snippet"}
+  capacity:
+    module_GB: {v: 128, unit: "GB", tag: press, src: S-LP-15}
+    device_or_stack_GB: {v: "up to four 16-die LPDDR5X stacks", tag: press, src: S-LP-15}
+  form_factor: {v: "14 x 90 mm, flat, 694 I/O pins (reported), three screws", tag: press, src: S-LP-15, note: "pins from S-LP-14; screws S-LP-16"}
+  used_in: {v: "NVIDIA GB300 Grace: 4 x 128 GB, 496 GB listed per Grace", tag: vendor spec, src: S-LP-25, note: "snippet"}
+  why_chosen: "Made Grace's LPDDR5X replaceable and scalable after GB200 had to solder it; costs a proprietary form factor and a connector in an LPDDR link."
+
+- id: socamm2
+  name: "SOCAMM2 (JESD328)"
+  family: LPDDR
+  kind: module
+  jedec: {v: "JESD328 LPDDR5/5X SOCAMM2 (announced near completion 2025-10-20; LPDDR6 SOCAMM2 in development 2026)", tag: JEDEC, src: S-LP-12, note: "via press; final publication date not confirmed"}
+  status: {v: "192 GB in mass production (SK hynix, Apr 2026); 256 GB sampling (Micron, Mar 2026)", tag: press, src: S-LP-19, note: "S-LP-17"}
+  interface:
+    data_width_bits: {v: 128, unit: "bits per module", tag: press, src: S-LP-21, note: "Vera: eight 128-bit LPDDR5X controllers; 153.6 GB/s per module implies 128 bits at 9.6"}
+    pin_rate_Gbps: {v: 9.6, unit: "Gb/s", tag: JEDEC, src: S-LP-12, note: "'where platform signal integrity allows'"}
+  bandwidth:
+    per_module_GBps: {v: 153.6, unit: "GB/s", tag: vendor spec, src: S-LP-18}
+  capacity:
+    die_Gb: {v: [16, 32], unit: "Gb", tag: press, src: S-LP-17}
+    module_GB: {v: [192, 256], unit: "GB", tag: press, src: S-LP-17, note: "LPDDR6 SOCAMM2 roadmap up to 512 GB (S-LP-13)"}
+  energy_pJ_per_bit: {v: null, unit: "pJ/bit", tag: vendor spec, src: S-LP-17, note: "only relative claims vs DDR5 RDIMM: 1/3 power (Micron), >70% (Samsung S-LP-18), >75% (SK hynix S-LP-19) better efficiency; internal tests"}
+  topology: {v: "point-to-point, one module per 128-bit channel group, horizontal compression-attached", tag: vendor spec, src: S-LP-18}
+  buffers_or_logic: {v: "SPD device (identification, telemetry); no data buffer", tag: JEDEC, src: S-LP-12}
+  form_factor: {v: "small-outline CAMM2, horizontal; footprint ~1/3 of RDIMM (Micron)", tag: vendor spec, src: S-LP-17}
+  used_in: {v: "NVIDIA Vera (8 modules, up to 1.5 TB, up to 1.2 TB/s)", tag: vendor spec, src: S-LP-20}
+  why_chosen: "Gives a server CPU LPDDR5X bandwidth per watt with RDIMM-like serviceability; gives up DDR5's capacity per channel scaling, buffered multi-rank loading, and spare ECC lanes."
+
+- id: wide_io2
+  name: "Wide I/O 2"
+  family: LPDDR
+  kind: device
+  jedec: {v: "JESD229-2 (Sept 2014)", tag: JEDEC, src: S-LP-40, note: "via press"}
+  status: {v: "no volume product found; original Wide I/O used in PlayStation Vita", tag: press, src: S-LP-42}
+  interface:
+    data_width_bits: {v: 512, unit: "bits per die", tag: estimate, src: S-LP-40, note: "68 GB/s / 1.066 Gb/s x 8"}
+    channels: {v: "4 or 8", unit: "channels per die", tag: JEDEC, src: S-LP-40}
+    pin_rate_Gbps: {v: [0.8, 1.066], unit: "Gb/s", tag: JEDEC, src: S-LP-40}
+  bandwidth:
+    per_device_GBps: {v: [34, 68], unit: "GB/s per die", tag: JEDEC, src: S-LP-40}
+  capacity:
+    die_Gb: {v: [8, 32], unit: "Gb", tag: JEDEC, src: S-LP-40}
+  voltage: {v: "1.1 V", tag: JEDEC, src: S-LP-40}
+  topology: {v: "DRAM stacked on the SoC with TSVs", tag: JEDEC, src: S-LP-40}
+  why_chosen: "Very wide, slow, low-power interface by stacking DRAM on the phone SoC; failed on TSV cost (~40% of 3D cost), heat from the SoC, test and supply chain, while LPDDR4 was cheaper."
+
+- id: nvidia_grace_lpddr5x
+  name: "NVIDIA Grace CPU memory (co-packaged LPDDR5X)"
+  family: on-package
+  kind: product
+  jedec: {v: "uses JESD209-5x devices; package not JEDEC", tag: estimate, src: S-LP-22}
+  status: {v: "shipping since 2023 (Grace Superchip, GH200, GB200)", tag: vendor spec, src: S-LP-24}
+  interface:
+    data_width_bits: {v: 480, unit: "data bits per Grace (SMBIOS 'Data Width')", tag: vendor spec, src: S-LP-23, note: "Total Width 540 bits; 480 x 8.533/8 = 512 GB/s"}
+    pin_rate_Gbps: {v: [6.4, 8.533], unit: "Gb/s", tag: estimate, src: S-LP-22, note: "derived from 384 and 512 GB/s on 480 bits"}
+  bandwidth:
+    per_module_GBps: {v: [384, 512], unit: "GB/s per Grace", tag: vendor spec, src: S-LP-22, note: "512 for 120/240 GB, 384 for 480 GB"}
+  capacity:
+    module_GB: {v: [120, 480], unit: "GB per Grace", tag: vendor spec, src: S-LP-22}
+  energy_pJ_per_bit: {v: 4, unit: "pJ/bit", tag: vendor spec, src: S-LP-22, note: "'up to 500 GB/s ... in only about 16W' for the LPDDR5X subsystem = 16 W / 4 Tb/s"}
+  ecc_ras: {v: "ECC ('Single-bit ECC' in SMBIOS); channel sparing", tag: vendor spec, src: S-LP-23, note: "implementation not public; capacity reservation inferred (estimate)"}
+  price_usd_per_GB: {v: "similar in cost to 8-channel DDR5 (2023 claim)", tag: vendor spec, src: S-LP-24}
+  used_in: {v: "Grace CPU Superchip, GH200, GB200 (soldered)", tag: vendor spec, src: S-LP-22, note: "GB200 soldered per S-LP-15"}
+  why_chosen: "LPDDR5X next to the CPU gives ~500 GB/s at ~16 W; gives up field-replaceable and expandable memory, and ECC needs capacity set aside."
+
+- id: nvidia_vera_socamm2
+  name: "NVIDIA Vera CPU memory (8 x SOCAMM2 LPDDR5X)"
+  family: LPDDR
+  kind: product
+  status: {v: "shipping 2026", tag: vendor spec, src: S-LP-20}
+  interface:
+    data_width_bits: {v: 1024, unit: "bits ('32x 32b channels')", tag: vendor spec, src: S-LP-20}
+    pin_rate_Gbps: {v: [7.5, 9.6], unit: "Gb/s", tag: vendor spec, src: S-LP-20}
+  bandwidth:
+    per_module_GBps: {v: [960, 1229], unit: "GB/s per Vera CPU", tag: vendor spec, src: S-LP-20, note: "1.2 TB/s for 256-768 GB; 1 TB/s for 1-1.5 TB; Vera Rubin 30x32b at 7500 = 900 GB/s"}
+  capacity:
+    module_GB: {v: [384, 1536], unit: "GB per CPU", tag: vendor spec, src: S-LP-20, note: "Vera Rubin: 768 GB raw, 720 GB usable"}
+  ecc_ras: {v: "'Enhanced LPDDR5X' RAS; Vera Rubin 720 of 768 GB usable", tag: vendor spec, src: S-LP-20}
+  why_chosen: "Server CPU chooses LPDDR5X on modules for bandwidth per watt (S-LP-21); gives up DDR5 RDIMM capacity scaling per channel and pays for ECC in capacity."
+
+- id: apple_m4_max
+  name: "Apple M4 Max unified memory"
+  family: on-package
+  kind: product
+  status: {v: "shipping since 2024-10", tag: vendor spec, src: S-LP-28}
+  interface:
+    data_width_bits: {v: 512, unit: "bits", tag: press, src: S-LP-30, note: "inferred by press; Apple does not publish"}
+    pin_rate_Gbps: {v: 8.533, unit: "Gb/s", tag: press, src: S-LP-30, note: "inferred"}
+  bandwidth:
+    per_module_GBps: {v: 546, unit: "GB/s", tag: vendor spec, src: S-LP-28}
+  capacity:
+    module_GB: {v: 128, unit: "GB max", tag: vendor spec, src: S-LP-28}
+  topology: {v: "LPDDR5X packages on the SoC package substrate", tag: estimate, src: S-LP-30}
+  why_chosen: "GPU-class bandwidth at LPDDR power by ganging 32 x16 channels on the package; capacity fixed at purchase."
+
+- id: apple_m3_ultra
+  name: "Apple M3 Ultra unified memory"
+  family: on-package
+  kind: product
+  status: {v: "shipping since 2025-03", tag: vendor spec, src: S-LP-29}
+  interface:
+    data_width_bits: {v: 1024, unit: "bits", tag: estimate, src: S-LP-30, note: "1024 x 6.4 / 8 = 819 GB/s; Apple does not publish"}
+    pin_rate_Gbps: {v: 6.4, unit: "Gb/s", tag: estimate, src: S-LP-30}
+  bandwidth:
+    per_module_GBps: {v: 819, unit: "GB/s", tag: press, src: S-LP-30, note: "Apple: 'over 800GB/s' (S-LP-29)"}
+  capacity:
+    module_GB: {v: 512, unit: "GB max", tag: vendor spec, src: S-LP-29}
+  why_chosen: "Two M3 Max dies bridged give 1024 bits of LPDDR5 and 512 GB in one package; capacity and bandwidth fixed, no expansion."
+
+- id: apple_m5_max_ultra
+  name: "Apple M5 Max / M5 Ultra unified memory"
+  family: on-package
+  kind: product
+  status: {v: "listed on Apple Mac Studio specs, accessed 2026-12-15", tag: vendor spec, src: S-LP-27}
+  interface:
+    data_width_bits: {v: [512, 1024], unit: "bits", tag: estimate, src: S-LP-27, note: "614 GB/s = 512 x 9.6/8; 1.2 TB/s ~ 1024 x 9.6/8; type and width not published"}
+  bandwidth:
+    per_module_GBps: {v: [614, 1200], unit: "GB/s", tag: vendor spec, src: S-LP-27}
+  capacity:
+    module_GB: {v: [128, 512], unit: "GB max", tag: vendor spec, src: S-LP-27}
+  why_chosen: "Same wide on-package LPDDR approach at a faster speed grade."
+
+- id: intel_lunar_lake_mop
+  name: "Intel Lunar Lake memory on package"
+  family: on-package
+  kind: product
+  status: {v: "shipping since 2024-09; Intel said volume memory returns off-package after Lunar Lake", tag: press, src: S-LP-34}
+  interface:
+    data_width_bits: {v: 128, unit: "bits", tag: press, src: S-LP-33, note: "160-bit in one report; see Conflicts"}
+    pin_rate_Gbps: {v: 8.533, unit: "Gb/s", tag: press, src: S-LP-33}
+  bandwidth:
+    per_module_GBps: {v: 136.5, unit: "GB/s", tag: estimate, src: S-LP-33, note: "128 x 8.533 / 8"}
+  capacity:
+    module_GB: {v: [16, 32], unit: "GB", tag: press, src: S-LP-33}
+  energy_pJ_per_bit: {v: null, unit: "pJ/bit", tag: vendor spec, src: S-LP-32, note: "Intel: PHY power -40% vs board or socketed memory; up to 250 mm2 board area saved"}
+  why_chosen: "On-package LPDDR5X cut PHY power 40% and board area; Intel judged the margin cost of buying and packaging DRAM too high to repeat."
+
+- id: amd_strix_halo
+  name: "AMD Ryzen AI Max+ 395 (Strix Halo) memory"
+  family: LPDDR
+  kind: product
+  status: {v: "shipping since 2025", tag: vendor spec, src: S-LP-31}
+  interface:
+    data_width_bits: {v: 256, unit: "bits", tag: vendor spec, src: S-LP-31, note: "snippet"}
+    pin_rate_Gbps: {v: 8.0, unit: "Gb/s", tag: vendor spec, src: S-LP-31}
+  bandwidth:
+    per_module_GBps: {v: 256, unit: "GB/s", tag: vendor spec, src: S-LP-31}
+  capacity:
+    module_GB: {v: 128, unit: "GB max (up to 96 GB to GPU)", tag: vendor spec, src: S-LP-31}
+  topology: {v: "soldered LPDDR5X on the board around the package", tag: estimate, src: S-LP-31}
+  why_chosen: "A 256-bit soldered LPDDR5X bus gives an x86 APU 256 GB/s for its large iGPU; no upgrades."

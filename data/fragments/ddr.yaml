@@ -1,0 +1,281 @@
+# DDR family fragment (DDR4, DDR5, DDR6 plans, DDR modules, server platforms).
+# Schema: data/SCHEMA.md. Sources: docs/sources/ddr.md (S-DDR-xx). Written 2026-12-15.
+# Bandwidth arithmetic [model]: GB/s = MT/s x data bits / 8 / 1000 (ECC bits not counted).
+
+- id: ddr4_sdram
+  name: "DDR4 SDRAM (device)"
+  family: DDR
+  kind: device
+  jedec: {v: "JESD79-4", tag: JEDEC, src: S-DDR-03, note: "via Micron datasheet stating JESD79-4 compliance"}
+  status: {v: "shipping since 2014; legacy in new servers (DDR5 platforms since 2022-23)", tag: estimate, src: S-DDR-20, note: "AMD table: EPYC 7002/7003 DDR4-3200 (2019-21), EPYC 9004 DDR5 (2022); DDR4 launch year from memory"}
+  interface:
+    data_width_bits: {v: [4, 16], unit: "bits per device (x4, x8, x16)", tag: vendor spec, src: S-DDR-03}
+    pin_rate_Gbps: {v: [1.6, 3.2], unit: "Gb/s per pin", tag: vendor spec, src: S-DDR-03, note: "3200 MT/s top JEDEC bin; Micron -062E; low end 1600 from memory of JESD79-4"}
+    signalling: {v: NRZ, tag: vendor spec, src: S-DDR-03, note: "1.2 V pseudo-open-drain DQ"}
+    burst_length: {v: "BL8 (BC4)", tag: vendor spec, src: S-DDR-03}
+    prefetch: {v: "8n", tag: vendor spec, src: S-DDR-03}
+    bank_groups_banks: {v: "x4/x8: 4 BG x 4 = 16 banks; x16: 2 BG x 4 = 8 banks", tag: vendor spec, src: S-DDR-03}
+  bandwidth:
+    per_device_GBps: {v: [1.6, 6.4], unit: "GB/s", tag: model, src: S-DDR-03, note: "x4 to x16 at 3200 MT/s"}
+    per_module_GBps: {v: 25.6, unit: "GB/s per 64-bit channel at 3200", tag: model, src: S-DDR-03}
+  capacity:
+    die_Gb: {v: [4, 16], unit: "Gb", tag: vendor spec, src: S-DDR-19, note: "16 Gb max single-die package"}
+  voltage: {v: "VDD = VDDQ = 1.2 V; VPP 2.5 V", tag: vendor spec, src: S-DDR-03, note: "VPP value from memory (PDF line garbled)"}
+  timing_ns: {v: "tAA = tRCD = tRP = 13.75 ns (DDR4-3200, CL22)", tag: vendor spec, src: S-DDR-03}
+  refresh: {v: "64 ms window, tREFI 7.8 us; tRFC1 350 ns (8 and 16 Gb, Micron)", tag: vendor spec, src: S-DDR-03, note: "some sources quote 550 ns for 16 Gb; Micron's 16 Gb part is 350 ns"}
+  ecc_ras: {v: "no on-die ECC; module ECC 72-bit (64 + 8)", tag: vendor spec, src: S-DDR-19}
+  why_chosen: "The 2014-2022 server and PC workhorse: one 64-bit channel per DIMM, 4 bank groups; replaced because its 3200 MT/s ceiling and 16 Gb die limit could not keep up with core counts."
+
+- id: ddr5_sdram
+  name: "DDR5 SDRAM (device)"
+  family: DDR
+  kind: device
+  jedec: {v: "JESD79-5 (2020), -5A (2021), -5B, -5C (2024-04-17, to 8800 MT/s, PRAC); 9200 MT/s modules in SPD JESD400-5D (2025)", tag: JEDEC, src: S-DDR-05, note: "via press (S-DDR-05/06/07/46); JEDEC pages not readable"}
+  status: {v: "shipping since 2021-22; 16, 24 and 32 Gb dies in volume (32 Gb monolithic since May 2024)", tag: vendor spec, src: S-DDR-38}
+  interface:
+    data_width_bits: {v: [4, 16], unit: "bits per device (x4, x8, x16)", tag: vendor spec, src: S-DDR-01}
+    channels: {v: 1, unit: "channel per device; a module has two 32-bit sub-channels", tag: vendor spec, src: S-DDR-31}
+    pin_rate_Gbps: {v: [4.8, 9.2], unit: "Gb/s per pin", tag: JEDEC, src: S-DDR-10, note: "JESD79-5C bins to 8800 (S-DDR-05); 9200 named as JEDEC's top DDR5 RDIMM speed in the 2026 DDR6 preview (S-DDR-10, S-DDR-11)"}
+    signalling: {v: NRZ, tag: vendor spec, src: S-DDR-01, note: "1.1 V pseudo-open-drain I/O; DFE on DRAM receivers"}
+    burst_length: {v: "BL16 (BC8); BL32 option for x4", tag: vendor spec, src: S-DDR-02}
+    prefetch: {v: "16n", tag: vendor spec, src: S-DDR-01}
+    bank_groups_banks: {v: "x4/x8: 8 BG x 4 = 32 banks; x16: 4 BG x 4 = 16 banks", tag: vendor spec, src: S-DDR-01}
+  bandwidth:
+    per_device_GBps: {v: [3.2, 12.8], unit: "GB/s at 6400 MT/s (x4 to x16)", tag: model, src: S-DDR-01}
+  capacity:
+    die_Gb: {v: [8, 32], unit: "Gb shipping (spec to 64 Gb)", tag: vendor spec, src: S-DDR-30, note: "64 Gb defined in spec (S-DDR-19, S-DDR-30); 32 Gb shipping (S-DDR-38)"}
+    device_or_stack_GB: {v: "3DS up to 16 dies per package (CID0-3)", tag: vendor spec, src: S-DDR-01}
+  voltage: {v: "VDD = VDDQ = 1.1 V, VPP 1.8 V", tag: vendor spec, src: S-DDR-01}
+  timing_ns: {v: "tAA = tRCD = tRP = 16.0 ns at 5600, 6400, 7200 (CL46/52/58)", tag: vendor spec, src: S-DDR-01}
+  refresh: {v: "32 ms window, tREFI 3.9 us (1.95 us > 85 C); 16 Gb: tRFC1 295 ns, tRFC2 160 ns, tRFCsb 130 ns; 24/32 Gb tRFC1 ~410 ns", tag: vendor spec, src: S-DDR-02, note: "16 Gb values S-DDR-02/S-DDR-04; 24/32 Gb value is a lead (S-DDR-49), tag estimate"}
+  refresh_overhead_pct: {v: [7.6, 10.5], unit: "% of time blocked by all-bank refresh, <= 85 C", tag: model, src: S-DDR-02, note: "295/3900 (16 Gb); 410/3900 (24/32 Gb, estimate); doubles above 85 C"}
+  energy_pJ_per_bit: {v: 7, unit: "pJ/bit", tag: estimate, src: S-DDR-01, note: "x8 DDR5-6400 read above standby from worst-case IDD4R/IDDQ4R/IPP4R limits: core ~3.1 + I/O ~3.7; upper bound, excludes RCD/PMIC/host PHY"}
+  ecc_ras: {v: "on-die ECC SEC (128 data + 8 parity), ECS scrub; PPR; RFM/ARFM/DRFM; PRAC (JESD79-5C)", tag: vendor spec, src: S-DDR-02}
+  why_chosen: "Doubles DDR4's usable bandwidth by parallelism (16n prefetch, 8 bank groups, two independent 32-bit sub-channels per DIMM, same-bank refresh) at the same ~16 ns array latency, and allows 24-64 Gb dies; pays with on-die ECC area, a PMIC on every module and more ECC chips per module."
+
+- id: ddr6_sdram
+  name: "DDR6 SDRAM (in development)"
+  family: DDR
+  kind: device
+  jedec: {v: "in development at JEDEC JC-42; preview 2026-11-18; no standard number public", tag: JEDEC, src: S-DDR-10, note: "via press"}
+  status: {v: "planned; preview 2026-11-18; commercialization expected 2028-2029 or later", tag: press, src: S-DDR-11}
+  interface:
+    data_width_bits: {v: 96, unit: "DQ per module (DDR5: 64)", tag: JEDEC, src: S-DDR-10, note: "via press"}
+    channels: {v: "pseudo-channels; Tom's: four 24-bit sub-channels", tag: press, src: S-DDR-12, note: "conflict: STH says count/width not stated (S-DDR-09)"}
+    pin_rate_Gbps: {v: [12.8, 14.4], unit: "Gb/s per pin (RDIMM start; roadmap 'and beyond')", tag: JEDEC, src: S-DDR-11, note: "via press"}
+    signalling: {v: "NRZ assumed; VSS-terminated I/O", tag: press, src: S-DDR-09, note: "modulation not stated"}
+  bandwidth:
+    per_module_GBps: {v: [153.6, 172.8], unit: "GB/s per module", tag: model, src: S-DDR-09}
+  capacity:
+    die_Gb: {v: 128, unit: "Gb max die (DDR5: 64)", tag: JEDEC, src: S-DDR-10, note: "via press"}
+  form_factor: {v: "74 mm module (DDR5 133 mm); RDIMM, UDIMM, possibly CAMM", tag: JEDEC, src: S-DDR-10, note: "via press"}
+  why_chosen: "DDR5's 64-bit, 133 mm DIMM ran out of bandwidth per module; DDR6 widens to 96 data lines, starts at 12.8 GT/s and doubles banks, on a shorter module; costs a new pinout and platform."
+
+- id: ddr4_rdimm_lrdimm
+  name: "DDR4 RDIMM and LRDIMM"
+  family: DDR
+  kind: module
+  jedec: {v: "JESD79-4 devices; RCD and data buffer (DDR4)", tag: vendor spec, src: S-DDR-32}
+  status: {v: "legacy", tag: estimate, src: S-DDR-20}
+  interface:
+    data_width_bits: {v: 72, unit: "bits (64 data + 8 ECC)", tag: vendor spec, src: S-DDR-31}
+    pin_rate_Gbps: {v: [2.133, 3.2], unit: "Gb/s", tag: vendor spec, src: S-DDR-32, note: "3DPC RDIMM limited to 2133, LRDIMM 2400 in IDT test"}
+  topology: {v: "multi-drop data bus, 1-3 DIMMs per channel", tag: vendor spec, src: S-DDR-32}
+  signal_margin_mV: {v: "RDIMM read-eye V+ at 2400: 159 (1DPC), 103 (2DPC), 56 (3DPC); LRDIMM 159, 117, 84", tag: vendor spec, src: S-DDR-32, note: "measured, IDT/Micron white paper 2016"}
+  buffers_or_logic: {v: "RDIMM: RCD (command/address/clock). LRDIMM: RCD + 9 data buffers (4:1 load reduction)", tag: vendor spec, src: S-DDR-32}
+  ecc_ras: {v: "72-bit ECC; x4 chipkill", tag: vendor spec, src: S-DDR-31}
+  why_chosen: "RDIMM buffered only command/address; LRDIMM also buffered data so 3 DIMMs per channel and 4-rank modules could run faster (2400 vs 2133 at 3DPC), at the cost of buffer latency, power and price."
+
+- id: ddr5_udimm_sodimm
+  name: "DDR5 UDIMM and SODIMM (client)"
+  family: DDR
+  kind: module
+  jedec: {v: "JESD79-5 devices; module standards (numbers not confirmed this session)", tag: estimate, src: S-DDR-30}
+  status: {v: "shipping since 2021", tag: estimate, src: S-DDR-07}
+  interface:
+    data_width_bits: {v: 64, unit: "bits (2 x 32 sub-channels); ECC UDIMM 2 x 36 (EC4)", tag: press, src: S-DDR-30}
+    channels: {v: 2, unit: "sub-channels per module", tag: vendor spec, src: S-DDR-19}
+    pin_rate_Gbps: {v: [4.8, 6.4], unit: "Gb/s (JEDEC bins; above 6400 needs a CKD)", tag: JEDEC, src: S-DDR-40, note: "via press snippet"}
+  bandwidth:
+    per_module_GBps: {v: [38.4, 51.2], unit: "GB/s", tag: model, src: S-DDR-30}
+  buffers_or_logic: {v: "PMIC (5 V input), SPD hub; no clock or CA buffer", tag: vendor spec, src: S-DDR-31}
+  form_factor: {v: "UDIMM 133 mm, 288 pins; SODIMM ~70 mm", tag: press, src: S-DDR-12}
+  why_chosen: "Cheapest DDR5 module: no buffers, so every DRAM loads the host's clock and command lines; that load caps speed near 6400 MT/s."
+
+- id: ddr5_cudimm_csodimm
+  name: "DDR5 CUDIMM and CSODIMM (clocked client modules)"
+  family: DDR
+  kind: module
+  jedec: {v: "JESD82-531 (DDR5CK01 client clock driver, 2023); JESD323 CUDIMM, JESD324 CSODIMM (2024)", tag: JEDEC, src: S-DDR-40, note: "search snippets only"}
+  status: {v: "shipping (client desktops/laptops, 2024+)", tag: press, src: S-DDR-40, note: "snippet"}
+  interface:
+    pin_rate_Gbps: {v: [6.4, 9.2], unit: "Gb/s (CKD required from 6400; first version to 7200, target 9200)", tag: JEDEC, src: S-DDR-40, note: "snippet"}
+  buffers_or_logic: {v: "CKD: re-drives the clock only (CA and DQ stay unbuffered); PMIC; SPD hub", tag: estimate, src: S-DDR-40}
+  why_chosen: "A one-chip fix for the client clock: re-driving the clock on the module lets unbuffered DDR5 pass 6400 MT/s, at the cost of a small chip and its latency, without the full RCD of a server DIMM."
+
+- id: ddr5_camm2
+  name: "DDR5 CAMM2"
+  family: DDR
+  kind: module
+  jedec: {v: "JESD318 CAMM2 Common Standard (2023-12-05), shared with LPDDR5/5X CAMM2 (different pinout)", tag: JEDEC, src: S-DDR-39}
+  status: {v: "standard published 2023-12; DDR5 CAMM2 in performance notebooks/desktops", tag: JEDEC, src: S-DDR-39}
+  interface:
+    channels: {v: [1, 2], unit: "DDR5 channels per module (single- or dual-channel CAMM2)", tag: JEDEC, src: S-DDR-39}
+  capacity:
+    module_GB: {v: [8, 128], unit: "GB", tag: press, src: S-DDR-39, note: "capacity range from TechSpot search snippet, not in the JEDEC text read"}
+  form_factor: {v: "compression-attached, lies flat; stacked single-channel halves at 2.85 mm and 7.5 mm", tag: JEDEC, src: S-DDR-39}
+  why_chosen: "Replaces two SODIMM sockets with one flat compression connector: shorter, stub-free path and thinner laptops; gives up the commodity SODIMM ecosystem."
+
+- id: ddr5_rdimm
+  name: "DDR5 RDIMM"
+  family: DDR
+  kind: module
+  jedec: {v: "JESD79-5 devices; DDR5 RCD (JESD82-511 family, number not confirmed); PMIC (JESD301 family)", tag: estimate, src: S-DDR-18, note: "PMIC 50x0 spec JESD301-1 named in S-DDR-04"}
+  status: {v: "shipping since 2022-23 (4800) ; 6400 on 2024 platforms; 8000 on 2026 platforms; 9200 512 GB announced (volume 2H 2027)", tag: vendor spec, src: S-DDR-20}
+  interface:
+    data_width_bits: {v: 80, unit: "bits = 2 x (32 data + 8 ECC), EC8 '10x4'; EC4 variant 2 x 36", tag: vendor spec, src: S-DDR-19}
+    channels: {v: 2, unit: "independent sub-channels per module", tag: vendor spec, src: S-DDR-31}
+    pin_rate_Gbps: {v: [4.8, 9.2], unit: "Gb/s", tag: vendor spec, src: S-DDR-36, note: "platforms: 6400 (2024), 8000 (2026, 1DPC); 9200 announced"}
+    burst_length: {v: "BL16 = 64 B per sub-channel", tag: vendor spec, src: S-DDR-31}
+  bandwidth:
+    per_module_GBps: {v: [38.4, 73.6], unit: "GB/s (4800 to 9200)", tag: model, src: S-DDR-20}
+  capacity:
+    module_GB: {v: [16, 256], unit: "GB with monolithic dies (to 512 GB+ with 3DS)", tag: press, src: S-DDR-35}
+  voltage: {v: "12 V input to on-module PMIC; DRAM 1.1 V", tag: vendor spec, src: S-DDR-19}
+  energy_pJ_per_bit: {v: null, note: "no public module pJ/bit; see power_W"}
+  power_W: {v: [10, 25], unit: "W per module", tag: press, src: S-DDR-35, note: "128 GB: 10 W at 4800 (S-DDR-34), 11.05 W (Micron test, S-DDR-36); high-capacity 15-25 W (S-DDR-35); 12-ch socket 180-300 W"}
+  topology: {v: "multi-drop data bus (1DPC or 2DPC); CA point-to-point to RCD", tag: vendor spec, src: S-DDR-20}
+  buffers_or_logic: {v: "RCD (CA + clock), PMIC, SPD hub, 2 temperature sensors", tag: vendor spec, src: S-DDR-19}
+  ecc_ras: {v: "on-die ECC + side-band ECC 2 x 8 bits; x4 single-device data correction (chipkill)", tag: vendor spec, src: S-DDR-21}
+  ecc_overhead_pct: {v: 25, unit: "% extra DRAM (16 ECC per 64 data); DDR4 12.5 %", tag: model, src: S-DDR-31}
+  form_factor: {v: "288-pin DIMM, 133 mm", tag: press, src: S-DDR-12}
+  price_usd_per_GB: {v: [12, 74], unit: "USD/GB", tag: press, src: S-DDR-41, note: "~$12/GB server DDR5 Nov 2025 (S-DDR-43); 32 GB RDIMM spot $1,365 = $42.7/GB on 2026-12-07 (S-DDR-41); 256 GB RDIMM retail ~$19,000 = $74/GB Sept 2026 (S-DDR-36)"}
+  used_in: {v: "every x86 server since 2022 (EPYC 9004/9005/9006, Xeon 4th gen to Xeon 6)", tag: vendor spec, src: S-DDR-20}
+  why_chosen: "The default server memory: an RCD buffers command/address so many x4 chips (chipkill, capacity) can share a channel; data stay unbuffered, so speed falls with DIMMs per channel and the top speeds are 1DPC only."
+
+- id: ddr5_3ds_rdimm
+  name: "DDR5 3DS RDIMM (TSV-stacked packages)"
+  family: DDR
+  kind: module
+  jedec: {v: "JESD79-5 3DS (stacked) devices, up to 16H via CID0-3", tag: vendor spec, src: S-DDR-01}
+  status: {v: "shipping (256 GB); 512 GB DDR5-9200 announced 2026-09, volume 2H 2027", tag: vendor spec, src: S-DDR-36}
+  interface:
+    pin_rate_Gbps: {v: [4.8, 9.2], unit: "Gb/s", tag: vendor spec, src: S-DDR-36}
+  capacity:
+    module_GB: {v: [128, 512], unit: "GB (spec room to 2 TB)", tag: press, src: S-DDR-36, note: "2 TB 'possible' per S-DDR-30"}
+  power_W: {v: 16, unit: "W for 512 GB (vs 44.2 W for 4 x 128 GB)", tag: vendor spec, src: S-DDR-37, note: "Micron claim, test conditions not given"}
+  topology: {v: "TSV stack: one die per package drives the bus", tag: estimate, src: S-DDR-36}
+  buffers_or_logic: {v: "RCD, PMIC; TSV stacks; staggered refresh across logical ranks (tRFC/3)", tag: vendor spec, src: S-DDR-04}
+  price_usd_per_GB: {v: null, note: "512 GB price not announced (S-DDR-36)"}
+  why_chosen: "Capacity beyond what monolithic dies allow without adding bus loads; costs TSV processing, yield, latency (monolithic 32 Gb 128 GB claimed 16 % lower latency and 22 % better energy than 3DS, S-DDR-38)."
+
+- id: ddr5_lrdimm
+  name: "DDR5 LRDIMM"
+  family: DDR
+  kind: module
+  jedec: {v: "DDR5 data buffer defined; standard number not confirmed", tag: estimate, src: S-DDR-31}
+  status: {v: "defined but not adopted: EPYC 9004 supports only RDIMM and 3DS RDIMM; no product found", tag: press, src: S-DDR-31}
+  buffers_or_logic: {v: "RCD + data buffers", tag: estimate, src: S-DDR-32}
+  why_chosen: "Faded: DDR5 platforms dropped 3DPC, and capacity came from 24/32 Gb dies and 3DS stacks, so the data buffer's latency, power and cost no longer paid off; the buffer idea returned in MRDIMM for bandwidth (estimate)."
+
+- id: ddr5_mrdimm_gen1
+  name: "DDR5 MRDIMM gen 1 (8800 MT/s; MCR DIMM lineage)"
+  family: DDR
+  kind: module
+  jedec: {v: "JEDEC MRDIMM class announced 2024-07-22; AMD calls Intel's 8800 modules pre-standard", tag: JEDEC, src: S-DDR-13, note: "conflict with S-DDR-20"}
+  status: {v: "shipping with Xeon 6900P since 2024; sampling 2024-07 (32-256 GB)", tag: vendor spec, src: S-DDR-33}
+  interface:
+    data_width_bits: {v: 80, unit: "bits (DDR5 RDIMM pinout)", tag: JEDEC, src: S-DDR-13}
+    pin_rate_Gbps: {v: 8.8, unit: "Gb/s host side; DRAM at 4.4", tag: vendor spec, src: S-DDR-24, note: "DRAM rate = host/2 [model]"}
+  bandwidth:
+    per_module_GBps: {v: 70.4, unit: "GB/s", tag: model, src: S-DDR-22}
+  capacity:
+    module_GB: {v: [32, 256], unit: "GB", tag: vendor spec, src: S-DDR-33}
+  buffers_or_logic: {v: "multiplexing RCD + multiplexing data buffers (two ranks interleaved)", tag: press, src: S-DDR-34}
+  used_in: {v: "Intel Xeon 6900P (12 ch, 844.8 GB/s per socket)", tag: vendor spec, src: S-DDR-22}
+  why_chosen: "Doubles the host data rate over the DRAM rate by interleaving two ranks through buffers; claimed +39 % effective bandwidth and up to 40 % lower loaded latency vs RDIMM (S-DDR-33); costs buffer chips, power, price and 1DPC."
+
+- id: ddr5_mrdimm_gen2
+  name: "DDR5 MRDIMM gen 2 (12800 MT/s)"
+  family: DDR
+  kind: module
+  jedec: {v: "JESD82-552 DDR5MDB02 (published 2026); JESD82-542 DDR5MRCD02 (to follow); module standard nearing completion (May 2026)", tag: JEDEC, src: S-DDR-14, note: "via press and AMD (S-DDR-20)"}
+  status: {v: "shipping on AMD EPYC 9006 (first support 2026-11); Xeon 6900P at 8800 from Q1 2027", tag: vendor spec, src: S-DDR-22}
+  interface:
+    data_width_bits: {v: 80, unit: "bits (same DDR5 DIMM pinout)", tag: JEDEC, src: S-DDR-13}
+    pin_rate_Gbps: {v: 12.8, unit: "Gb/s host side; DRAM ~6.4", tag: vendor spec, src: S-DDR-20}
+  bandwidth:
+    per_module_GBps: {v: 102.4, unit: "GB/s", tag: vendor spec, src: S-DDR-20}
+  measured: {v: "STREAM Triad 2S EPYC 9996: 1,901 GB/s vs 1,201 GB/s on DDR5-8000 (+58 %); 58 % of peak", tag: press, src: S-DDR-28}
+  buffers_or_logic: {v: "1 MRCD + 10 MDB per module, PMIC, SPD hub", tag: vendor spec, src: S-DDR-16}
+  power_W: {v: null, note: "AMD: 'somewhat more power than a comparable RDIMM' (S-DDR-20); no number"}
+  ecc_ras: {v: "same as RDIMM: side-band ECC, on-die ECC, SDDC; link CRC on EPYC 9006", tag: vendor spec, src: S-DDR-20}
+  price_usd_per_GB: {v: null, note: "premium over RDIMM per AMD (S-DDR-20); no public price"}
+  used_in: {v: "AMD EPYC 9006 Venice SP7 (16 ch, 1,638.4 GB/s per socket), SP8 (8 ch)", tag: vendor spec, src: S-DDR-22}
+  why_chosen: "Bandwidth per channel without new DRAM or pins: two ranks at 6400 multiplexed to 12800 on the host link; buys 2x a DDR5-6400 channel for 11 logic chips, more power, a price premium and one DIMM per channel."
+
+- id: ddr5_mrdimm_gen3
+  name: "DDR5 MRDIMM gen 3 (planned)"
+  family: DDR
+  kind: module
+  jedec: {v: "in development at JC-45", tag: JEDEC, src: S-DDR-14, note: "via press"}
+  status: {v: "planned (2026)", tag: press, src: S-DDR-15}
+  interface:
+    pin_rate_Gbps: {v: 17.6, unit: "Gb/s (press paraphrase of Intel roadmap, 2029-2030)", tag: press, src: S-DDR-26}
+  why_chosen: "Next step of rank multiplexing; no specification public."
+
+- id: ddr5_tff_mrdimm
+  name: "DDR5 tall-form-factor (TFF) MRDIMM"
+  family: DDR
+  kind: module
+  jedec: {v: "JEDEC Tall MRDIMM planned (2024): twice the DRAM single-die packages", tag: JEDEC, src: S-DDR-13}
+  status: {v: "sampling 2024 (Micron 256 GB); MRCD/MDB support four ranks", tag: vendor spec, src: S-DDR-33}
+  interface:
+    pin_rate_Gbps: {v: [8.8, 12.8], unit: "Gb/s host", tag: vendor spec, src: S-DDR-16}
+  capacity:
+    module_GB: {v: 256, unit: "GB with 80 monolithic 32 Gb DRAMs (no 3DS)", tag: press, src: S-DDR-34}
+  power_W: {v: 20, unit: "W (256 GB TFF, ~)", tag: press, src: S-DDR-34}
+  form_factor: {v: "double-height DIMM; needs 2U+ chassis; DRAM up to 20 C cooler at same power/airflow", tag: vendor spec, src: S-DDR-20, note: "thermal claim S-DDR-33"}
+  why_chosen: "Capacity without TSV stacking: a taller board holds twice the packages, at the cost of chassis height (2U+) and per-module power."
+
+- id: amd_epyc_9005_memory
+  name: "AMD EPYC 9005 (Turin) memory subsystem"
+  family: DDR
+  kind: product
+  status: {v: "shipping since 2024-10", tag: vendor spec, src: S-DDR-23}
+  interface:
+    channels: {v: 12, unit: "DDR5 channels per socket", tag: vendor spec, src: S-DDR-23}
+    pin_rate_Gbps: {v: 6.4, unit: "Gb/s at 1DPC", tag: vendor spec, src: S-DDR-23}
+  bandwidth:
+    per_module_GBps: {v: 614, unit: "GB/s peak per socket", tag: vendor spec, src: S-DDR-20}
+  capacity:
+    module_GB: {v: 6144, unit: "GB max per socket (2DPC)", tag: vendor spec, src: S-DDR-23}
+  why_chosen: "12 x 64-bit DDR5 channels: 614 GB/s for up to 192 cores = 3.2 GB/s per core (S-DDR-20)."
+
+- id: amd_epyc_9006_memory
+  name: "AMD EPYC 9006 (Venice) memory subsystem"
+  family: DDR
+  kind: product
+  status: {v: "announced/shipping 2026 (MRDIMM-12800 support as of 2026-11-05)", tag: vendor spec, src: S-DDR-22}
+  interface:
+    channels: {v: 16, unit: "DDR5 channels per socket, 1DPC (SP7); SP8 8 channels", tag: vendor spec, src: S-DDR-20}
+    pin_rate_Gbps: {v: [8.0, 12.8], unit: "Gb/s (RDIMM 8000; MRDIMM 12800)", tag: vendor spec, src: S-DDR-20}
+  bandwidth:
+    per_module_GBps: {v: [1024, 1638.4], unit: "GB/s peak per socket", tag: vendor spec, src: S-DDR-22}
+  capacity:
+    module_GB: {v: 4096, unit: "GB per socket (16 x 256 GB)", tag: vendor spec, src: S-DDR-21}
+  why_chosen: "More channels (16) plus multiplexed ranks to restore bandwidth per core (6.4 GB/s at 256 cores); gives up 2DPC capacity."
+
+- id: intel_xeon6_memory
+  name: "Intel Xeon 6 (Granite Rapids) memory subsystem"
+  family: DDR
+  kind: product
+  status: {v: "6900P shipping since 2024-09; 6700P 8000 MT/s RDIMM on select SKUs from Aug-Sep 2026", tag: press, src: S-DDR-25}
+  interface:
+    channels: {v: [8, 12], unit: "DDR5 channels per socket (6700P 8, 6900P 12)", tag: press, src: S-DDR-27, note: "snippet for channel counts; 12 ch confirmed by 12 x 64 GB per socket config (S-DDR-24)"}
+    pin_rate_Gbps: {v: [5.2, 8.8], unit: "Gb/s (2DPC 5200; 1DPC 6400/8000; MRDIMM 8800)", tag: press, src: S-DDR-25}
+  bandwidth:
+    per_module_GBps: {v: 844.8, unit: "GB/s peak per socket (6900P, MRDIMM 8800)", tag: vendor spec, src: S-DDR-22}
+  capacity:
+    module_GB: {v: 4096, unit: "GB per socket in an 8 TB 2S config (32 x 256 GB)", tag: vendor spec, src: S-DDR-24}
+  why_chosen: "Intel went first to multiplexed-rank DIMMs (8800) on the 12-channel 6900P; the 8-channel 6700P keeps 2DPC for capacity at 5200 MT/s."

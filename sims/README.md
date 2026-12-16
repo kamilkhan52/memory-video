@@ -8,3 +8,7 @@
 
 The Mac copy of Ramulator in `~/decode-chassis/ext/ramulator2` holds only a Linux aarch64 `libramulator.so` (built in a
 container); run simulations on Cashew.
+
+Ramulator 2.1 presets at 38c51d4 (org / timing): DDR5 8–32 Gb x4/x8/x16, 3200–6400 (AN/BN/C); LPDDR5 8/16 Gb x16,
+6400; LPDDR6 16 Gb x12, 10667 BL24; GDDR6 8–32 Gb x8/x16, 14000; GDDR7 16–64 Gb x8, 28000 PAM3; HBM3 4–32 Gb 8/16-hi,
+6400; HBM4 32 Gb 4/8/16-hi, 8000 and 16000. Faster bins need timing overrides from datasheets.

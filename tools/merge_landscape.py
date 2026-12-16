@@ -53,6 +53,8 @@ def main():
             item.setdefault("fragment", frag.stem)
             entries.append(item)
             for path, vo in value_objects(item):
+                if vo.get("v") is None:
+                    continue  # unknown after a search: allowed with a note (SCHEMA.md)
                 tag = str(vo.get("tag", "")).lower()
                 if not tag:
                     problems.append(f"{item['id']}{path}: missing tag")

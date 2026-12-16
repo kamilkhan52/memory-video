@@ -1,0 +1,210 @@
+# GDDR family fragment (family code GD). Sources: docs/sources/gddr.md. Written 2026-12-15.
+# Per-device numbers are for one x32 device unless the note says otherwise.
+
+- id: gddr5
+  name: "GDDR5 SGRAM"
+  family: GDDR
+  kind: device
+  jedec:      {v: "JESD212 (2009)", tag: JEDEC, src: S-GD-23, note: "standard number and year from the paper's reference list; standard not read"}
+  status:     {v: "legacy; superseded by GDDR6 from 2018", tag: estimate, src: S-GD-06}
+  interface:
+    data_width_bits:   {v: 32, unit: "bits per device (x16 in clamshell)", tag: vendor spec, src: S-GD-06}
+    channels:          {v: 1, unit: "channels per device", tag: vendor spec, src: S-GD-06}
+    pin_rate_Gbps:     {v: [4, 8], unit: "Gb/s", tag: vendor spec, src: S-GD-06, note: "'Up to 8 Gb/s'; low end is an estimate"}
+    signalling:        {v: "NRZ, POD15/POD135 single-ended", tag: vendor spec, src: S-GD-07}
+    burst_length:      {v: 8, tag: vendor spec, src: S-GD-06}
+    prefetch:          {v: "8n (32 bytes per access)", tag: vendor spec, src: S-GD-06}
+  bandwidth:
+    per_device_GBps:   {v: 32, unit: "GB/s at 8 Gb/s", tag: model, src: S-GD-06, note: "32 pins x 8 Gb/s / 8"}
+  capacity:
+    die_Gb:            {v: [0.5, 8], unit: "Gb", tag: vendor spec, src: S-GD-07}
+  voltage:             {v: "VDD/VDDQ 1.5 V or 1.35 V", tag: vendor spec, src: S-GD-06}
+  energy_pJ_per_bit:   {v: 14.0, unit: "pJ/bit", tag: paper, src: S-GD-23, note: "NVIDIA MICRO 2017 Fig. 1a; DRAM access energy incl. I/O, system context"}
+  topology:            {v: point-to-point, tag: vendor spec, src: S-GD-06}
+  form_factor:         {v: "170-ball FBGA 14x12 mm, 0.8 mm pitch, soldered", tag: vendor spec, src: S-GD-06}
+  why_chosen: "Fast single-ended point-to-point DRAM soldered next to a GPU; the baseline GDDR6/HBM were built to beat (14 pJ/bit)."
+
+- id: gddr5x
+  name: "GDDR5X SGRAM"
+  family: GDDR
+  kind: device
+  jedec:      {v: "JESD232A (2016)", tag: JEDEC, src: S-GD-23, note: "from reference list; not read"}
+  status:     {v: "legacy (2016-2018)", tag: estimate, src: S-GD-08}
+  interface:
+    data_width_bits:   {v: 32, unit: "bits per device", tag: vendor spec, src: S-GD-06}
+    channels:          {v: 1, tag: vendor spec, src: S-GD-06}
+    pin_rate_Gbps:     {v: [10, 11.4], unit: "Gb/s shipped (spec up to 12)", tag: vendor spec, src: S-GD-08}
+    signalling:        {v: NRZ, tag: vendor spec, src: S-GD-06}
+    burst_length:      {v: "16 (or 8)", tag: vendor spec, src: S-GD-06}
+    prefetch:          {v: "16n (64 bytes per access)", tag: vendor spec, src: S-GD-06}
+  capacity:
+    die_Gb:            {v: 8, unit: "Gb", tag: vendor spec, src: S-GD-06}
+  voltage:             {v: "VDD/VDDQ 1.35 V, VPP 1.8 V", tag: vendor spec, src: S-GD-06}
+  topology:            {v: point-to-point, tag: vendor spec, src: S-GD-06}
+  form_factor:         {v: "190-ball FBGA 14x10 mm, 0.65 mm pitch", tag: vendor spec, src: S-GD-06}
+  why_chosen: "Doubled prefetch to double pin rate without a faster array; its 64-byte access was too coarse, which GDDR6 fixed by splitting channels."
+
+- id: gddr6
+  name: "GDDR6 SGRAM"
+  family: GDDR
+  kind: device
+  jedec:      {v: "JESD250 (published July 2017)", tag: JEDEC, src: S-GD-05, note: "date via Wikipedia; standard behind login, not read; organisation via Micron TN-ED-03"}
+  status:     {v: "shipping since 2018; suppliers phasing it out in 2026", tag: analyst estimate, src: S-GD-31}
+  interface:
+    data_width_bits:   {v: 32, unit: "bits per device (2 x16 channels; x8 per channel in clamshell)", tag: vendor spec, src: S-GD-06}
+    channels:          {v: 2, unit: "independent 16-bit channels per device", tag: vendor spec, src: S-GD-06}
+    pin_rate_Gbps:     {v: [14, 20], unit: "Gb/s (shipping range)", tag: vendor spec, src: S-GD-10, note: "JEDEC 12-14 at 2019 (S-GD-08); Micron up to 16 (S-GD-06); 20 in RTX 6000 Ada (S-GD-10)"}
+    signalling:        {v: "NRZ, POD135 single-ended, VDDQ-terminated", tag: vendor spec, src: S-GD-07}
+    burst_length:      {v: 16, tag: vendor spec, src: S-GD-06}
+    prefetch:          {v: "16n; 32 bytes per channel access", tag: vendor spec, src: S-GD-06}
+    bank_groups_banks: {v: "16 banks per channel", tag: vendor spec, src: S-GD-06}
+  bandwidth:
+    per_device_GBps:   {v: [56, 80], unit: "GB/s at 14-20 Gb/s", tag: model, src: S-GD-06, note: "32 x rate / 8"}
+  capacity:
+    die_Gb:            {v: [8, 16], unit: "Gb shipping (32 Gb in spec)", tag: vendor spec, src: S-GD-06}
+    device_or_stack_GB: {v: [1, 2], unit: "GB per device", tag: vendor spec, src: S-GD-06}
+  voltage:             {v: "VDD = VDDQ 1.35 V (1.25 V at reduced rates), VPP 1.8 V", tag: vendor spec, src: S-GD-06}
+  energy_pJ_per_bit:   {v: 7.5, unit: "pJ/bit", tag: vendor spec, src: S-GD-25, note: "Micron figure via press (search snippet); device-level; a secondary paper gives 5.5 (S-GD-24). See Conflicts 2-3."}
+  topology:            {v: "point-to-point data; clamshell: CA point-to-two-point", tag: vendor spec, src: S-GD-06}
+  buffers_or_logic:    {v: "none; per-pin VREFD, 1-tap DFE, TX EQ, DBI/CABI, WCK forwarded clock in the DRAM", tag: vendor spec, src: S-GD-06}
+  ecc_ras:             {v: "link CRC (2x CRC-8 per burst on EDC pins); no on-die ECC", tag: vendor spec, src: S-GD-06}
+  form_factor:         {v: "180-ball FBGA 14x12 mm, 0.75 mm pitch, soldered on the GPU board", tag: vendor spec, src: S-GD-06}
+  price_usd_per_GB:    {v: 3.4, unit: "USD/GB spot", tag: press, src: S-GD-30, note: "June 2023 DRAMeXchange spot, 8 Gb IC $3.364; 2021-22 peak ~$13; 2026 prices rising (S-GD-31)"}
+  used_in:             {v: "PS5 (16 GB, 256-bit, 14 Gb/s, 448 GB/s), PS5 Pro (18 Gb/s, 576 GB/s), Xbox Series X (320-bit, mixed 1/2 GB), RTX 6000 Ada (48 GB, 20 Gb/s), AMD RX 9070 XT (16 GB)", tag: press, src: S-GD-32, note: "also S-GD-10, S-GD-33, S-GD-34"}
+  why_chosen: "Highest bandwidth per dollar without stacking: one cheap BGA per 32 pins, run fast because each wire has one load; gives up capacity, upgradeability and energy (I/O on a PCB)."
+
+- id: gddr6x
+  name: "GDDR6X (Micron, PAM4)"
+  family: GDDR
+  kind: device
+  jedec:      {v: "not JEDEC (Micron with NVIDIA)", tag: vendor spec, src: S-GD-09}
+  status:     {v: "shipped 2020-2024 (RTX 30/40); superseded by GDDR7", tag: vendor spec, src: S-GD-09}
+  interface:
+    data_width_bits:   {v: 32, unit: "bits per device", tag: estimate, src: S-GD-25, note: "84 GB/s per chip at 21 Gb/s implies x32"}
+    channels:          {v: 2, unit: "16-bit channels", tag: press, src: S-GD-25, note: "search snippet"}
+    pin_rate_Gbps:     {v: [19, 22.4], unit: "Gb/s shipped; 24 on roadmap", tag: vendor spec, src: S-GD-09}
+    signalling:        {v: PAM4, tag: vendor spec, src: S-GD-09, note: "2 bits per symbol"}
+  bandwidth:
+    per_device_GBps:   {v: 84, unit: "GB/s at 21 Gb/s", tag: press, src: S-GD-25}
+  capacity:
+    die_Gb:            {v: [8, 16], unit: "Gb", tag: model, src: S-GD-09, note: "RTX 3090: 24 GB on 384-bit = 24 x 1 GB clamshell; RTX 4090: 12 x 2 GB"}
+  energy_pJ_per_bit:   {v: 7.25, unit: "pJ/bit", tag: vendor spec, src: S-GD-25, note: "Micron claim via press (search snippet); ~15% below GDDR6 per bit; unit conflict (AnandTech said per byte)"}
+  topology:            {v: point-to-point, tag: estimate, src: S-GD-06, note: "same board topology as GDDR6"}
+  ecc_ras:             {v: "link EDR (error detection and replay)", tag: vendor spec, src: S-GD-09}
+  used_in:             {v: "RTX 3080/3090 (19-19.5 Gb/s), RTX 4090 (21 Gb/s, 1008 GB/s), RTX 4080 (22.4 Gb/s)", tag: vendor spec, src: S-GD-09}
+  why_chosen: "Single-vendor shortcut past NRZ's ~16-20 Gb/s by sending 2 bits per symbol; paid with a 1/3-height eye and multi-level receivers, then abandoned for JEDEC PAM3."
+
+- id: gddr7
+  name: "GDDR7 SGRAM"
+  family: GDDR
+  kind: device
+  jedec:      {v: "JESD239 (published 2024-03-05)", tag: JEDEC, src: S-GD-01, note: "via JEDEC press release; standard behind login"}
+  status:     {v: "shipping since early 2025 (RTX 50) at 28-30 Gb/s; 32 Gb/s sampling (Apr 2026); 36-42.5 Gb/s bins announced; 48 Gb/s ISSCC 2026", tag: press, src: S-GD-21}
+  interface:
+    data_width_bits:   {v: 32, unit: "bits per device (x16 in 2-channel/clamshell mode)", tag: JEDEC, src: S-GD-01, note: "channel width 8 bits per AnandTech snippet (S-GD-04)"}
+    channels:          {v: 4, unit: "independent 8-bit channels per device", tag: JEDEC, src: S-GD-01}
+    pin_rate_Gbps:     {v: [28, 32], unit: "Gb/s shipping/sampling; spec to 48", tag: vendor spec, src: S-GD-09, note: "28 RTX 5090, 30 RTX 5080 (S-GD-09); 32 sampling (S-GD-21); 48 JEDEC headroom (S-GD-03)"}
+    signalling:        {v: "PAM3 (3 bits per 2 symbols); NRZ mode at low speed", tag: JEDEC, src: S-GD-03}
+    prefetch:          {v: "32n; 256 bits = 32 bytes per channel access", tag: press, src: S-GD-04, note: "search snippet only"}
+  bandwidth:
+    per_device_GBps:   {v: [112, 192], unit: "GB/s (28 Gb/s shipping to 48 Gb/s spec)", tag: JEDEC, src: S-GD-01, note: "192 GB/s per device in the press release; 112 = 32 x 28 / 8 [model]"}
+  capacity:
+    die_Gb:            {v: [16, 24], unit: "Gb shipping (spec 16-32)", tag: vendor spec, src: S-GD-21, note: "JEDEC 16-32 Gb (S-GD-01); 64 Gb claim in AnandTech/Wikipedia unverified"}
+    device_or_stack_GB: {v: [2, 3], unit: "GB per device", tag: vendor spec, src: S-GD-21}
+  voltage:             {v: "about 1.2 V (Samsung first parts; 1.1 V planned; dual VDD on 24 Gb)", tag: press, src: S-GD-05, note: "JEDEC values not read"}
+  energy_pJ_per_bit:   {v: 5, unit: "pJ/bit (device)", tag: estimate, src: S-GD-18, note: "No absolute figure published. 7.5 pJ/bit GDDR6 / 1.5 from Micron '>50% power-efficiency improvement' (burst read). Wide uncertainty (4-6.5)."}
+  topology:            {v: "point-to-point data; clamshell via 2-channel mode", tag: JEDEC, src: S-GD-02}
+  buffers_or_logic:    {v: "none; DRAM-side equalisation, training with core-independent LFSR patterns", tag: JEDEC, src: S-GD-01}
+  ecc_ras:             {v: "on-die ECC with real-time reporting (SEC per NVIDIA), error check and scrub, CA parity with command blocking, data poison, link CRC/EDR", tag: JEDEC, src: S-GD-01, note: "SEC and EDR from S-GD-09"}
+  form_factor:         {v: "single-die BGA soldered next to the GPU", tag: estimate, src: S-GD-09}
+  price_usd_per_GB:    {v: [10, 23], unit: "USD/GB", tag: press, src: S-GD-29, note: "July 2026 (price spike): 2 GB ~$20, 3 GB $60-70, supply-chain sources via TrendForce"}
+  used_in:             {v: "RTX 5090 (32 GB, 512-bit, 28 Gb/s, 1792 GB/s), RTX 5080 (30 Gb/s), RTX PRO 6000 (96 GB clamshell 3 GB, 1792 GB/s), Rubin CPX (announced 128 GB, later pulled)", tag: vendor spec, src: S-GD-09, note: "also S-GD-10, S-GD-14, S-GD-16"}
+  why_chosen: "Doubles GDDR6 bandwidth per pin with PAM3 (taller eye than PAM4) and adds on-die ECC for AI/pro use; still a PCB link, so capacity tops out at ~96-128 GB per GPU and energy per bit stays above HBM."
+
+- id: gddr_clamshell
+  name: "GDDR clamshell configuration (x16 / x8 / 2-channel mode)"
+  family: GDDR
+  kind: module
+  jedec:      {v: "mode defined in GDDR5/5X/6/7 standards (x16 mode; x8 mode in JESD250; 2-channel mode in JESD239)", tag: vendor spec, src: S-GD-06, note: "GDDR7 via S-GD-02"}
+  status:     {v: "shipping (e.g. RTX 3090, RTX 6000 Ada, RTX 5060 Ti 16 GB, RTX PRO 6000)", tag: vendor spec, src: S-GD-10}
+  interface:
+    data_width_bits:   {v: 16, unit: "data bits per device; two devices share one 32-bit controller", tag: vendor spec, src: S-GD-06}
+  capacity:
+    module_GB:         {v: [2, 8], unit: "GB per 32-bit controller (two devices)", tag: model, src: S-GD-06, note: "2 x 1 GB (GDDR6X 8 Gb) up to 2 x 4 GB (32 Gb GDDR7, in spec, not shipping)"}
+  topology:            {v: "data point-to-point to each device; command/address point-to-two-point; devices on opposite PCB sides", tag: vendor spec, src: S-GD-06}
+  used_in:             {v: "RTX PRO 6000: 32 x 3 GB GDDR7 = 96 GB on 512 bits", tag: press, src: S-GD-13}
+  why_chosen: "Doubles capacity per controller at the same bandwidth; costs twice the chips, a double-sided board and back-side cooling, and loads the CA bus twice."
+
+- id: rtx5090_gddr7
+  name: "GeForce RTX 5090 memory system (GB202)"
+  family: GDDR
+  kind: product
+  status:     {v: "shipping since 2025-01", tag: vendor spec, src: S-GD-09}
+  interface:
+    data_width_bits:   {v: 512, unit: "bits (sixteen 32-bit controllers)", tag: vendor spec, src: S-GD-09}
+    pin_rate_Gbps:     {v: 28, unit: "Gb/s", tag: vendor spec, src: S-GD-09}
+    signalling:        {v: PAM3, tag: vendor spec, src: S-GD-09}
+  bandwidth:
+    per_module_GBps:   {v: 1792, unit: "GB/s per GPU", tag: vendor spec, src: S-GD-09}
+  capacity:
+    module_GB:         {v: 32, unit: "GB per GPU (16 x 2 GB)", tag: vendor spec, src: S-GD-11}
+  ecc_ras:             {v: "on-die SEC always on; EDR", tag: vendor spec, src: S-GD-09}
+  used_in:             {v: "750 mm2 GB202 die, 575 W TGP", tag: vendor spec, src: S-GD-09}
+  why_chosen: "Largest consumer GDDR bus: 512 bits uses most of a near-reticle die edge to reach 1.8 TB/s without HBM packaging."
+
+- id: rtx_pro_6000_gddr7
+  name: "RTX PRO 6000 Blackwell memory system"
+  family: GDDR
+  kind: product
+  status:     {v: "shipping since 2025", tag: vendor spec, src: S-GD-10}
+  interface:
+    data_width_bits:   {v: 512, unit: "bits", tag: vendor spec, src: S-GD-10}
+    pin_rate_Gbps:     {v: 28, unit: "Gb/s", tag: vendor spec, src: S-GD-10}
+  bandwidth:
+    per_module_GBps:   {v: 1792, unit: "GB/s per GPU", tag: vendor spec, src: S-GD-10}
+  capacity:
+    module_GB:         {v: 96, unit: "GB per GPU (32 x 3 GB clamshell)", tag: vendor spec, src: S-GD-12, note: "chip count/clamshell from S-GD-13 (press)"}
+  ecc_ras:             {v: "ECC (on-die)", tag: vendor spec, src: S-GD-12}
+  why_chosen: "Maximum GDDR capacity on one GPU: 3 GB dies on both sides of the board; same bandwidth as the RTX 5090."
+
+- id: rubin_cpx_gddr7
+  name: "NVIDIA Rubin CPX (GDDR7 version, announced)"
+  family: GDDR
+  kind: product
+  status:     {v: "announced 2025-09-09 for end-2026; pulled from roadmap at GTC 2026 (March); Sept 2026 analyst report: revived with 168 GB HBM4 (not confirmed by NVIDIA)", tag: press, src: S-GD-16, note: "also S-GD-14 (NVIDIA), S-GD-17 (Kuo via press)"}
+  interface:
+    data_width_bits:   {v: 512, unit: "bits", tag: analyst estimate, src: S-GD-15, note: "SemiAnalysis 'likely'; see Conflict 8"}
+    pin_rate_Gbps:     {v: 32, unit: "Gb/s", tag: analyst estimate, src: S-GD-15}
+  bandwidth:
+    per_module_GBps:   {v: 2000, unit: "GB/s per GPU", tag: analyst estimate, src: S-GD-15, note: "vs 20.5 TB/s per R200 with HBM4"}
+  capacity:
+    module_GB:         {v: 128, unit: "GB GDDR7", tag: vendor spec, src: S-GD-14}
+  price_usd_per_GB:    {v: null, note: "GDDR7 >50% lower $/GB than HBM (SemiAnalysis)", tag: analyst estimate, src: S-GD-15}
+  why_chosen: "Prefill is compute-bound, so trade HBM bandwidth for cheaper GB, no CoWoS and a single die; the plan was reversed in 2026."
+
+- id: ps5_gddr6
+  name: "PlayStation 5 unified memory"
+  family: GDDR
+  kind: product
+  status:     {v: "shipping since 2020-11", tag: press, src: S-GD-32}
+  interface:
+    data_width_bits:   {v: 256, unit: "bits", tag: press, src: S-GD-32}
+    pin_rate_Gbps:     {v: 14, unit: "Gb/s (18 on PS5 Pro)", tag: press, src: S-GD-32}
+  bandwidth:
+    per_module_GBps:   {v: 448, unit: "GB/s (576 on PS5 Pro)", tag: press, src: S-GD-32}
+  capacity:
+    module_GB:         {v: 16, unit: "GB GDDR6, shared by CPU and GPU", tag: press, src: S-GD-32}
+  why_chosen: "One pool for CPU and GPU sized for the GPU's bandwidth; CPU accepts GDDR latency; PS5 Pro adds 2 GB DDR5 for the OS (teardown)."
+
+- id: xbox_series_x_gddr6
+  name: "Xbox Series X memory (mixed-density GDDR6)"
+  family: GDDR
+  kind: product
+  status:     {v: "shipping since 2020-11", tag: press, src: S-GD-33}
+  interface:
+    data_width_bits:   {v: 320, unit: "bits (10 devices)", tag: press, src: S-GD-33}
+  bandwidth:
+    per_module_GBps:   {v: "560 (first 10 GB) / 336 (last 6 GB)", unit: "GB/s", tag: paper, src: S-GD-33, note: "ISSCC 2021 slides, search snippet"}
+  capacity:
+    module_GB:         {v: 16, unit: "GB (6 x 2 GB + 4 x 1 GB)", tag: press, src: S-GD-33}
+  why_chosen: "Mixing chip sizes buys capacity cheaply but the extra 6 GB sits on only six chips, so it gets 6/10 of the bandwidth: capacity and bandwidth are coupled in GDDR."
