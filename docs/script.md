@@ -1,7 +1,7 @@
 # Same cell, different wires
 
-**Script, Phase 4, draft 10 (2026-12-16), after review round 9 (clean).** Draft 10 applies only zero-risk round-9 minors by hand (`docs/reviews/r9_decisions.md`). Word budget at most 4,250 words of narration
-(`r8_decisions.md`); this draft: **4,238 words in 260 cues, about 32.1 min at 132 words per minute** including the
+**Script, Phase 4, draft 10 final (2026-12-16): script review loop closed at its 10-round cap** (round 9 clean; round 10 not clean: one major, a silent 3.6 screen label, fixed here with the other round-10 fixes, `docs/reviews/r10_decisions.md`). Word budget at most 4,250 words of narration
+(`r8_decisions.md`); this draft: **4,256 words in 261 cues, about 32.2 min at 132 words per minute** including the
 narration pauses (calibrated from TTS on 2026-12-16: 610 words → 277 s; `video/tts.py`: 0.6 s before the first cue,
 0.35 s between cues, 1.2 s after the last cue of each scene). Per-scene counts: see the table at the end (spoken words,
 fact markers removed; numbers are written as words, so the count is close to what the voice says). Changes from draft 8
@@ -629,7 +629,7 @@ Capacity doubles; bandwidth does not. [F80]
 With today's largest chips, a five-hundred-and-twelve-bit bus tops out at ninety-six gigabytes. [F81]
 On our job, a thirty-two-gigabyte graphics card cannot hold the model at all. [F82]
 The largest workstation graphics card can: at most about twenty-five tokens per second. [F82]
-Speed also costs silicon: a gigabyte of GDDR7 reportedly takes about one point seven times the wafer of standard DRAM. [F150]
+GDDR also costs silicon: a gigabyte of GDDR7 reportedly takes about one point seven times the wafer of standard DRAM. [F150]
 On the wire card: one chip, twice a server module's bandwidth, a few gigabytes, soldered for good. [F71] [F81]
 
 **On screen.**
@@ -677,7 +677,7 @@ DDR5's pins drive a higher voltage into termination, and their circuits stay pow
 Much of the rest is the power its chips and the RCD draw, busy or not. [F174]
 At a tenth of full load, closer to a phone's day, the gap widens, because that idle power is paid every second. [F88] [F177]
 DDR6, previewed in late 2026, borrows its ground-terminated wire. [F155] [F84]
-LPDDR's price is reach and capacity: a low-voltage swing leaves little margin for echoes, so one package per channel, on a short, clean path. [F168] [F93]
+LPDDR's price is reach and capacity: its standard has no buffer chips to hide extra loads behind, so one package per channel, on a short, clean path. [F168] [F93]
 
 **On screen.**
 1. Two I/O supply rails to scale: "VDDQ 1.1 V (DDR5) / 0.5 V (LPDDR5X) [vendor spec]".
@@ -810,6 +810,7 @@ So a processor with eight SOCAMM2 modules tops out around one and a half to two 
 A DDR5 socket holds three, or six with two modules per memory channel. [F182]
 Shared or private, every wire so far crosses a circuit board or the board inside a chip package, and those carry only so many wires. [F102]
 The widest ring of graphics memory today stops at about one point eight terabytes per second. [F169]
+How do you put several times that beside one processor?
 
 **On screen.**
 1. A SODIMM socket morphs into a flat pad array with a module screwed down on top: "CAMM2, JESD318, December 2023
@@ -818,7 +819,8 @@ The widest ring of graphics memory today stops at about one point eight terabyte
 3. A longer module beside a server processor: "SOCAMM2: 128 bits × 9.6 Gb/s ÷ 8 = 153.6 GB/s per module [JEDEC via
    press; vendor spec; model]" beside "DDR5 RDIMM 51.2 GB/s"; a small line under them: "per data wire: SOCAMM2 1.2,
    RDIMM 0.8, MRDIMM 1.6 GB/s [model]"; small, as "at LPDDR's energy" is spoken, the module pair of 3.4 returns:
-   "energy per bit: 6.5 against 21.9 pJ (3.4) [model]".
+   "energy per bit: 6.5 against 21.9 pJ (3.4; model config 16 GB per channel, below the 192–256 GB modules' 24–32 GB)
+   [model]"; and the standard's status: "JESD328, nearing completion, October 2025 [JEDEC via press]".
 4. "up to 9.6 Gb/s 'where platform signal integrity allows' [JEDEC via press]"; "1 package per channel, up to 2 ranks
    in it [vendor spec]"; then two capacity bars from zero, as the limit is spoken: "8 SOCAMM2: 1.5 TB (8 × 192 GB) to
    2 TB (8 × 256 GB, sampling, March 2026) [vendor spec; press]" against "DDR5 socket, 12 memory channels: 3 TB (12 ×
@@ -826,10 +828,12 @@ The widest ring of graphics memory today stops at about one point eight terabyte
    "GB per data wire: SOCAMM2 1.5–2; DDR5 4 with 1 module per memory channel, 8 with 2 [model]". Both large configurations are marked as running below full rate: on the SOCAMM2 bar "at 1–1.5 TB: up to
    1 TB/s, not 1.2 [vendor spec]"; on the DDR5 bar's 6 TB tick "two modules per memory channel run slower (2.2)
    [press]".
-5. Silent protection strip (no narration; drawn in every cut, architect r5 m6): one sixteenth of a capacity bar
-   shaded "set aside for check bits" as a schematic, no capacity figure (draft 10: the 768 → 720 GB pair belongs to a different system, 30 of 32 channels, accuracy r9); beside it a burst of
+5. Silent protection strip (no narration; drawn in every cut, architect r5 m6): a 16-wire LPDDR5X channel
+   with no spare wire: "LPDDR5X: no spare check wires in a 16-wire channel; how a server protects it is not published
+   [estimate]" (draft 10 final, accuracy r10 major: the 768 → 720 GB pair and the "one sixteenth" belonged to a
+   different system, 30 of 32 channels, and no source calls it check bits); beside it a burst of
    12 lanes × 24 beats = 288 bits, 32 shaded: "LPDDR6: 32 of 288 bits for check bits and other metadata [press]".
-   Next to the strip: "DDR5 RDIMM: 25 % check bits, survives a failed chip (2.5); here 1/16, scheme not published
+   Next to the strip: "DDR5 RDIMM: 25 % check bits, survives a failed chip (2.5); SOCAMM2: scheme not published
    [vendor spec; estimate]".
 6. The wire card fills for LPDDR5X under the DDR5 reference row: "16-wire channels × 8.5–9.6 Gb/s"; "1 package per
    channel (up to 2 ranks in it)";
@@ -973,7 +977,7 @@ On our job, the successor's eight terabytes per second allow at most about a hun
    "1,024 wires × 9.2–9.8 Gb/s"; "128× the wires × 1.44–1.53× the rate of a DDR5-6400 pin ≈ 184–196× [model]".
 7. Per die, two bases: "per answering die: 256 wires vs 8 ≈ 39–49×"; "per die of a 12-high stack ≈ 13–16× [model]".
 8. The wire card fills for HBM3E under the DDR5 reference row: "1,024 × 7.8–9.8 Gb/s"; "dies per wire: 2–3 (8- to
-   12-high; sets of 4 dies take turns); 16-high sampled"; "a few mm on silicon"; in large type "signal swing only 0.4 V", in
+   12-high; sets of 4 dies take turns); 16-high: HBM4, sampling 2026 [press]"; "a few mm on silicon"; in large type "signal swing only 0.4 V", in
    small type "I/O supply (VDDQ) 1.1 V" [paper via press; JEDEC]; "1.0–1.25 TB/s; 24–36 GB per stack"; "serviceable: no" [vendor spec; model; distance = estimate].
 9. Job counter: "8 TB/s, 288 GB → at most 113 tokens/s [model]" beside the server-socket tick at 8.7: "≈ 13× [model]".
 
@@ -1107,7 +1111,7 @@ In all, a gigabyte of HBM takes about three times the wafer of standard DRAM. [F
 4. A yield bar shrinking per bond: "if each bond were 99 % good: 8-high 92 %, 12-high 89 % [model; illustration]";
    small, as the bonding line is spoken: "stacks are tested before mounting; a stack that fails after mounting can take
    the processor with it [estimate]".
-5. Density bars: "HBM3 0.16 Gb/mm², DDR4 0.296 Gb/mm² (one maker; different process nodes) [analyst estimate]".
+5. Density bars: "HBM3 0.16 Gb/mm², DDR4 0.296 Gb/mm² (one maker; DDR4 on D1z, HBM3 node not published) [analyst estimate]".
 6. One wafer of HBM beside three of standard DRAM for the same bits: "≈ 3× wafer per GB (one report: 4×) [press]".
 
 **Detail.** Draft 9 (architect r8 m4, accuracy r8 A-m6): "But one bad bonding step can still scrap the stack." [F118]; the
@@ -1183,7 +1187,7 @@ capacity for bytes that sit idle, at the price of latency and energy.
 **Narration**
 
 That steps off the ladder's far end, past even the long shared wires.
-In that same cloud, where memory is half a server's cost, the typical virtual machine never touched half the memory it rented. [F131] [F33]
+In that same cloud, where memory can be half a server's cost, the typical virtual machine never touched half the memory it rented. [F131] [F33]
 Idle bytes need room, not a fast path, and a processor runs out of memory pins first. [F125]
 Recall: a DDR memory channel needs over a hundred and sixty pins. [F125]
 A serial lane needs four, and carries about four times the bandwidth per pin. [F125]
@@ -1192,7 +1196,7 @@ A processor waits about a hundred and fifteen nanoseconds for a load from local 
 Only a few tens of those are the DRAM; the rest is the processor's caches, on-chip network and controller. [F178]
 Through measured CXL expanders it waits over two hundred: the price is latency. [F128]
 Energy per bit rises too, around a hundred picojoules: a controller, and a lot of DRAM waiting behind a narrow link. [F130]
-On our job, one module would allow about one token every two seconds: a place for bytes that wait, not for the model. [F179]
+On our job, one module on eight lanes would allow about one token every two seconds: a place for bytes that wait, not for the model. [F179]
 
 **On screen.**
 1. First, as spoken: "Azure: median VM leaves 50 % of its memory untouched [paper]"; half of each rented memory bar
@@ -1321,7 +1325,7 @@ Bandwidth sets how fast each conversation runs; capacity, in both tanks, sets ho
 3. The job's clock of 0.2 ("70.6 GB ÷ bandwidth = time per token") turns into read-the-whole-memory clocks, one per
    tank: "20 TB ÷ 576 TB/s = 0.035 s"; "17 TB ÷ 14 TB/s = 1.2 s" [model].
 4. Arrows between tiers: "conversation memory: GPU HBM → CPU memory → local SSD [vendor spec]".
-5. Flash tier: "SSD random read ≈ 75 µs [vendor spec]; DRAM load ≈ 0.1 µs [paper]" → "≈ 660× [model]".
+5. Flash tier: "SSD random read ≈ 75 µs [vendor spec]; DRAM load ≈ 114 ns [paper]" → "75 µs ÷ 114 ns ≈ 660× [model]".
 6. "capacity buys conversations held at once; bandwidth buys speed per conversation [model]".
 
 **Detail.** Rack: GB300 NVL72, 72 GPUs + 36 CPUs [vendor spec]. Second public example: AMD MI455X, presented at Hot
@@ -1341,7 +1345,7 @@ chosen for one machine takes bits from every other.
 
 Put every machine on one map: gigabytes against gigabytes per second. [F153]
 The diagonals mark the time to read a whole memory once: the shorter it is, the more often each byte can be used. [F154]
-From hundredths of a second for HBM, through seconds for a server socket, to over ten for a CXL card. [F154]
+From hundredths of a second for HBM, through seconds for a server socket, to about fifteen for a CXL expansion card. [F154]
 Shared wires bought capacity and paid in speed and pins. [F37] [F65]
 One chip per wire bought speed and paid in capacity. [F81]
 A low-voltage wire bought energy and paid in reach. [F88] [F168]
@@ -1362,7 +1366,7 @@ Two hundred times the bandwidth, from the same kind of cell: what you choose is 
    accelerator is plotted in the HBM band: "MI455X (announced, August 2026): 432 GB, 23.3 TB/s [press]".
 4. The recap as five short labels beside the family colours: "capacity / speed, pins"; "speed / capacity"; "energy /
    reach"; "bandwidth / wafer, replacement"; "idle capacity / latency".
-5. A wafer-supply bar: "HBM, end of 2026 (forecast, June 2026): ≈ 22 % of DRAM wafer input, ≈ 9 % of bits [analyst
+5. The wafer strip of 4.5 returns ("≈ 3× wafer per GB"), then a wafer-supply bar: "HBM, end of 2026 (forecast, June 2026): ≈ 22 % of DRAM wafer input, ≈ 9 % of bits [analyst
    estimate]"; arrows from the HBM slice toward the DDR5 and LPDDR points.
 6. The four packages of scene 0.1 return, the same cell under each, with their two bars (6.4 GB/s and 1.2 TB/s)
    [vendor spec; model].
@@ -1389,7 +1393,7 @@ TrendForce 2025 and 2026".
 
 ## Word count
 
-**Draft 10 count (2026-12-16): 4,238 words, 260 cues, about 32.1 min at 132 wpm** (draft 9 table below; changed scenes: 1.3 ±0, 3.3 −2, 3.4 +3, 3.6 +1, 4.3 +3, 4.5 −4, 6.2 −8 words and −1 cue).
+**Final count (2026-12-16, after the round-10 fixes): 4,256 words, 261 cues, about 32.2 min at 132 wpm; round-9 hand fixes gave 4,238 / 260** (draft 9 table below; changed scenes: 1.3 ±0, 3.3 −2, 3.4 +3, 3.6 +1, 4.3 +3, 4.5 −4, 6.2 −8 words and −1 cue).
 
 
 **Draft 9 count (2026-12-16): 4,245 words after the 1.3 revert (the reviser's 4,250 below; scene 1.3 is 6 words lower than its row), 261 cues, about 32.2 min at 132 wpm**, counted with `python3

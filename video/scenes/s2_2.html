@@ -148,7 +148,7 @@ window.build = function (tl) {
       { label: '1 module', value: 159 },
       { label: '2 modules', value: 103 },
       { label: '3 modules', value: 56 },
-      { label: '3, at 2,133 MT/s', value: 70, color: '#7fb0e8' },
+      { label: '3, at 2,133 MT/s', value: 70, color: '#7fb0e8', labelColor: '--ink' },
     ] });
   fadeIn(bars.g, 'c4+2.0');
   const growAt = ['c4+4.2', 'c5+0.3', 'c5+2.2', 'c6+0.8'];
@@ -173,7 +173,8 @@ window.build = function (tl) {
   const phC = P.g(s, { id: 'phC' });
   const dial = P.dial(phC, 520, 660, { r: 200, min: 0, max: 8000, ticks: [0, 2000, 4000, 6000, 8000], unit: 'MT/s',
     title: 'Xeon 6 6700P', color: '--ddr', value: 0 });
-  fadeIn(dial.g, 'c6+3.0', 0.6);
+  fadeIn(dial.g, 'c6+3.4', 0.6);
+  fadeIn(dial.readout, 'c6+3.7', 0.3);              // no "0 MT/s" before the needle moves
   tl.fn(0, 1e6, (p, t) => dial.set(6400 * ramp(t, 'c6+3.7', 'c6+4.7') - 1200 * ramp(t, 'c7+0.2', 'c7+1.1')));
   // dashed mark at 8,000 (select models, announced)
   const ghost = el('line', { x1: 548, y1: 660, x2: 690, y2: 660, stroke: col('--ddr'), 'stroke-width': 5, 'stroke-dasharray': '10 8', 'stroke-linecap': 'round' }, phC);

@@ -9,4 +9,4 @@ One DDR5 chip has eight data wires; one stack has a thousand and twenty-four, a 
 Each runs at most about one and a half times as fast as a DDR5 pin: together, about two hundred times.
 Even shared over all twelve dies, that is about fifteen times a DDR5 chip per die: the gain is the wider exit, not just more dies.
 On the wire card: one stack, twenty times a server module's bandwidth, tens of gigabytes, bonded for good.
-On our job, that accelerator allows at most about a hundred and thirteen tokens per second, against the server socket's nine.
+On our job, the successor's eight terabytes per second allow at most about a hundred and thirteen tokens per second, against the server socket's nine.

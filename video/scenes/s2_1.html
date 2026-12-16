@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>s2_1 The DIMM's bargain</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>
+  .src { left: 80px; right: 80px; white-space: nowrap; }
+</style>
+</head>
+<body><div class="stage">
+  <div class="kicker" id="kick">The DIMM's bargain</div>
+  <svg id="s" class="fig" style="left:0;top:0" width="1920" height="1080"></svg>
+  <div class="src" id="src">Sources: DDR6 preview coverage (DDR5 size), Rambus, ServeTheHome, AMD EPYC 9005 datasheet; Li et al., ASPLOS 2023</div>
+  <div id="progress"></div>
+</div>
+<script src="../lib/anim.js"></script>
+<script src="../lib/parts.js"></script>
+<script>
+/* Scene 2.1 "The DIMM's bargain" (docs/script.md 2.1; storyboard row s2_1). Narration cues (build/audio/s2_1.json):
+ *  c0 DDR on a plug-in module, a DIMM (board top view: processor, two slots; the module drops in; front view, 288 pins, 133 mm)
+ *  c1 the bargain: capacity added later (empty slot 2 "+"); memory can be half a server's cost (cost bar, Azure)
+ *  c2 a server module carries two 32-wire channels (the 1.3 band, now on the module), each + 8 check wires
+ *  c3 servers count the pair, 80 wires, as one memory channel (box; "JEDEC: sub-channel")
+ *  c4 narrower x4 chips: each x8 chip splits in two; ten fill one channel: 8 data + 2 check
+ *  c5 the ten that answer one command together are a rank (command pulse, chips light, data runs out)
+ *  c6 two ranks per module, two modules per memory channel, same data wires (side view, P.dropBus)
+ *  c7 terabytes; every chip on the wire is a load (rings), one more input to drive (pulse)
+ *  c8 a common socket drives 12 memory channels, 614 GB/s rated (top view of a socket)
+ *  c9 on our job: at most 8.7 tokens/s (THE JOB instrument); the 8.7 becomes the reference tick
+ * Phases: A (c0-c1) board + front view; B (c2-c5) the module's wiring (P.dimmFront); C (c6-c7) one data wire from
+ * the side (P.dropBus); D (c8-c9) the socket (P.socketTop) and the job (P.job). One SVG (#s), absolute coordinates. */
+window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 8.25, 15.75, 22.65, 28.3, 36.8, 42.8, 51.2, 61.5, 69.15];
+window.DUR = window.DUR || 77.2;
+
+window.build = function (tl) {
+  const T = tl.T, s = document.getElementById('s'), col = P.col, el = P.el;
+  const ink = col('--cell'), amber = col('--amber'), ddr = col('--ddr'), grey = col('--grey');
+  const fadeIn = (sel, at, dur) => tl.add(sel, { preset: 'fadeIn', at, dur: dur || 0.5 });
+  const fadeOut = (sel, at, dur) => tl.add(sel, { preset: 'fadeOut', at, dur: dur || 0.4, fill: 'forwards' });
+  const span = (sel, a, b, preset) => { tl.add(sel, { preset: preset || 'fadeUp', at: a, dur: 0.5 }); fadeOut(sel, b); };
+  const box = (e, how) => { e.style.transformBox = how === 'view' ? 'view-box' : 'fill-box'; e.style.transformOrigin = how === 'view' ? '0px 0px' : '50% 50%'; return e; };
+  const LX = 110, LY = 222;                                       // the label slot
+  const slot = (text, tag, cls, a, b) => {
+    const e = tag ? P.labelTag(s, LX, LY, text, tag, { tag: cls, weight: 600 }) : P.label(s, LX, LY, text, { weight: 600 });
+    span(e, a, b); return e;
+  };
+  const bracket = (parent, x0, x1, y, color) => el('path', { d: `M${x0},${y - 14} V${y} H${x1} V${y - 14}`, fill: 'none',
+    stroke: col(color || '--ink'), 'stroke-width': 3 }, parent);
+
+  tl.add('#kick', { preset: 'fadeIn', at: 0, dur: 0.4 });
+  tl.add('#src', { preset: 'fadeIn', at: 0, dur: 0.4 });
+
+  /* ================= Phase A (c0-c1): the board, the DIMM, the bargain ================= */
+  const phA = P.g(s, { id: 'phA' });
+  // board seen from above: processor, two slots on one set of wires
+  const board = P.g(phA);
+  el('rect', { x: 110, y: 300, width: 660, height: 630, rx: 14, fill: '#e4ede5', stroke: '#b8cbbb', 'stroke-width': 2 }, board);
+  const pA = P.g(phA);
+  el('rect', { x: 170, y: 485, width: 260, height: 260, rx: 10, fill: '#3b4252' }, pA);
+  P.label(pA, 300, 626, 'processor', { anchor: 'middle', color: '#ffffff', weight: 600 });
+  const bwires = P.g(phA);
+  const bw = [];
+  for (let i = 0; i < 8; i++) bw.push(el('line', { x1: 430, y1: 576 + 11 * i, x2: 618, y2: 576 + 11 * i, stroke: ddr, 'stroke-width': 3 }, bwires));
+  const slots = [528, 588].map((x) => el('rect', { x, y: 375, width: 30, height: 480, rx: 4, fill: '#f4f2ea', stroke: '#6b6a64', 'stroke-width': 2.5 }, phA));
+  const twoSlots = P.label(phA, 573, 355, 'two slots', { anchor: 'middle', color: '--muted' });
+  const inSlot1 = el('rect', { x: 534, y: 381, width: 18, height: 468, rx: 2, fill: ddr }, phA);
+  fadeIn(board, 'c0', 0.5);
+  fadeIn(pA, 'c0+0.3', 0.5);
+  tl.draw(bw, { at: 'c0+0.6', dur: 0.7, stagger: 0.03 });
+  tl.add(slots, { preset: 'fadeIn', at: 'c0+1.0', dur: 0.4, stagger: 0.15 });
+  fadeIn(twoSlots, 'c0+1.3');
+  // the module, front view (P.module look), drops into place; slot 1 fills
+  const modAin = P.g(phA), modAz = P.g(modAin);
+  box(modAz, 'view');
+  P.module(modAz, 820, 430, { w: 990, h: 232, chips: 10, chipW: 64, chipH: 110 });
+  tl.add(modAin, { preset: 'fadeDown', at: 'c0+2.2', dur: 0.8 });
+  fadeIn(inSlot1, 'c0+2.8', 0.3);
+  const callout = P.g(phA);
+  [[558, 375, 820, 430], [558, 855, 820, 662]].forEach(([x1, y1, x2, y2]) =>
+    el('line', { x1, y1, x2, y2, stroke: col('--muted'), 'stroke-width': 2.5, 'stroke-dasharray': '8 7' }, callout));
+  fadeIn(callout, 'c0+3.0');
+  const dim = P.g(phA);
+  el('path', { d: 'M820,676 V704 M1810,676 V704 M822,690 H1808', fill: 'none', stroke: ink, 'stroke-width': 3 }, dim);
+  el('path', { d: 'M822,690 l16,-8 v16 Z M1808,690 l-16,-8 v16 Z', fill: ink }, dim);
+  const dimL = P.labelTag(dim, 1315, 752, 'DDR5 DIMM: 288 pins, 133 mm', 'press', { tag: 'press', anchor: 'middle', weight: 600 });
+  tl.add(dim, { preset: 'wipeRight', at: 'c0+3.8', dur: 0.8 });
+  fadeOut(dim, 'c1+2.9');
+  slot('DIMM: a plug-in memory module', null, null, 'c0+5.9', 'c1+0.2');
+  // c1: the bargain: capacity added later; memory can be half of a server's cost
+  slot('its bargain: capacity you can add later', null, null, 'c1+0.5', 'c2-0.3');
+  const plus = P.g(phA);
+  const ghost = el('rect', { x: 588, y: 375, width: 30, height: 480, rx: 4, fill: 'none', stroke: amber, 'stroke-width': 5 }, plus);
+  P.label(plus, 603, 906, '+ add later', { anchor: 'middle', weight: 600, color: '#9a6510' });
+  fadeIn(plus, 'c1+1.0');
+  tl.add(ghost, { kf: [{ opacity: 1 }, { opacity: 0.25 }, { opacity: 1 }, { opacity: 0.25 }, { opacity: 1 }], at: 'c1+1.4', dur: 2.6, ease: 'lin' });
+  const cost = P.g(phA);
+  const costL = P.labelTag(cost, 820, 812, 'DRAM can be 50 % of server cost (Microsoft Azure)', 'paper', { tag: 'paper', weight: 600 });
+  el('rect', { x: 820, y: 840, width: 990, height: 58, rx: 6, fill: col('--grey-l') }, cost);
+  P.label(cost, 1795, 880, 'server cost', { anchor: 'end', color: '--ink', weight: 500 });
+  const memBar = el('rect', { x: 820, y: 840, width: 495, height: 58, rx: 6, fill: ddr, class: 'origin-left' }, cost);
+  const memT = P.label(cost, 840, 880, 'memory', { color: '#ffffff', weight: 600 });
+  el('line', { x1: 1315, y1: 830, x2: 1315, y2: 908, stroke: ink, 'stroke-width': 3 }, cost);
+  memBar.style.transformBox = 'fill-box';
+  fadeIn(cost, 'c1+3.3');
+  tl.add(memBar, { preset: 'growX', at: 'c1+4.4', dur: 1.2 });
+  fadeIn(memT, 'c1+5.2');
+  // leave: the board fades; the front view grows into the big module of phase B
+  fadeOut([board, pA, bwires, ...slots, twoSlots, inSlot1, callout, plus, cost], 'c2-0.5', 0.4);
+  tl.add(modAz, { kf: [{ transform: 'translate(0px,0px) scale(1)', opacity: 1 }, { transform: 'translate(-1274px,-431px) scale(1.7)', opacity: 0 }],
+    at: 'c2-0.3', dur: 0.8, ease: 'inout', fill: 'forwards' });
+
+  /* ================= Phase B (c2-c5): the module's wiring ================= */
+  const modB = P.g(s, { id: 'modB' });
+  box(modB, 'view');
+  const D = P.dimmFront(modB, 120, 300, { n: 10 });
+  const [HA, HB] = D.halves;
+  fadeIn([D.pcb, D.fingerG], 'c2+0.1', 0.5);
+  // c2: half A (the 1.3 band of 32 data wires, now on the module), then its twin
+  const dataX8 = (H) => H.x8.filter((q) => !q.check), chkX8 = (H) => H.x8.filter((q) => q.check);
+  const wiresOf = (H, chk) => H.wires.filter((w) => w.classList.contains('check') === chk);
+  [[HA, 'c2+0.4'], [HB, 'c2+1.7']].forEach(([H, at]) => {
+    const cs = dataX8(H).map((q) => box(q.g));
+    tl.add(cs, { preset: 'pop', at, dur: 0.4, stagger: 0.1, ease: 'back' });
+    tl.draw(wiresOf(H, false), { at: T(at) + 0.35, dur: 0.5, stagger: 0.012 });
+    tl.draw(H.cmdLines, { at: T(at) + 0.6, dur: 0.6 });
+    tl.add(H.drops8.filter((d, m) => !H.x8[m].check), { preset: 'fadeIn', at: T(at) + 1.0, dur: 0.3 });
+  });
+  const halfLab = P.g(s);
+  [HA, HB].forEach((H) => {
+    bracket(halfLab, H.x0, H.x1, 726, '--ink');
+    P.label(halfLab, (H.x0 + H.x1) / 2, 772, 'channel', { anchor: 'middle', weight: 600 });
+  });
+  fadeIn(halfLab, 'c2+2.6');
+  // the check wires: one more x8 chip per channel, 8 grey wires each
+  [HA, HB].forEach((H) => {
+    tl.add(chkX8(H).map((q) => box(q.g)), { preset: 'pop', at: 'c2+3.5', dur: 0.4, ease: 'back' });
+    tl.draw(wiresOf(H, true), { at: 'c2+3.8', dur: 0.5, stagger: 0.02 });
+    tl.add(H.drops8.filter((d, m) => H.x8[m].check), { preset: 'fadeIn', at: 'c2+4.1', dur: 0.3 });
+  });
+  slot('DDR5 channel: 32 data wires', 'vendor spec', 'vendor', 'c2+0.6', 'c2+3.9');
+  slot('DDR5 channel: 32 + 8 wires', 'vendor spec', 'vendor', 'c2+4.2', 'c3+1.5');
+  // c3: the pair is one memory channel
+  const pairBox = el('rect', { x: D.x0 - 14, y: D.y0 - 14, width: D.x1 - D.x0 + 28, height: D.y1 - D.y0 + 28, rx: 18, fill: 'none',
+    stroke: amber, 'stroke-width': 6 }, s);
+  tl.draw(pairBox, { at: 'c3+0.8', dur: 1.0 });
+  slot('memory channel = 2 channels, 80 wires', 'vendor spec', 'vendor', 'c3+1.8', 'c4+0.8');
+  const jedec = P.g(s);
+  [HA, HB].forEach((H) => P.label(jedec, (H.x0 + H.x1) / 2, 816, '(JEDEC: sub-channel)', { anchor: 'middle', color: '--muted' }));
+  fadeIn(jedec, 'c3+3.0');
+  P.flow(tl, HA.wireG, { at: 'c3+1.0', dur: 3.0, rate: 1.5, speed: 0.9, r: 4 });
+  P.flow(tl, HB.wireG, { at: 'c3+1.0', dur: 3.0, rate: 1.5, speed: 0.9, r: 4 });
+  fadeOut([halfLab, jedec], 'c4+0.3');
+  fadeOut(pairBox, 'c4+0.3');
+  // c4: narrower chips: each x8 chip splits into two x4 chips (wires stay where they are)
+  [HA, HB].forEach((H) => {
+    H.x8.forEach((q, m) => {
+      fadeOut(q.g, T('c4+1.3') + 0.08 * m, 0.25);
+      tl.add([box(H.x4[2 * m].g), box(H.x4[2 * m + 1].g)], { preset: 'pop', at: T('c4+1.35') + 0.08 * m, dur: 0.35, ease: 'back' });
+    });
+    fadeOut(H.drops8, 'c4+1.3', 0.3);
+    fadeIn(H.drops4, 'c4+1.5', 0.3);
+  });
+  slot('x4 chip: 4 data wires', 'vendor spec', 'vendor', 'c4+1.6', 'c4+4.3');
+  slot('10 chips × 4 wires = 32 data + 8 check', 'model', 'model', 'c4+4.6', 'c5+2.6');
+  const dc = P.g(s);
+  const a0 = HA.x4[0].cx - 33, a7 = HA.x4[7].cx + 33, a8 = HA.x4[8].cx - 33, a9 = HA.x4[9].cx + 33;
+  const dB = P.g(dc), cB = P.g(dc);
+  bracket(dB, a0, a7, 726, '--ddr'); P.label(dB, (a0 + a7) / 2, 772, 'data', { anchor: 'middle', weight: 600, color: '--ddr' });
+  bracket(cB, a8, a9, 726, '--grey'); P.label(cB, (a8 + a9) / 2, 772, 'check', { anchor: 'middle', weight: 600, color: '--muted' });
+  fadeIn(dB, 'c4+5.3'); fadeIn(cB, 'c4+6.6');
+  fadeOut(dc, 'c5+0.3');
+  // c5: the ten that answer one command together: a rank (channel B dims)
+  tl.add(HB.g, { preset: 'dim', at: 'c5+0.2', dur: 0.5 });
+  const cmdDot = el('circle', { r: 10, fill: amber, opacity: 0 }, modB);
+  const tCount = T('c4+3.7'), tPulse = T('c5+0.9'), tRankEnd = T('c6-0.3');
+  const cp = HA.cmdPath, up = (cp.y0 - cp.yL) / 900, along = Math.abs(cp.x0 - cp.x1) / 800;   // s for each leg
+  tl.fn(0, 1e6, (p, t) => {
+    const u = t - tPulse;
+    let dx = null;
+    if (u >= 0 && u <= up + along) {
+      if (u < up) { cmdDot.setAttribute('cx', cp.x0); cmdDot.setAttribute('cy', cp.y0 - (cp.y0 - cp.yL) * (u / up)); }
+      else { dx = cp.x0 + (cp.x1 - cp.x0) * ((u - up) / along); cmdDot.setAttribute('cx', dx); cmdDot.setAttribute('cy', cp.yL); }
+      cmdDot.setAttribute('opacity', 1);
+    } else cmdDot.setAttribute('opacity', 0);
+    [HA, HB].forEach((H, h) => H.x4.forEach((q, i) => {
+      let lit = false;
+      if (h === 0 && t >= tCount + 0.12 * i && t < T('c4+5.1')) lit = true;                     // counting the ten
+      if (h === 0 && u >= 0 && t < tRankEnd && (u >= up + along || (dx !== null && dx <= q.cx + 1))) lit = true;   // the command arrives
+      q.rect.setAttribute('stroke', lit ? amber : (q.check ? grey : ddr));
+      q.rect.setAttribute('stroke-width', lit ? 7 : 4);
+    }));
+  });
+  P.flow(tl, HA.wireG, { at: T('c5+0.9') + up + along + 0.2, dur: 3.4, rate: 1.5, speed: 0.9, r: 4 });
+  const rk = HA.x4;
+  const rankBox = el('rect', { x: rk[0].cx - 33 - 12, y: D.chipY - 12, width: rk[9].cx - rk[0].cx + 66 + 24, height: D.chipH + 24, rx: 12,
+    fill: 'none', stroke: amber, 'stroke-width': 5 }, modB);
+  tl.draw(rankBox, { at: 'c5+3.0', dur: 0.8 });
+  const rankL = P.label(modB, (rk[0].cx + rk[9].cx) / 2, D.y1 + 64, 'rank', { anchor: 'middle', weight: 700, size: 36, color: '#9a6510' });
+  fadeIn(rankL, 'c5+3.3');
+  slot('rank: 10 four-wire (x4) chips per channel', 'model', 'model', 'c5+3.0', 'c6-0.2');
+  fadeOut(rankL, 'c6-0.4', 0.3);
+  // leave: the module turns edge-on and lands in slot 1 of the side view
+  tl.add(modB, { kf: [{ transform: 'translate(0px,0px) scale(1,1)', opacity: 1, offset: 0 }, { opacity: 1, offset: 0.6 },
+    { transform: 'translate(980.9px,80px) scale(0.02,1)', opacity: 0, offset: 1 }], at: 'c6-0.2', dur: 0.9, ease: 'inout', fill: 'forwards' });
+
+  /* ================= Phase C (c6-c7): one data wire, seen from the side ================= */
+  const phC = P.g(s, { id: 'phC' });
+  const pC = P.g(phC);
+  el('rect', { x: 340, y: 735, width: 220, height: 170, rx: 10, fill: '#3b4252' }, pC);
+  P.label(pC, 450, 831, 'processor', { anchor: 'middle', color: '#ffffff', weight: 600 });
+  const B = P.dropBus(phC, { x0: 560, y: 820, slots: [1000, 1400], top: 380, chipY: 450, chipH: 170, chipW: 54, proc: false, speed: 420 });
+  const [S1, S2] = B.slots;
+  fadeIn(pC, 'c6+0.2');
+  fadeIn([S1.conn, S2.conn], 'c6+0.3');
+  tl.draw(B.wire, { at: 'c6+0.4', dur: 0.8 });
+  fadeIn([S1.pcb, S1.stub, S1.chips[0]], 'c6+0.6', 0.4);
+  const cap = P.label(phC, 600, 892, 'one data wire, seen from the side', { color: '--muted' });
+  fadeIn(cap, 'c6+0.9');
+  // c6: a second rank on the back of the module; a second module in slot 2
+  tl.add(box(S1.chips[1]), { preset: 'pop', at: 'c6+1.7', dur: 0.4, ease: 'back' });
+  const rl = P.g(phC);
+  P.label(rl, 918, 545, 'rank 1', { anchor: 'end', weight: 600 });
+  P.label(rl, 1082, 545, 'rank 2', { anchor: 'start', weight: 600 });
+  fadeIn(rl, 'c6+2.0');
+  slot('a module often carries 2 ranks', 'vendor spec', 'vendor', 'c6+1.8', 'c6+3.9');
+  const m2 = P.g(S2.g);                                   // inside the slot group: stays under the pulse layer
+  m2.appendChild(S2.pcb); m2.appendChild(S2.stub); S2.chips.forEach((c) => m2.appendChild(c));
+  tl.add(m2, { preset: 'fadeDown', at: 'c6+3.3', dur: 0.7 });
+  const ml = P.g(phC);
+  P.label(ml, 1000, 356, 'module 1', { anchor: 'middle', color: '--muted', weight: 600 });
+  P.label(ml, 1400, 356, 'module 2', { anchor: 'middle', color: '--muted', weight: 600 });
+  fadeIn(ml, 'c6+3.6');
+  slot('up to 2 modules per memory channel', 'vendor spec', 'vendor', 'c6+4.2', 'c7+0.1');
+  B.run(tl, [{ at: 'c6+5.9', refl: 0 }, { at: 'c7+6.9', refl: 0 }]);
+  // c7: more chips on the same wire: capacity; every chip is a load
+  slot('more chips on the same wires: more capacity', null, null, 'c7+0.4', 'c7+5.2');
+  const chips4 = [S1.chips[0], S1.chips[1], S2.chips[0], S2.chips[1]];
+  chips4.forEach((c, i) => tl.add(c, { kf: [{ fill: '#2b2f36' }, { fill: ddr }, { fill: ddr }, { fill: '#2b2f36' }], at: T('c7+0.7') + 0.35 * i, dur: 1.4, ease: 'lin' }));
+  const loads = P.g(phC);
+  const ringEls = chips4.map((c, i) => {
+    const bx = +c.getAttribute('x'), by = +c.getAttribute('y');
+    const bw0 = +c.getAttribute('width'), bh0 = +c.getAttribute('height'), front = i % 2 === 0;
+    // rings reach outwards only, so the two rings of one module do not overlap across its board
+    const r = el('rect', { x: front ? bx - 8 : bx - 2, y: by - 8, width: bw0 + 10, height: bh0 + 16, rx: 10, fill: 'none', stroke: amber, 'stroke-width': 5 }, loads);
+    const lx = front ? bx - 22 : bx + bw0 + 22, an = front ? 'end' : 'start';
+    const lt = P.label(loads, lx, by + bh0 + 52, 'load', { anchor: an, weight: 700, color: '#9a6510' });
+    return [r, lt];
+  });
+  ringEls.forEach(([r, lt], i) => { tl.add(box(r), { preset: 'pop', at: T('c7+3.8') + 0.4 * i, dur: 0.35, ease: 'back' }); fadeIn(lt, T('c7+3.9') + 0.4 * i, 0.3); });
+  slot('load: one more input the signal has to drive', null, null, 'c7+5.6', 'c8-0.3');
+  fadeOut(phC, 'c8-0.4', 0.4);
+
+  /* ================= Phase D (c8-c9): the socket and the job ================= */
+  const phD = P.g(s, { id: 'phD' });
+  const K = P.socketTop(phD, 960, 430, { channels: 12 });
+  fadeIn(K.proc, 'c8+0.1');
+  tl.draw(K.wires, { at: 'c8+0.5', dur: 0.5, stagger: 0.05 });
+  tl.add(K.slots.map((q) => q.rect), { preset: 'fadeIn', at: 'c8+0.6', dur: 0.3, stagger: 0.05 });
+  // the twelve memory channels light one by one as they are counted
+  tl.add(K.slots.map((q) => q.fill), { preset: 'fadeIn', at: 'c8+1.8', dur: 0.2, stagger: 0.13 });
+  slot('socket: 12 memory channels', 'vendor spec', 'vendor', 'c8+2.0', 'c9+0.3');
+  const f1 = P.labelTag(phD, LX, 676, '12 memory channels (64 data wires each) × DDR5-6400: 614 GB/s (rated)', 'model', { tag: 'model', weight: 600 });
+  span(f1, 'c8+4.0', 'c9+0.4');
+  P.flow(tl, K.wireG, { at: 'c8+4.4', dur: 1e3, rate: 1.2, speed: 0.7, r: 5, dir: -1 });
+  const f2 = P.labelTag(phD, LX, 676, '614 GB/s ÷ 70.6 GB → at most 8.7 tokens/s', 'model', { tag: 'model', weight: 600 });
+  tl.add(f2, { preset: 'fadeUp', at: 'c9+0.7', dur: 0.5 });
+  // THE JOB: fits; the counter rises to 8.7, which becomes the reference tick for every later counter
+  const J = P.job(phD, 110, 730, { counter: { w: 600, max: 30, ticks: [0, 10, 20, 30], color: '--ddr' } });
+  J.fits.set(1536);
+  const refG = J.counter.ref(P.JOB_REF.v, P.JOB_REF.label);
+  fadeIn(J.g, 'c9+0.2');
+  tl.add(box(refG), { preset: 'pop', at: 'c9+5.0', dur: 0.5, ease: 'back' });
+  tl.add(refG, { kf: [{ opacity: 1 }, { opacity: 0.35 }, { opacity: 1 }, { opacity: 0.35 }, { opacity: 1 }], at: 'c9+5.6', dur: 1.8, ease: 'lin', fill: 'forwards' });
+  const clock = P.jobClock(tl, { at: 'c9+0.6', until: 1e3, period: 2.4 });
+  const tUp = T('c9+2.0');
+  let tagged = false;
+  tl.fn(0, 1e6, (p, t) => {
+    J.sweep(clock.u(t));
+    const u = Math.max(0, Math.min(1, (t - tUp) / 1.6)), e = 1 - Math.pow(1 - u, 3);
+    if (t < tUp) J.counter.set(0).text(''); else J.counter.set(8.7 * e);
+    const want = t >= tUp + 1.6;
+    if (want !== tagged) { J.counter.tag(want ? 'model' : null); tagged = want; }
+  });
+};
+</script>
+</body></html>

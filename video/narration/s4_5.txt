@@ -6,5 +6,5 @@ Yield: dies are tested first, and repair logic fixes some faults.
 But one bad bonding step can still scrap the stack.
 If each bonding step were ninety-nine percent good, a twelve-high stack would yield only eighty-nine percent.
 Density: vias and wide datapaths take area.
-One maker's HBM3 die held about half the bits per area of its standard DDR4 die, though on a different process.
+One maker's HBM3 die held about half the bits per area of its standard DDR4 die.
 In all, a gigabyte of HBM takes about three times the wafer of standard DRAM.

@@ -24,7 +24,8 @@
  *     stack slices; EPYC 9004 list)
  *  c4 "Remember this buffer; it comes back."                             (one buffer lifts out, large: THE DATA BUFFER)
  * Layout: label slot top left (baselines 200 / 244); front-view module (P.module, rcd + db) at y 290-520; side-view
- * bus with three slots at y 640-900; the Act 2 corner (eye + rate dial) at the right, x 1400-1840. */
+ * bus (P.dropBus, the look of 2.2) with three slots at y 620-940; the Act 2 corner at the right: the corner eye exactly
+ * where 2.2 leaves it (P.marginEye at 1500,168, 256 x 182), the rate dial under it (0-8,000 MT/s, as 2.2's dial). */
 window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 7.1, 15.8, 26.0, 35.0];
 window.DUR = window.DUR || 39.15;
 
@@ -110,64 +111,50 @@ window.build = function (tl) {
   tl.add(l1b, { preset: 'fadeUp', at: 'c1+2.6', dur: 0.6 });
   fadeOut([l1, l1b], 'c2+0.3');
 
-  /* ---------------- The side view: one data wire past three slots ---------------- */
-  const WY = 840, PX0 = 110, PX1 = 270, WX1 = 1310, SX = [660, 910, 1160];
+  /* ---------------- The side view: one data wire past three slots (P.dropBus, the look of 2.2) ---------------- */
+  const WY = 870, PX1 = 300, SX = [640, 890, 1140], CH0 = 650, CHH = 90, CHW = 30;
   const bus = P.g(s, { id: 'bus' });
-  const proc = P.g(bus);
-  el('rect', { x: PX0, y: 760, width: PX1 - PX0, height: 140, rx: 10, fill: '#3b4252' }, proc);
-  P.label(proc, (PX0 + PX1) / 2, 842, 'processor', { anchor: 'middle', color: '#ffffff', weight: 600, size: 30 });
-  const wire = el('line', { x1: PX1, y1: WY, x2: WX1, y2: WY, stroke: ddr, 'stroke-width': 6, 'stroke-linecap': 'round' }, bus);
-  // each slot: connector on the wire, a module board standing in it, one chip of each rank (front and back face)
-  const slots = SX.map((sx, i) => {
-    const g = P.g(bus, { class: 'slot' });
-    const board = el('rect', { x: sx - 8, y: 650, width: 16, height: 168, rx: 3, fill: '#2f6b4a' }, g);
-    el('rect', { x: sx - 24, y: 806, width: 48, height: 30, rx: 4, fill: '#ffffff', stroke: grey, 'stroke-width': 3 }, g);
-    // the rank chips sit in a wrapper so they can grow (bigger dies) without touching the board
-    const chipG = P.g(g); chipG.style.transformBox = 'view-box'; chipG.style.transformOrigin = `${sx}px 760px`;
-    const cL = el('rect', { x: sx - 36, y: 680, width: 28, height: 80, rx: 3, fill: '#2b2f36', stroke: ddr, 'stroke-width': 3 }, chipG);
-    const cR = el('rect', { x: sx + 8, y: 680, width: 28, height: 80, rx: 3, fill: '#2b2f36', stroke: ddr, 'stroke-width': 3 }, chipG);
-    const slices = P.g(chipG);                               // stacked dies (3DS), shown in c3
-    [cL, cR].forEach((c) => { const x0 = +c.getAttribute('x'); for (let k = 1; k < 4; k++) el('line', { x1: x0 + 4, y1: 680 + k * 20, x2: x0 + 24, y2: 680 + k * 20, stroke: '#9aa3b5', 'stroke-width': 2 }, slices); });
-    slices.setAttribute('opacity', 0);
-    // stubs: direct (wire -> both rank chips) and through a buffer (wire -> buffer; buffer -> chips, behind it)
-    const stubD = el('path', { d: `M${sx},${WY} V772 M${sx},772 H${sx - 22} M${sx},772 H${sx + 22}`, fill: 'none', stroke: ddr, 'stroke-width': 4 }, g);
-    const loadsD = P.g(g);
-    [sx - 22, sx + 22].forEach((lx) => el('circle', { cx: lx, cy: 766, r: 8, fill: '#ffffff', stroke: ink, 'stroke-width': 3, class: 'ld' }, loadsD));
-    const viaB = P.g(g);
-    el('path', { d: `M${sx},${WY} V800`, fill: 'none', stroke: ddr, 'stroke-width': 4 }, viaB);
-    el('path', { d: `M${sx - 10},770 L${sx - 22},760 M${sx + 10},770 L${sx + 22},760`, fill: 'none', stroke: ddrL, 'stroke-width': 4 }, viaB);
-    el('rect', { x: sx - 26, y: 768, width: 52, height: 32, rx: 4, fill: '#ffffff', stroke: ddr, 'stroke-width': 3 }, viaB);
+  const DB = P.dropBus(bus, { x0: PX1, y: WY, slots: SX, top: 628, chipY: CH0, chipW: CHW, chipH: CHH, procW: 190, procH: 130 });
+  const BRY = DB.branchY;
+  // each slot: the LRDIMM's buffer sits on the stub (bus -> buffer; buffer -> chips, drawn light: behind the buffer)
+  const slots = DB.slots.map((S, i) => {
+    const sx = S.x;
+    const viaB = P.g(S.g);
+    el('line', { x1: sx, y1: 784, x2: sx, y2: BRY, stroke: ddrL, 'stroke-width': 5 }, viaB);
+    const bRect = el('rect', { x: sx - 26, y: 768, width: 52, height: 32, rx: 4, fill: '#ffffff', stroke: ddr, 'stroke-width': 3 }, viaB);
     P.dbGlyph(viaB, sx, 784, 14);
-    const loadB = el('circle', { cx: sx, cy: 812, r: 8, fill: '#ffffff', stroke: ink, 'stroke-width': 3, class: 'ld' }, viaB);
     viaB.setAttribute('opacity', 0);
-    return { g, sx, chipG, slices, stubD, loadsD, viaB, loadB, cL, cR };
+    // chips grow upward in c3 (bigger dies); stacked-die slices drawn in the grown box
+    S.chips.forEach((r) => { r.style.transformBox = 'fill-box'; r.style.transformOrigin = '50% 100%'; });
+    const slices = P.g(S.g);
+    const gh = CHH * 1.45, gy = CH0 + CHH - gh;
+    S.cx.forEach((x) => { for (let k = 1; k < 4; k++) el('line', { x1: x - CHW / 2 + 5, y1: gy + k * gh / 4, x2: x + CHW / 2 - 5, y2: gy + k * gh / 4, stroke: '#9aa3b5', 'stroke-width': 3 }, slices); });
+    slices.setAttribute('opacity', 0);
+    return { g: S.g, sx, S, viaB, bRect, slices };
   });
-  fadeIn(proc, 'c0+3.0', 0.5);
-  tl.draw(wire, { at: 'c0+3.0', dur: 0.8 });
+  fadeIn(DB.proc, 'c0+3.0', 0.5);
+  tl.draw(DB.wire, { at: 'c0+3.0', dur: 0.8 });
   tl.add(slots.map((x) => x.g), { preset: 'fadeIn', at: 'c0+3.4', dur: 0.5, stagger: 0.25 });
   // labels of the side view
   const bl0 = P.g(s);
-  P.label(bl0, PX1 + 30, WY + 60, 'one data wire, three modules', { color: '--muted' });
+  P.label(bl0, PX1 + 30, WY + 56, 'one data wire, three modules', { color: '--muted' });
   const bl1 = P.g(s);
-  P.label(bl1, SX[2] + 64, 812, 'load', { weight: 600 });
-  el('path', { d: `M${SX[2] + 60},792 L${SX[2] + 31},772`, stroke: ink, 'stroke-width': 3, fill: 'none' }, bl1);
+  P.label(bl1, SX[2] + 54, 618, 'load:', { weight: 600 });
+  P.label(bl1, SX[2] + 54, 656, 'one chip per rank', { weight: 600 });
+  el('path', { d: `M${SX[2] + 52},666 L${SX[2] + 42},680`, stroke: ink, 'stroke-width': 3, fill: 'none' }, bl1);
   fadeIn(bl0, 'c0+3.8', 0.5);
   fadeIn(bl1, 'c0+4.6', 0.5);
   fadeOut(bl0, 'c1+4.3');
   // c1: the bus sees one buffer per module instead of the ranks
-  slots.forEach((x, i) => {
-    fadeIn(x.viaB, `c1+${(4.2 + i * 0.25).toFixed(2)}`, 0.5);
-    fadeOut([x.stubD, x.loadsD], `c1+${(4.2 + i * 0.25).toFixed(2)}`, 0.5);
-  });
+  slots.forEach((x, i) => fadeIn(x.viaB, `c1+${(4.2 + i * 0.25).toFixed(2)}`, 0.5));
   const bl2 = P.g(s);
-  P.label(bl2, PX1 + 30, WY + 60, 'the bus sees one buffer per module', { weight: 600, color: ddr });
+  P.label(bl2, PX1 + 30, WY + 56, 'the bus sees one buffer per module', { weight: 600, color: ddr });
   fadeIn(bl2, 'c1+4.9', 0.5);
   fadeOut(bl2, 'c2+0.3');
-  // the "load" pointer follows the buffer's input
   fadeOut(bl1, 'c1+4.2', 0.3);
   const bl3 = P.g(s);
-  P.label(bl3, SX[2] + 44, 900, 'load', { weight: 600 });
-  el('path', { d: `M${SX[2] + 40},880 L${SX[2] + 14},822`, stroke: ink, 'stroke-width': 3, fill: 'none' }, bl3);
+  P.label(bl3, SX[2] + 70, 760, 'load: the buffer', { weight: 600 });
+  el('path', { d: `M${SX[2] + 66},768 L${SX[2] + 30},780`, stroke: ink, 'stroke-width': 3, fill: 'none' }, bl3);
   fadeIn(bl3, 'c1+5.4', 0.4);
   fadeOut(bl3, 'c3+0.4', 0.4);
 
@@ -177,65 +164,58 @@ window.build = function (tl) {
   // c3: the slots thin out to one; its buffer goes; its chips grow (bigger dies), then show stacked dies
   fadeOut([slots[1].g, slots[2].g], 'c3+0.6', 0.6);
   fadeOut(slots[0].viaB, 'c3+0.8', 0.5);
-  fadeInF([slots[0].stubD, slots[0].loadsD], 'c3+0.8', 0.5);
-  tl.add(slots[0].chipG, { kf: [{ transform: 'scaleY(1)' }, { transform: 'scaleY(1.45)' }], at: 'c3+2.4', dur: 0.8, fill: 'forwards' });
+  tl.add(slots[0].S.chips, { kf: [{ transform: 'scaleY(1)' }, { transform: 'scaleY(1.45)' }], at: 'c3+2.4', dur: 0.8, fill: 'forwards' });
   fadeIn(slots[0].slices, 'c3+3.8', 0.5);
   const bl4 = P.g(s), bl5 = P.g(s);
-  P.label(bl4, SX[0] + 64, 680, 'bigger dies', { weight: 600 });
-  P.label(bl5, SX[0] + 64, 724, 'stacks of dies', { weight: 600 });
+  P.label(bl4, SX[0] + 60, 640, 'bigger dies', { weight: 600 });
+  P.label(bl5, SX[0] + 60, 684, 'stacks of dies', { weight: 600 });
   tl.add(bl4, { preset: 'fadeLeft', at: 'c3+2.6', dur: 0.5 });
   tl.add(bl5, { preset: 'fadeLeft', at: 'c3+3.9', dur: 0.5 });
   const bl6 = P.g(s);
-  P.label(bl6, PX1 + 30, WY + 60, 'DDR5 server: RDIMM', { weight: 600, color: ddr });
+  P.label(bl6, PX1 + 30, WY + 56, 'DDR5 server: RDIMM', { weight: 600, color: ddr });
   fadeIn(bl6, 'c3+1.2', 0.5);
   // the front module drops its buffers again
   fadeTo(dbParts, 'c3+0.8', 1, 0.18, 0.6);
   fadeInF(direct, 'c3+0.8', 0.5);
   fadeOut(viaDB, 'c3+0.8', 0.5);
 
-  // the pulse on the side-view bus: one writer; loads flash amber when the pulse reaches them
+  // the pulse on the side-view bus: one writer; what the pulse reaches (both rank chips, or the buffer) flashes amber
   const pulse = el('circle', { r: 10, fill: amber, opacity: 0 }, bus);
-  const up = slots.map(() => [el('circle', { r: 7, fill: amber, opacity: 0 }, bus), el('circle', { r: 7, fill: amber, opacity: 0 }, bus)]);
-  const tB0 = T('c0+4.2'), tB1 = T('c4'), per = 2.6, run = 1.5, tBuf = T('c1+4.2'), tThin = T('c3+0.6');
-  const lds = slots.map((x) => Array.from(x.loadsD.querySelectorAll('.ld')));
+  const up = slots.map(() => el('circle', { r: 8, fill: amber, opacity: 0 }, bus));
+  const tB0 = T('c0+4.2'), tB1 = T('c4'), per = 2.6, run = 1.5, tBuf = T('c1+4.2'), tThin = T('c3+0.6'), tUnbuf = T('c3+0.8');
   tl.fn(0, 1e6, (p, t) => {
     const live = t >= tB0 && t < tB1;
     const ph = live ? (t - tB0) % per : -1;
-    const xp = PX1 + (WX1 - PX1) * Math.min(1, ph / run);
-    pulse.setAttribute('cx', xp); pulse.setAttribute('cy', WY);
+    pulse.setAttribute('cx', PX1 + (SX[2] - PX1) * Math.min(1, ph / run)); pulse.setAttribute('cy', WY);
     pulse.setAttribute('opacity', live && ph < run ? Math.min(1, (t - tB0) / 0.3, (tB1 - t) / 0.3) : 0);
     slots.forEach((x, i) => {
-      const thinned = t >= tThin && i > 0, buffered = t >= tBuf && !(t >= T('c3+0.8') && i === 0);
-      const tReach = run * (x.sx - PX1) / (WX1 - PX1), v = (ph - tReach) / 0.45;
+      const thinned = t >= tThin && i > 0, buffered = t >= tBuf + i * 0.25 && !(t >= tUnbuf && i === 0);
+      const v = (ph - run * (x.sx - PX1) / (SX[2] - PX1)) / 0.45;
       const go = live && !thinned && v >= 0 && v <= 1;
-      up[i].forEach((d, q) => {
-        let cx = x.sx, cy = WY - (WY - (buffered ? 812 : 772)) * Math.min(1, v * 1.4);
-        if (!buffered && v > 0.7) { cx = x.sx + (q ? 22 : -22) * (v - 0.7) / 0.3; cy = 772; }
-        d.setAttribute('cx', cx); d.setAttribute('cy', cy);
-        d.setAttribute('opacity', go && (q === 0 || !buffered) ? 1 : 0);
-      });
-      const flash = live && !thinned && v > 0.8 && v < 1.6;
-      lds[i].forEach((c) => c.setAttribute('stroke', flash && !buffered ? amber : ink));
-      x.loadB.setAttribute('stroke', flash && buffered && v < 1.4 ? amber : ink);
-      x.loadB.setAttribute('stroke-width', flash && buffered ? 5 : 3);
-      lds[i].forEach((c) => c.setAttribute('stroke-width', flash && !buffered ? 5 : 3));
+      up[i].setAttribute('cx', x.sx); up[i].setAttribute('cy', WY - (WY - (buffered ? 800 : BRY)) * Math.min(1, v));
+      up[i].setAttribute('opacity', go ? 1 : 0);
+      const flash = live && !thinned && v >= 1 && v < 1.9 ? 1 - (v - 1) / 0.9 : 0;
+      x.S.chips.forEach((r) => { r.setAttribute('stroke', flash && !buffered ? amber : ddr); r.setAttribute('stroke-width', flash && !buffered ? 8 : 4); });
+      x.bRect.setAttribute('stroke', flash && buffered ? amber : ddr); x.bRect.setAttribute('stroke-width', flash && buffered ? 6 : 3);
     });
   });
 
-  /* ---------------- The Act 2 corner: eye and rate dial ---------------- */
+  /* ---------------- The Act 2 corner (as 2.2 leaves it): eye, then the rate dial under it ---------------- */
   const corner = P.g(s, { id: 'corner' });
-  const EX = 1440, EY = 230;
-  const eye = P.marginEye(corner, EX, EY, { w: 330, h: 210, title: 'read eye at 2,400 MT/s', mv: 56 });
-  const dial = P.dial(corner, EX + 165, 735, { r: 120, min: 0, max: 6400, ticks: [0, 3200, 6400], unit: 'MT/s',
+  const CX = 1500, CY = 168, CW = 256, CH = 182, CC = CX + CW / 2;
+  const eye = P.marginEye(corner, CX, CY, { w: CW, h: CH, mv: 56, title: '3 modules, 2,400 MT/s' });
+  const cpill = P.tag(corner, 0, CY + CH + 50, 'measured', { cls: 'measured' });
+  const eyeRoW = eye.readout.getComputedTextLength();     // as 2.2 places it ("56 mV" and "84 mV" are the same width)
+  cpill.querySelector('rect').setAttribute('x', CC + eyeRoW / 2 + 14);
+  cpill.querySelector('text').setAttribute('x', CC + eyeRoW / 2 + 28);
+  const dial = P.dial(corner, CC, 640, { r: 120, min: 0, max: 8000, ticks: [0, 4000, 8000], unit: 'MT/s',
     title: 'fastest stable rate', value: 2133 });
-  const kind = P.label(corner, EX + 165, 842, 'RDIMM', { anchor: 'middle', weight: 700, color: ddr });
-  const kind2 = P.label(corner, EX + 165, 842, 'LRDIMM', { anchor: 'middle', weight: 700, color: ddr });
-  const cTag = P.tag(corner, EX + 165, 905, 'vendor white paper, measured', { cls: 'measured' });
-  // centre the pill under the column
-  { const w = cTag.w; cTag.querySelector('rect').setAttribute('x', EX + 165 - w / 2); cTag.querySelector('text').setAttribute('x', EX + 165 - w / 2 + 14); }
-  const cSub = P.label(corner, EX + 165, 165, '3 modules per memory channel', { anchor: 'middle', color: '--muted' });
-  fadeIn(corner, 0.2, 0.6);
-    fadeOut(kind, 'c2+4.4', 0.3);
+  const kind = P.g(corner), kind2 = P.g(corner);
+  P.labelTag(kind, CC, 750, 'RDIMM', 'measured', { tag: 'measured', weight: 700, color: ddr, anchor: 'middle' });
+  P.labelTag(kind2, CC, 750, 'LRDIMM', 'measured', { tag: 'measured', weight: 700, color: ddr, anchor: 'middle' });
+  fadeIn([eye.g, cpill], 0.2, 0.6);
+  fadeIn([dial.g, kind], 'c0+5.0', 0.6);
+  fadeOut(kind, 'c2+4.4', 0.3);
   fadeIn(kind2, 'c2+4.6', 0.4);
   // one writer each: eye margin 56 -> 84 mV (c2+0.9 .. +2.9), rate 2,133 -> 2,400 MT/s (c2+4.4 .. +5.6)
   const tE = T('c2+0.9'), tD = T('c2+4.4');

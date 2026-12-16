@@ -63,6 +63,24 @@
  *        stub, chips, odt, cx}], run(tl, [{at, refl}]), chipBox(k, j)}: processor, one data wire, modules edge-on with one
  *        chip per rank, stubs; run() draws amber pulses and red returning reflections (dips + rings); refl 1 → 0.3 = ODT on.
  *
+ * Added with s2_4 "Buffer the data too" (own block, documented there; absolute coordinates):
+ *   P.dbGlyph(parent, cx, cy, s, {color}) -> the data buffer's mark (two opposed triangles: data both ways)
+ *   P.dataBuffer(parent, cx, cy, {w, h, color, pins, label, labelSize}) -> {g, body, glyph, pinsTop, pinsBot, label}:
+ *        THE DATA BUFFER drawn large (white body, family outline, the glyph, pins); "it comes back" in 2.6 (MRDIMM)
+ *   P.moduleBuffers(moduleGroup, {color, s}) -> [{rect, glyph, x, y, X, Y}]: puts the glyph on P.module's db buffers
+ *   P.marginEye(parent, x, y, {w, h, color, full, mv, title, traces}) -> {g, set(mv), readout, ruler, opening(mv)}:
+ *        THE CORNER EYE of Act 2 (P.eye look; opening ∝ mV, full = 200 mV in every scene). 2.2 ends with it at
+ *        (1500, 168), 256 × 182, title "3 modules, 2,400 MT/s", a "measured" pill right of the read-out; 2.4 keeps that.
+ *
+ * Added with s2_1 "The DIMM's bargain" (own block at the end of this file, documented there; absolute coordinates):
+ *   P.dimmFront(parent, x, y, {n, gapK, pitch, h, chipW, chipH, check, color, wireColor, checkWireColor}) -> {g, pcb,
+ *        fingerG, fingers, halves:[{g, wireG, wires, x4, x8, cmd, cmdLines, drops4, drops8, cmdPath, x0, x1}] ×2, fx(k),
+ *        chipY, chipH, fingerY, x0, x1, y0, y1}: THE MODULE'S WIRING, front view (P.module look): two channels, every
+ *        data wire straight down to its own gold finger, check chips (grey) by the centre, command wires up the centre
+ *        gap (room for an RCD in 2.3); x4 and x8 chip sets on the same wires (2.1 splits x8 into x4)
+ *   P.socketTop(parent, cx, cy, {channels, proc, gap, pitch, len, slotW, wirePitch, color}) -> {g, proc, wireG, wires,
+ *        slots:[{rect, fill, x, wire}], ...}: a socket seen from above, one slot per memory channel (12 in 2.1)
+ *
  * Caution: a CSS transform (every anim.js preset except fadeIn/fadeOut/dim/wipe*) REPLACES an SVG transform
  * attribute. Groups placed with transform="translate(...)" (P.cell, P.chip, P.stack, P.module, ...) must be animated
  * with opacity-only presets, or wrapped in a plain <g> that carries the animation.
@@ -1623,5 +1641,103 @@
       },
     };
     return api;
+  };
+})();
+
+/* ---- Added with s2_1 "The DIMM's bargain" (absolute coordinates; no transform attribute on any returned group, so
+ * every anim.js preset is safe on them; additive only) ------------------------------------------------------------------
+ * THE MODULE'S WIRING, front view (storyboard component "mod"; reuse in 2.3 (the RCD goes in the centre gap) and 2.5
+ * (the two channels of one module)):
+ *   P.dimmFront(parent, x, y, {n, gapK, pitch, h, chipW, chipH, chipTop, check, color, checkColor, wireColor,
+ *        checkWireColor}) -> {g, pcb, fingerG, fingers, halves:[A, B], fx(k), chipY, chipH, fingerY, x0, x1, y0, y1}
+ *        A DDR5 server module (P.module look: dark green board, gold fingers, dark chips with a family-colour edge)
+ *        drawn with its wires: every data wire runs straight down from its chip to its own finger. Two halves (the two
+ *        channels), each with n x4 chip positions (4 wires each) on a finger grid of `pitch` px; the `check` x4 chips of
+ *        each half sit next to the centre (grey edge, pale wires). A centre gap of gapK fingers carries each half's
+ *        command wires (two lines up the gap, across above the chips, a drop to every chip).
+ *        Each half: {g, wireG (only the wire paths: use with P.flow), wires (4n paths, left to right; class 'check' on
+ *        check wires), x4:[{g, rect, cx, w, check, label}], x8:[...] (the same wires grouped as n/2 x8 chips, built
+ *        too: show one set), cmd, cmdLines, drops4, drops8, cmdPath {x0, y0, yL, x1} (finger → command line → far
+ *        chip, for a moving command dot), x0, x1}. Everything starts visible: fade in what you need.
+ * THE SOCKET, top view (2.1; reuse where a whole socket's memory is counted, e.g. 2.6):
+ *   P.socketTop(parent, cx, cy, {channels, proc, gap, pitch, len, slotW, wirePitch, color}) -> {g, proc, wireG,
+ *        wires, slots:[{rect, fill, x, wire}] (left to right), x0, x1, y0, y1}: a processor (the P.channel look) with
+ *        channels/2 module slots on each side, one wire per memory channel running under the nearer slots; each
+ *        slot's `fill` (family colour) starts visible: fade it in to "plug" a module. */
+(function () {
+  const P = window.P, el = P.el, col = P.col;
+
+  P.dimmFront = function (parent, x, y, o) {
+    o = o || {};
+    const n = o.n || 10, gapK = o.gapK || 4, p = o.pitch || 13, fw = Math.round(p * 0.7), h = o.h || 400;
+    const chipW = o.chipW || 66, chipH = o.chipH || 110, chipY = y + (o.chipTop || 40), nChk = o.check === undefined ? 2 : o.check;
+    const c = col(o.color || '--ddr'), cc = col(o.checkColor || '--grey'), ink = col('--ink');
+    const wc = o.wireColor || '#8fbdf0', cwc = o.checkWireColor || '#e6e5df';
+    const K = 12 * n + gapK, gx = x + 30, W = 60 + K * p - (p - fw);
+    const fx = (k) => gx + k * p + fw / 2;
+    const fingerY = y + h - 52, chipB = chipY + chipH;
+    const g = el('g', { id: o.id, class: o.cls || 'dimmfront' }, parent);
+    const pcb = el('rect', { x, y, width: W, height: h, rx: 10, fill: '#2f6b4a', class: 'pcb' }, g);
+    const fingerG = el('g', { class: 'fingers' }, g), fingers = [];
+    for (let k = 0; k < K; k++) fingers.push(el('rect', { x: gx + k * p, y: fingerY, width: fw, height: 44, fill: '#d6b25e' }, fingerG));
+    const chip = (parentG, cx, w, chk, lab) => {
+      const cg = el('g', { class: 'dimmchip' }, parentG);
+      const rect = el('rect', { x: cx - w / 2, y: chipY, width: w, height: chipH, rx: 5, fill: '#2b2f36', stroke: chk ? cc : c, 'stroke-width': 4 }, cg);
+      el('circle', { cx: cx - w / 2 + 12, cy: chipY + 12, r: 4, fill: '#6b6f78' }, cg);
+      const label = lab ? P.label(cg, cx, chipY + chipH / 2 + 11, lab, { anchor: 'middle', color: '#ffffff', weight: 600 }) : null;
+      return { g: cg, rect, cx, w, check: chk, label };
+    };
+    const halves = [0, 1].map((hi) => {
+      const hg = el('g', { class: 'dimmhalf' }, g);
+      const wireG = el('g', { class: 'dimmwires' }, hg), cmd = el('g', { class: 'dimmcmd' }, hg);
+      const base = hi === 0 ? 0 : 6 * n + gapK;
+      const isChk = (i) => (hi === 0 ? i >= n - nChk : i < nChk);
+      const wires = [], pos = [];
+      for (let i = 0; i < n; i++) {
+        const b = base + 6 * i, chk = isChk(i);
+        for (let j = 1; j <= 4; j++) {
+          wires.push(el('path', { d: `M${fx(b + j)},${chipB} V${fingerY}`, fill: 'none', stroke: chk ? cwc : wc, 'stroke-width': 4,
+            class: 'wire' + (chk ? ' check' : ''), 'data-chip': i }, wireG));
+        }
+        pos.push({ cx: fx(b + 2.5), chk });
+      }
+      // command wires: the inner finger takes the upper line, so the two never cross
+      const kIn = hi === 0 ? 6 * n + 1 : 6 * n + 2, kOut = hi === 0 ? 6 * n : 6 * n + 3, yU = y + 14, yL = y + 25;
+      const farX = hi === 0 ? pos[0].cx : pos[n - 1].cx;
+      const cmdLines = [[kIn, yU], [kOut, yL]].map(([k, yy]) => el('path', { d: `M${fx(k)},${fingerY} V${yy} H${farX}`, fill: 'none',
+        stroke: ink, 'stroke-width': 3, 'stroke-linejoin': 'round' }, cmd));
+      const x4 = pos.map((q) => chip(hg, q.cx, chipW, q.chk, 'x4'));
+      const x8 = [];
+      for (let m = 0; m < n / 2; m++) x8.push(chip(hg, (pos[2 * m].cx + pos[2 * m + 1].cx) / 2, 6 * p + chipW, pos[2 * m].chk, 'x8'));
+      const drops4 = pos.map((q) => el('line', { x1: q.cx, y1: yL, x2: q.cx, y2: chipY, stroke: ink, 'stroke-width': 4 }, cmd));
+      const drops8 = x8.map((q) => el('line', { x1: q.cx, y1: yL, x2: q.cx, y2: chipY, stroke: ink, 'stroke-width': 4 }, cmd));
+      return { g: hg, wireG, wires, x4, x8, cmd, cmdLines, drops4, drops8, cmdPath: { x0: fx(kOut), y0: fingerY, yL, x1: farX },
+        x0: fx(base) - fw / 2, x1: fx(base + 6 * n - 1) + fw / 2 };
+    });
+    return { g, pcb, fingerG, fingers, halves, fx, chipY, chipH, fingerY, x0: x, x1: x + W, y0: y, y1: y + h };
+  };
+
+  P.socketTop = function (parent, cx, cy, o) {
+    o = o || {};
+    const per = (o.channels || 12) / 2, ps = o.proc || 200, gap = o.gap || 100, pitch = o.pitch || 40, len = o.len || 330;
+    const sw = o.slotW || 20, wp = o.wirePitch || 20, c = col(o.color || '--ddr');
+    const g = el('g', { id: o.id, class: o.cls || 'sockettop' }, parent);
+    const wireG = el('g', { class: 'sockwires' }, g), slotG = el('g', { class: 'sockslots' }, g);
+    const proc = el('g', { class: 'sockproc' }, g);
+    el('rect', { x: cx - ps / 2, y: cy - ps / 2, width: ps, height: ps, rx: 10, fill: '#3b4252' }, proc);
+    P.label(proc, cx, cy + 10, o.procLabel || 'processor', { anchor: 'middle', color: '#ffffff', weight: 600 });
+    const slots = [], wires = [];
+    [-1, 1].forEach((sd) => {
+      for (let k = 0; k < per; k++) {
+        const sx = cx + sd * (ps / 2 + gap + k * pitch), wy = cy - ((per - 1) / 2) * wp + k * wp;
+        const wire = el('line', { x1: cx + sd * ps / 2, y1: wy, x2: sx, y2: wy, stroke: c, 'stroke-width': 6, 'stroke-linecap': 'round' }, wireG);
+        const rect = el('rect', { x: sx - sw / 2, y: cy - len / 2, width: sw, height: len, rx: 3, fill: '#f4f2ea', stroke: '#6b6a64', 'stroke-width': 2.5 }, slotG);
+        const fill = el('rect', { x: sx - sw / 2 + 4, y: cy - len / 2 + 5, width: sw - 8, height: len - 10, rx: 2, fill: c }, slotG);
+        wires.push(wire); slots.push({ rect, fill, x: sx, wire });
+      }
+    });
+    slots.sort((a, b) => a.x - b.x);
+    const xs = slots.map((q) => q.x);
+    return { g, proc, wireG, wires, slots, x0: Math.min(...xs) - sw / 2, x1: Math.max(...xs) + sw / 2, y0: cy - len / 2, y1: cy + len / 2 };
   };
 })();
