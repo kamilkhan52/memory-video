@@ -19,6 +19,18 @@
  *   P.bars(parent, {x, y, w, max, ticks, unit, rowH, barH, title, titleX, rows:[{label, value, text, color, tag, tagCls}]})
  *                                                            -> {g, rows, grow(tl, i, at, dur), show(i), xOf(v), axisY}
  *   P.senseArray(parent, x, y, {cols, pitch, blW, blH, cell, rows, bits}) -> {g, wl, cells, bls, sw, sa, setBit(j,v), setCell(j,v), ratio, ...}
+ * Added with s1_4 "The exit" (absolute coordinates, safe with every anim.js preset):
+ *   P.bankDie(parent, x, y, {cols, rows, tw, th, pins, wireLen, consumers}) -> {g, tiles:[{g, rect, glow, cons}], spine,
+ *        spineLine, wires, ...}: a die seen from the top, bank tiles around a shared datapath, pins and data wires out
+ *   P.exitGlyph(parent, x, cy, kind, {colors}) -> {g, wires, w}; kind shared | private | stack | serial | sram
+ *   P.ladder(parent, {x, y, w, step, glyphX, labelX, rungs:[{key, label, fams:[{name, color}], glyph, sub, slot}]})
+ *        -> THE LADDER (recurring component 6): rungs bottom-up by wire length and sharing (slot 0 DDR on DIMMs,
+ *        1 GDDR/LPDDR, 2 HBM; P.ladder.STD), extendable past both ends (add(P.ladder.CXL) slot -1, add(P.ladder.SRAM)
+ *        slot 3). API: frame(tl, at), show(tl, key, at), add(spec), flow(tl, key, at, dur), focus(tl, key, at),
+ *        instant(), yOf(slot), get(key). Same look in 1.4, 5.1, 6.1: reuse it, do not redraw it.
+ * Added with s1_1 (same look as senseArray; absolute coordinates):
+ *   P.refreshArray(parent, x, y, {rows, cols, pitchX, pitchY, cell}) -> {g, cells[r][c], wls, setLevel(r,c,v), center(r,c), rowY(r), ...}
+ *   P.cellCloseup(parent, cx, cy, {box, dots, blTop, blBot})        -> {g, bl, wl, sw, box, fill, dots, setLevel(v), setSwitch(u), setWL(u), setBL(u), ...}
  *
  * Caution: a CSS transform (every anim.js preset except fadeIn/fadeOut/dim/wipe*) REPLACES an SVG transform
  * attribute. Groups placed with transform="translate(...)" (P.cell, P.chip, P.stack, P.module, ...) must be animated
@@ -606,6 +618,324 @@
       bits.forEach((b, j) => { api.setBit(j, 0.5); api.setCell(j, b); });
       return api;
     },
+
+    /* ---- Added for s1_4 (the exit; THE LADDER). Absolute coordinates, no transform attribute on returned groups. ---- */
+
+    /** A die seen from the top with its banks: `rows` × `cols` bank tiles (the s1_2 tile look: bitline stripes and a
+     *  sense-amplifier strip), split in two halves around a horizontal shared datapath strip ("spine"), data pins on the
+     *  right edge and `pins` data wires leaving to the right (length o.wireLen). o.consumers: a small square per bank
+     *  (a compute unit in a compute-in-memory die; style it yourself: start hidden). Every tile has a glow rect (amber,
+     *  opacity 0) to drive per frame. o: cols 8, rows 4, tw 84, th 72, gx 12, gy 12, pad 24, spineH 52, pins 16,
+     *  pinPitch 9, wireLen 330, wireColor '--grey'.
+     *  Returns {g, body, tiles:[{g, rect, glow, cons, x, y}], spine, spineLine (dot path along the spine), pins (group
+     *  of pads), wires (group of <line>, use with P.flow), x0, x1, y0, y1, spineY, wireX0, wireX1}. */
+    bankDie(parent, x, y, o) {
+      o = o || {};
+      const C = o.cols || 8, R = o.rows || 4, tw = o.tw || 84, th = o.th || 72, gx = o.gx || 12, gy = o.gy || 12;
+      const pad = o.pad || 24, sH = o.spineH || 52, n = o.pins || 16, pp = o.pinPitch || 9, wl = o.wireLen || 330;
+      const ink = col('--cell');
+      const g = el('g', { id: o.id, class: o.cls || 'bankdie' }, parent);
+      const top = Math.ceil(R / 2), W = C * tw + (C - 1) * gx + 2 * pad, H = R * th + R * gy + sH + 2 * pad;
+      const body = el('rect', { x, y, width: W, height: H, rx: 10, fill: '#f1f0ea', stroke: ink, 'stroke-width': 4, class: 'diebody' }, g);
+      const spineTop = y + pad + top * th + top * gy, spineY = spineTop + sH / 2;
+      const spine = el('rect', { x: x + pad, y: spineTop, width: W - pad, height: sH, rx: 4,
+        fill: '#e6e5dd', stroke: ink, 'stroke-width': 2, class: 'diespine' }, g);
+      const spineLine = el('line', { x1: x + pad + 10, y1: spineY + 14, x2: x + W, y2: spineY + 14, stroke: 'none', class: 'diespineline' }, g);
+      const tiles = [];
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+        const tx = x + pad + c * (tw + gx), ty = r < top ? y + pad + r * (th + gy) : spineTop + sH + gy + (r - top) * (th + gy);
+        const tg = el('g', { class: 'dietile' }, g);
+        const rect = el('rect', { x: tx, y: ty, width: tw, height: th, rx: 4, fill: '#ffffff', stroke: ink, 'stroke-width': 3 }, tg);
+        const glow = el('rect', { x: tx + 2, y: ty + 2, width: tw - 4, height: th - 4, rx: 3, fill: col('--amber'), opacity: 0, class: 'dieglow' }, tg);
+        const ns = o.consumers ? 4 : 6;
+        for (let k = 0; k < ns; k++) el('rect', { x: tx + 8 + k * 11, y: ty + 8, width: 6, height: th - 28, fill: ink, opacity: 0.28 }, tg);
+        el('rect', { x: tx + 5, y: ty + th - 15, width: tw - 10, height: 9, rx: 2, fill: ink }, tg);
+        let cons = null;
+        if (o.consumers) cons = el('rect', { x: tx + tw - 30, y: ty + 12, width: 22, height: 22, rx: 3, fill: col('--sram'),
+          stroke: col('--sram'), 'stroke-width': 3, class: 'diecons', opacity: 0 }, tg);
+        tiles.push({ g: tg, rect, glow, cons, x: tx, y: ty });
+      }
+      // data pins on the right edge, wires leaving to the right
+      const pins = el('g', { class: 'diepins' }, g), wires = el('g', { class: 'diewires' }, g);
+      for (let i = 0; i < n; i++) {
+        const py = spineY + (i - (n - 1) / 2) * pp;
+        el('rect', { x: x + W - 8, y: py - 3, width: 16, height: 6, fill: ink }, pins);
+        el('line', { x1: x + W + 8, y1: py, x2: x + W + 8 + wl, y2: py, stroke: col(o.wireColor || '--grey'), 'stroke-width': 3,
+          'stroke-linecap': 'round', class: 'wire' }, wires);
+      }
+      return { g, body, tiles, spine, spineLine, pins, wires, x0: x, x1: x + W, y0: y, y1: y + H, spineY,
+        wireX0: x + W + 8, wireX1: x + W + 8 + wl, wireY0: spineY - (n - 1) / 2 * pp, wireY1: spineY + (n - 1) / 2 * pp };
+    },
+
+    /** Small schematic of one exit (a ladder glyph), centred vertically on cy, starting at x, about w (300) px wide.
+     *  kind: 'shared' (processor, one long bus, four chips hanging on stubs: DDR on DIMMs), 'private' (processor, two
+     *  short wires, one chip each: GDDR orange, LPDDR teal), 'stack' (one package: processor beside a die stack with
+     *  many very short wires: HBM), 'serial' (processor, a long lane with packets, a controller, chips: CXL), 'sram'
+     *  (processor with memory blocks inside it, no off-chip wire). Not to scale: wire lengths are only in order.
+     *  o.colors overrides the family colours ([main] or [first, second] for 'private').
+     *  Returns {g, wires: [<line>] (the data wires, for P.flow), w (drawn width)}. */
+    exitGlyph(parent, x, cy, kind, o) {
+      o = o || {};
+      const g = el('g', { class: 'exitglyph ' + kind }, parent), ink = col('--cell'), wires = [];
+      const proc = (px, w, h) => el('rect', { x: px, y: cy - h / 2, width: w, height: h, rx: 6, fill: '#3b4252', class: 'gproc' }, g);
+      const chip = (px, py, c, w, h) => el('rect', { x: px, y: py, width: w || 34, height: h || 30, rx: 4, fill: '#2b2f36', stroke: c, 'stroke-width': 3, class: 'gchip' }, g);
+      const wire = (x1, y1, x2, y2, c, sw) => { const l = el('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': sw || 4, 'stroke-linecap': 'round', class: 'gwire' }, g); wires.push(l); return l; };
+      let w = 300;
+      if (kind === 'shared') {
+        const c = col((o.colors || ['--ddr'])[0]);
+        proc(x, 66, 92);
+        wire(x + 66, cy - 22, x + 300, cy - 22, c, 5);
+        for (let k = 0; k < 4; k++) {
+          const cx = x + 104 + k * 52;
+          el('line', { x1: cx + 17, y1: cy - 22, x2: cx + 17, y2: cy + 8, stroke: c, 'stroke-width': 3 }, g);
+          chip(cx, cy + 8, c);
+        }
+      } else if (kind === 'private') {
+        const cs = (o.colors || ['--gddr', '--lp']).map(col);
+        proc(x, 66, 92);
+        [[-24, cs[0]], [24, cs[1 % cs.length]]].forEach(([dy, c]) => { wire(x + 66, cy + dy, x + 118, cy + dy, c, 5); chip(x + 118, cy + dy - 15, c); });
+        w = 152;
+      } else if (kind === 'stack') {
+        const c = col((o.colors || ['--hbmc'])[0]);
+        el('rect', { x: x - 12, y: cy - 58, width: 186, height: 116, rx: 10, fill: '#ffffff', stroke: col('--grey'), 'stroke-width': 3, 'stroke-dasharray': '8 6', class: 'gpkg' }, g);
+        proc(x, 66, 92);
+        const sx = x + 96;
+        for (let k = 0; k < 8; k++) el('rect', { x: sx, y: cy - 44 + k * 10, width: 60, height: 7, rx: 2, fill: c }, g);
+        el('rect', { x: sx - 4, y: cy + 38, width: 68, height: 10, rx: 2, fill: col('--grey') }, g);
+        for (let k = 0; k < 13; k++) wire(x + 66, cy - 36 + k * 6, x + 92, cy - 36 + k * 6, c, 2);
+        w = 174;
+      } else if (kind === 'serial') {
+        const c = col((o.colors || ['--cxl'])[0]);
+        proc(x, 66, 92);
+        wire(x + 66, cy - 10, x + 214, cy - 10, c, 4);
+        wire(x + 66, cy + 10, x + 214, cy + 10, c, 4);
+        el('rect', { x: x + 214, y: cy - 30, width: 40, height: 60, rx: 5, fill: '#ffffff', stroke: c, 'stroke-width': 4, class: 'gctrl' }, g);
+        chip(x + 266, cy - 34, c, 34, 28); chip(x + 266, cy + 6, c, 34, 28);
+      } else if (kind === 'sram') {
+        const c = col((o.colors || ['--sram'])[0]);
+        proc(x, 150, 92);
+        for (let k = 0; k < 4; k++) el('rect', { x: x + 14 + k * 33, y: cy - 30, width: 25, height: 60, rx: 3, fill: c, class: 'gsram' }, g);
+        w = 150;
+      }
+      return { g, wires, w };
+    },
+
+    /** THE LADDER (storyboard recurring component 6; 1.4, reprised in 5.1 and 6.1): the exits from the die as rungs
+     *  between two vertical rails, ordered by wire length and sharing: slot 0 (bottom) = the longest, most shared wire
+     *  (DDR on DIMMs), slot 1 = short private wires (GDDR, LPDDR), slot 2 = thousands of very short wires in one
+     *  package (HBM). Act 5 extends it past both ends with add(): slot -1 (below: CXL), slot 3 (above: SRAM).
+     *  Each rung: a white bar between the rails, filled in its family colour(s) (split in equal parts for two
+     *  families), an exit glyph (P.exitGlyph) left of the ladder, a label right of it with the family names in their
+     *  colours ("private wire (GDDR, LPDDR)"), an optional muted second line, and a halo for focus.
+     *  o: x (left rail), w (rail spacing, default 240), y (centre of slot 0), step (slot pitch, default 190), glyphX
+     *  (default x - 370), labelX (default x + w + 40), rungH (24), size (label px, 32), rungs: [spec].
+     *  spec: {key, label, fams: [{name, color}], glyph: kind | null, sub, slot (default: its index)}.
+     *  P.ladder.STD = the three standard rungs (keys ddr, priv, hbm); P.ladder.CXL, P.ladder.SRAM = the Act 5 rungs
+     *  (slots -1 and 3). Everything starts hidden. API (times are anim.js times):
+     *    frame(tl, at, dur)  draws the rails bottom-up and fades in the empty rung outlines (the initial slot range)
+     *    show(tl, key, at)   fills a rung (grows from the left), then its glyph and label; for a rung added beyond the
+     *                        framed range it first draws its rail segments outward (0.5 s) and its outline
+     *    add(spec)           creates a rung at spec.slot (and rail segments up to it), hidden until show()
+     *    flow(tl, key, at, dur, {rate})  data dots along the rung glyph's wires (same on-screen speed on every rung)
+     *    focus(tl, key, at)  dims every other shown rung to 0.3 and lights this rung's halo (held)
+     *    instant()           shows everything already created, with no animation (a scene that opens on the ladder)
+     *    yOf(slot), get(key), rungs, g, rails.
+     *  Rung parts: R = {key, slot, y, g, outline, fillG, glyph, lab, halo}. Animate R.g with opacity presets only if you
+     *  also call focus (focus uses R.g opacity, fill 'forwards'). */
+    ladder(parent, o) {
+      o = o || {};
+      const x = o.x, w = o.w || 240, y0 = o.y, step = o.step || 190, rh = o.rungH || 24, ink = col('--cell');
+      const gX = o.glyphX === undefined ? x - 370 : o.glyphX, lX = o.labelX === undefined ? x + w + 40 : o.labelX;
+      const g = el('g', { id: o.id, class: o.cls || 'ladder' }, parent);
+      const halos = el('g', { class: 'ladhalos' }, g), rails = el('g', { class: 'ladrails' }, g);
+      const yOf = (k) => y0 - k * step;
+      const segs = {};                 // slot -> [left, right] rail segments (from the inner end to the outer end)
+      const seg = (k) => {
+        if (segs[k]) return segs[k];
+        const a = k >= 0 ? yOf(k) + step / 2 : yOf(k) - step / 2, b = k >= 0 ? yOf(k) - step / 2 : yOf(k) + step / 2;
+        segs[k] = [x, x + w].map((rx) => el('line', { x1: rx, y1: a, x2: rx, y2: b, stroke: ink, 'stroke-width': o.railW || 8, class: 'ladrail', opacity: 0 }, rails));
+        return segs[k];
+      };
+      const rungs = [], byKey = {};
+      let framed = null;               // [kmin, kmax] once frame() ran
+      const api = { g, rails, rungs, yOf, get: (k) => (typeof k === 'number' ? rungs[k] : byKey[k]) };
+      api.add = (spec, idx) => {
+        const k = spec.slot === undefined ? (idx === undefined ? rungs.length : idx) : spec.slot, cy = yOf(k);
+        // rail segments from the nearest existing slot out to this one
+        const have = Object.keys(segs).map(Number);
+        if (have.length) { const lo = Math.min(...have), hi = Math.max(...have); for (let j = k; j < lo; j++) seg(j); for (let j = hi + 1; j <= k; j++) seg(j); }
+        seg(k);
+        const R = { key: spec.key, slot: k, y: cy, spec };
+        R.g = el('g', { class: 'ladrung', 'data-key': spec.key }, g);
+        const fams = spec.fams || [];
+        const lab = el('text', { x: lX, y: cy + (spec.sub ? -2 : 11), 'font-size': o.size || 32, 'font-weight': 600, fill: ink, class: 'ladlabel', opacity: 0 }, R.g);
+        const ts = (t, c) => { const s = el('tspan', { fill: c ? col(c) : undefined }, lab); s.textContent = t; };
+        ts(spec.label + (fams.length ? ' (' : ''));
+        fams.forEach((f, i) => { ts(f.name, f.color); if (i < fams.length - 1) ts(', '); });
+        if (fams.length) ts(')');
+        R.lab = lab;
+        if (spec.sub) { R.subLab = P.label(R.g, lX, cy + 38, spec.sub, { size: 30, color: '--muted' }); R.subLab.setAttribute('opacity', 0); }
+        const lw = lab.getComputedTextLength();
+        R.halo = el('rect', { x: (spec.glyph ? gX : x) - 24, y: cy - step / 2 + 6, width: lX + lw + 24 - ((spec.glyph ? gX : x) - 24),
+          height: step - 12, rx: 16, fill: col((fams[0] || {}).color || '--grey'), opacity: 0, class: 'ladhalo' }, halos);
+        R.outline = el('rect', { x: x - 4, y: cy - rh / 2, width: w + 8, height: rh, rx: 5, fill: '#ffffff', stroke: col('--grey'), 'stroke-width': 3, opacity: 0, class: 'ladoutline' }, R.g);
+        R.fillG = el('g', { class: 'ladfill' }, R.g);
+        const nf = Math.max(1, fams.length);
+        for (let i = 0; i < nf; i++) el('rect', { x: x - 4 + i * (w + 8) / nf, y: cy - rh / 2, width: (w + 8) / nf, height: rh, rx: i === 0 || i === nf - 1 ? 5 : 0, fill: col((fams[i] || {}).color || '--grey') }, R.fillG);
+        R.fillG.style.transformBox = 'fill-box'; R.fillG.style.transformOrigin = '0% 50%'; R.fillG.style.transform = 'scaleX(0)';
+        R.glyph = spec.glyph ? P.exitGlyph(R.g, gX, cy, spec.glyph, { colors: fams.map((f) => f.color) }) : null;
+        if (R.glyph) R.glyph.g.setAttribute('opacity', 0);
+        rungs.push(R); if (spec.key) byKey[spec.key] = R;
+        return R;
+      };
+      (o.rungs || []).forEach((s, i) => api.add(s, i));
+      const slotsOf = () => Object.keys(segs).map(Number).sort((a, b) => a - b);
+      api.frame = (tl, at, dur) => {
+        dur = dur === undefined ? 1.2 : dur;
+        const ks = slotsOf(), t0 = tl.T(at), d = dur / ks.length;
+        framed = [ks[0], ks[ks.length - 1]];
+        ks.forEach((k, i) => {
+          segs[k].forEach((ln) => {
+            if (k < 0) { const a = ln.getAttribute('y1'); ln.setAttribute('y1', ln.getAttribute('y2')); ln.setAttribute('y2', a); }  // framed: drawn bottom-up
+            tl.add(ln, { preset: 'fadeIn', at: t0 + i * d, dur: 0.01 });
+            tl.draw(ln, { at: t0 + i * d, dur: d, ease: 'lin' });
+          });
+        });
+        rungs.filter((R) => R.slot >= framed[0] && R.slot <= framed[1]).sort((a, b) => a.slot - b.slot)
+          .forEach((R, i) => tl.add(R.outline, { preset: 'fadeIn', at: t0 + dur * 0.6 + i * 0.25, dur: 0.4 }));
+        return api;
+      };
+      api.show = (tl, key, at) => {
+        const R = api.get(key); let t = tl.T(at);
+        if (!framed || R.slot < framed[0] || R.slot > framed[1]) {
+          const below = framed ? R.slot < framed[0] : R.slot < 0;
+          const ks = slotsOf().filter((k) => (below ? k >= R.slot && (!framed || k < framed[0]) : k <= R.slot && (!framed || k > framed[1])))
+            .sort((a, b) => (below ? b - a : a - b));
+          const d = 0.5 / Math.max(1, ks.length);
+          ks.forEach((k, i) => segs[k].forEach((ln) => { tl.add(ln, { preset: 'fadeIn', at: t + i * d, dur: 0.01 }); tl.draw(ln, { at: t + i * d, dur: d, ease: 'lin' }); }));
+          if (framed) framed = [Math.min(framed[0], R.slot), Math.max(framed[1], R.slot)];
+          tl.add(R.outline, { preset: 'fadeIn', at: t + 0.4, dur: 0.3 });
+          t += 0.5;
+        }
+        tl.add(R.fillG, { kf: [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], at: t, dur: 0.6 });
+        if (R.glyph) tl.add(R.glyph.g, { preset: 'fadeRight', at: t + 0.15, dur: 0.5 });
+        tl.add(R.lab, { preset: 'fadeUp', at: t + 0.3, dur: 0.5 });
+        if (R.subLab) tl.add(R.subLab, { preset: 'fadeUp', at: t + 0.5, dur: 0.5 });
+        R.shownAt = t;
+        return api;
+      };
+      api.flow = (tl, key, at, dur, fo) => {
+        const R = api.get(key); fo = fo || {};
+        if (!R.glyph) return [];
+        const fam = (R.spec.fams || [])[0];
+        return R.glyph.wires.flatMap((ln) => {
+          const L = Math.hypot(ln.x2.baseVal.value - ln.x1.baseVal.value, ln.y2.baseVal.value - ln.y1.baseVal.value);
+          const wg = el('g', { class: 'ladflow' }, R.glyph.g); wg.appendChild(ln.cloneNode()); wg.firstChild.setAttribute('stroke', 'none');
+          return P.flow(tl, wg, { at, dur, rate: fo.rate || 2.2, speed: (fo.pxs || 110) / L, r: fo.r || (L < 40 ? 3 : 5), color: fo.color || '--cell' });
+        });
+      };
+      api.focus = (tl, key, at) => {
+        const R = api.get(key), t = tl.T(at);
+        rungs.filter((Q) => Q !== R && Q.shownAt !== undefined).forEach((Q) => tl.add(Q.g, { kf: [{ opacity: 1 }, { opacity: 0.3 }], at: t, dur: 0.5, fill: 'forwards' }));
+        tl.add(R.halo, { kf: [{ opacity: 0 }, { opacity: 0.14 }], at: t, dur: 0.5, fill: 'forwards' });
+        return api;
+      };
+      api.instant = () => {
+        Object.values(segs).forEach((p) => p.forEach((ln) => ln.setAttribute('opacity', 1)));
+        rungs.forEach((R) => {
+          R.outline.setAttribute('opacity', 1); R.fillG.style.transform = 'scaleX(1)'; R.lab.setAttribute('opacity', 1);
+          if (R.subLab) R.subLab.setAttribute('opacity', 1);
+          if (R.glyph) R.glyph.g.setAttribute('opacity', 1);
+          R.shownAt = -1;
+        });
+        framed = slotsOf().length ? [slotsOf()[0], slotsOf().slice(-1)[0]] : null;
+        return api;
+      };
+      return api;
+    },
+
+    /* ---- Added for s1_1 "A charge that leaks" (absolute coordinates, no transform attribute on the returned group).
+     * Same look as P.senseArray (cell = square box with an amber charge level, switch, wordline above, thin bitline),
+     * so 1.1 hands over to 1.2's opening drawing. */
+
+    /** Refresh array: rows × cols cells in the senseArray style (thin bitlines, a wordline per row, switch, cell box
+     *  with charge level). x, y = left bitline column origin, centre line of row 0. o: rows, cols, pitchX, pitchY, cell.
+     *  Returns {g, cells[r][c] = {box, fill}, wls[r], setLevel(r, c, v), center(r, c) -> [x, y], rowY(r), wlY(r),
+     *  x0, x1, y0, y1, s}. Levels v in 0..1 (start full). */
+    refreshArray(parent, x, y, o) {
+      o = o || {};
+      const R = o.rows || 8, C = o.cols || 6, px = o.pitchX || 110, py = o.pitchY || 64, cs = o.cell || 36;
+      const ink = col('--cell'), amb = col('--amber');
+      const g = el('g', { id: o.id, class: o.cls || 'refresharray' }, parent);
+      const rowY = (r) => y + r * py, wlY = (r) => rowY(r) - 28;
+      const xEnd = x + (C - 1) * px + 66 + cs;
+      const blG = el('g', { class: 'ra-bls' }, g);
+      for (let j = 0; j < C; j++) el('line', { x1: x + j * px + 22, y1: y - 44, x2: x + j * px + 22, y2: rowY(R - 1) + 40,
+        stroke: ink, 'stroke-width': 3 }, blG);
+      const wls = [], cells = [];
+      for (let r = 0; r < R; r++) {
+        wls.push(el('line', { x1: x - 20, y1: wlY(r), x2: xEnd + 20, y2: wlY(r), stroke: ink, 'stroke-width': 3, class: 'ra-wl' }, g));
+        const row = [];
+        for (let j = 0; j < C; j++) {
+          const bx = x + j * px, a = 35 * Math.PI / 180;
+          el('path', { d: `M${bx + 22},${rowY(r)} H${bx + 44} L${bx + 44 + 22 * Math.cos(a)},${rowY(r) - 22 * Math.sin(a)}`,
+            fill: 'none', stroke: ink, 'stroke-width': 3, 'stroke-linecap': 'round' }, g);
+          el('line', { x1: bx + 55, y1: wlY(r), x2: bx + 55, y2: rowY(r) - 16, stroke: ink, 'stroke-width': 2.5 }, g);
+          const box = el('rect', { x: bx + 66, y: rowY(r) - cs / 2, width: cs, height: cs, fill: '#ffffff', stroke: ink, 'stroke-width': 3.5 }, g);
+          const fill = el('rect', { x: bx + 69, y: rowY(r) - cs / 2 + 3, width: cs - 6, height: cs - 6, fill: amb }, g);
+          row.push({ box, fill });
+        }
+        cells.push(row);
+      }
+      return {
+        g, cells, wls, rowY, wlY, s: 1,
+        x0: x - 20, x1: xEnd + 20, y0: y - 44, y1: rowY(R - 1) + 40,
+        center: (r, c) => [x + c * px + 66 + cs / 2, rowY(r)],
+        setLevel(r, c, v) { const f = cells[r][c].fill, hh = (cs - 6) * Math.max(0, Math.min(1, v)); f.setAttribute('y', rowY(r) + cs / 2 - 3 - hh); f.setAttribute('height', hh); },
+      };
+    },
+
+    /** One cell of P.refreshArray drawn large (the zoomed-in cell of 1.1): bitline, wordline, access switch on its
+     *  gate, capacitor box with amber charge level and electron dots, plate symbol under it. cx, cy = centre of the
+     *  box; o.box = box size (default 200; scale s = box / 36 against refreshArray, so the two line up in a zoom).
+     *  Returns {g, bl, wl, sw, box, fill, dots, s, pivot, boxX0, boxX1, boxY0, boxY1, setLevel(v), setSwitch(u 0 open
+     *  ..1 closed), setWL(u), setBL(u)}. Drive the setters from ONE tl.fn. */
+    cellCloseup(parent, cx, cy, o) {
+      o = o || {};
+      const B = o.box || 200, s = B / 36, ink = col('--cell'), amb = col('--amber'), n = o.dots || 6;
+      const g = el('g', { id: o.id, class: o.cls || 'cellcloseup' }, parent);
+      const bx0 = cx - B / 2, by0 = cy - B / 2, blX = bx0 - 44 * s, pvX = blX + 22 * s, wlY = cy - 28 * s;
+      const bl = el('line', { x1: blX, y1: o.blTop || cy - 52 * s, x2: blX, y2: o.blBot || cy + 56 * s, stroke: ink, 'stroke-width': 6, 'stroke-linecap': 'round' }, g);
+      const wl = el('line', { x1: blX - 60, y1: wlY, x2: bx0 + B + 60, y2: wlY, stroke: ink, 'stroke-width': 6 }, g);
+      el('line', { x1: blX, y1: cy, x2: pvX, y2: cy, stroke: ink, 'stroke-width': 6 }, g);
+      el('line', { x1: blX + 33 * s, y1: wlY, x2: blX + 33 * s, y2: cy - 14 * s, stroke: ink, 'stroke-width': 5 }, g);
+      el('circle', { cx: pvX, cy, r: 7, fill: ink }, g);
+      const sw = el('line', { x1: pvX, y1: cy, x2: bx0 - 2, y2: cy, stroke: ink, 'stroke-width': 7, 'stroke-linecap': 'round' }, g);
+      sw.style.transformBox = 'view-box'; sw.style.transformOrigin = `${pvX}px ${cy}px`; sw.style.transform = 'rotate(-35deg)';
+      // plate: from the box bottom to a ground symbol
+      el('path', { d: `M${cx},${by0 + B} V${by0 + B + 34} M${cx - 34},${by0 + B + 34} H${cx + 34} M${cx - 22},${by0 + B + 46} H${cx + 22} M${cx - 10},${by0 + B + 58} H${cx + 10}`,
+        fill: 'none', stroke: ink, 'stroke-width': 5 }, g);
+      const box = el('rect', { x: bx0, y: by0, width: B, height: B, fill: '#ffffff', stroke: ink, 'stroke-width': 7 }, g);
+      const fill = el('rect', { x: bx0 + 7, y: by0 + 7, width: B - 14, height: B - 14, fill: amb }, g);
+      const dots = [], dg = el('g', { class: 'cc-dots' }, g), step = (B - 14) / n;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++)
+        dots.push(el('circle', { cx: bx0 + 7 + step * (j + 0.5), cy: by0 + 7 + step * (i + 0.5), r: Math.min(9, step * 0.22), fill: ink }, dg));
+      const api = {
+        g, bl, wl, sw, box, fill, dots, dotG: dg, s, pivot: [pvX, cy], blX, wlY,
+        boxX0: bx0, boxX1: bx0 + B, boxY0: by0, boxY1: by0 + B,
+        setLevel(v) {
+          v = Math.max(0, Math.min(1, v));
+          const hh = (B - 14) * v, top = by0 + B - 7 - hh;
+          fill.setAttribute('y', top); fill.setAttribute('height', hh);
+          dots.forEach((d) => { const dy = +d.getAttribute('cy') - top; d.setAttribute('opacity', Math.max(0, Math.min(1, (dy - step * 0.15) / (step * 0.3)))); });
+        },
+        setSwitch(u) { sw.style.transform = `rotate(${-35 * (1 - Math.max(0, Math.min(1, u)))}deg)`; },
+        setWL(u) { wl.setAttribute('stroke-width', 6 + 8 * Math.max(0, Math.min(1, u))); },
+        setBL(u) { bl.setAttribute('stroke', u > 0.5 ? amb : ink); bl.setAttribute('stroke-width', 6 + 4 * Math.max(0, Math.min(1, u))); },
+      };
+      api.setLevel(1);
+      return api;
+    },
   };
   const TAGC = {
     vendor: ['#e6e5df', '#4a4a45'], jedec: ['#e6e5df', '#4a4a45'], paper: ['#e6e5df', '#4a4a45'], press: ['#e6e5df', '#4a4a45'],
@@ -621,6 +951,15 @@
     .wirecard td { white-space:nowrap; padding:10px 26px; border-top:1px solid var(--grid); font-family:'IBM Plex Mono', monospace; font-size:30px; color:var(--ink); }
     .wirecard td.rl { font-family:'IBM Plex Sans', sans-serif; color:var(--muted); }
   `;
+  // The ladder's standard rungs (1.4, 6.1) and the Act 5 extensions (5.1 CXL below, 5.2 SRAM above). Scenes may
+  // pass their own specs (other wording, a `sub` line); keep the keys, colours and glyphs.
+  P.ladder.STD = [
+    { key: 'ddr', label: 'shared wire', fams: [{ name: 'DDR on DIMMs', color: '--ddr' }], glyph: 'shared' },
+    { key: 'priv', label: 'private wire', fams: [{ name: 'GDDR', color: '--gddr' }, { name: 'LPDDR', color: '--lp' }], glyph: 'private' },
+    { key: 'hbm', label: 'thousands of short wires', fams: [{ name: 'HBM', color: '--hbmc' }], glyph: 'stack' },
+  ];
+  P.ladder.CXL = { key: 'cxl', slot: -1, label: 'serial link', fams: [{ name: 'CXL', color: '--cxl' }], glyph: 'serial' };
+  P.ladder.SRAM = { key: 'sram', slot: 3, label: 'no off-chip wire', fams: [{ name: 'SRAM', color: '--sram' }], glyph: 'sram' };
   document.head.appendChild(st);
   window.P = P;
 })();

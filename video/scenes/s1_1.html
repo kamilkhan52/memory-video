@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>s1_1 A charge that leaks</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>
+  .src { left: 80px; right: 80px; }
+</style>
+</head>
+<body><div class="stage">
+  <div class="kicker" id="kick">A charge that leaks</div>
+  <svg id="s" class="fig" style="left:0;top:0" width="1920" height="1080"></svg>
+  <div class="src" id="src">Sources: Micron DDR5 datasheet and white paper; SK hynix and Advantech DDR5 datasheets; our simulation (Ramulator 2)</div>
+  <div id="progress"></div>
+</div>
+<script src="../lib/anim.js"></script>
+<script src="../lib/parts.js"></script>
+<script>
+/* Scene 1.1 "A charge that leaks" (docs/script.md 1.1; storyboard row s1_1). Narration cues (build/audio/s1_1.json):
+ *  c0 zoom into that cell: a tiny charge, two problems     c1 a few tens of thousands of electrons when freshly written
+ *  c2 the charge leaks; read and rewrite it: refresh        c3 hence DRAM: dynamic
+ *  c4 DDR5: every cell within 32 ms, twice as often > 85 °C c5 refresh commands pause the whole die: 8 % of bandwidth [sim]
+ *  c6 every DRAM family pays this tax
+ * Phases: A (c0-c4) the array zooms into one cell (P.cellCloseup), electrons, leak, refresh pulses, charge-vs-time
+ * trace; B (c4-c5) zoom back out to the array (P.refreshArray), refresh sweep, 32 ms, then twice as fast above 85 °C;
+ * C (c5-end) refresh commands pause the die while a strip of one DDR5 channel's time fills (blue reading, red
+ * refresh), the red slices gather into 8 % [sim]; 32 Gb die 11 % [sim]; every family refreshes.
+ * One state model drives everything: refresh events (row k mod R) and a leak integral K(t); each cell's level is
+ * exp(-(K(t) - K(last refresh))). Time is slowed and not to scale except where a bracket says so (32 ms, 16 ms);
+ * the strip widths are to scale (8 %, 11 %), the time the cursor spends in a red slice is stretched to be visible. */
+window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 6.75, 12.65, 20.8, 25.55, 34.55, 44.15];
+window.DUR = window.DUR || 48.8;
+
+window.build = function (tl) {
+  const T = tl.T, s = document.getElementById('s'), col = P.col, el = P.el;
+  const ink = col('--cell'), amber = col('--amber'), red = col('--red'), ddr = col('--ddr');
+  const fadeIn = (sel, at, dur) => tl.add(sel, { preset: 'fadeIn', at, dur: dur || 0.5 });
+  const fadeOut = (sel, at, dur) => tl.add(sel, { preset: 'fadeOut', at, dur: dur || 0.4, fill: 'forwards' });
+  const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  tl.add('#kick', { preset: 'fadeIn', at: 0, dur: 0.4 });
+  tl.add('#src', { preset: 'fadeIn', at: 0, dur: 0.4 });
+
+  // arrowhead marker for the leak arrows
+  const defs = el('defs', {}, s);
+  const mk = el('marker', { id: 'ahR', viewBox: '0 0 10 10', refX: 7, refY: 5, markerWidth: 5, markerHeight: 5, orient: 'auto' }, defs);
+  el('path', { d: 'M0,0 L10,5 L0,10 z', fill: red }, mk);
+
+  /* ---------------- the state model: refresh events and leakage ---------------- */
+  const R = 8, C = 6, r0 = 3, c0 = 2, Pd = 4.0, rho = 0.3;           // Pd: slowed refresh period of one row (= 32 ms)
+  const tLeak = T('c2+0.2'), tHot = T('c4+5.3'), tS0 = T('c5+0.9'), t5 = tS0, tTr = T('c5+0.4');   // t5: end of the hot regime
+  const k1 = Math.LN2 / Pd, kHot = 2 * k1, k5 = Math.LN2 / (R * 1.0);
+  const K = (t) => {                                                    // leak integral; no leakage shown before c2
+    if (t <= tLeak) return 0;
+    let v = k1 * (Math.min(t, tHot) - tLeak);
+    if (t > tHot) v += kHot * (Math.min(t, t5) - tHot);
+    if (t > t5) v += k5 * (t - t5);
+    return v;
+  };
+  const ev = [];                                                        // {t, row, pause:[a,b]|null}
+  let kk = 0;
+  for (let e = tLeak + 3.8 - r0 * (Pd / R); e < t5; e += (e < tHot ? Pd / R : Pd / (2 * R))) ev.push({ t: e, row: (kk++) % R });
+  // c5: five refresh commands, one per interval of the channel-time strip (blue 0.6 s, then red 0.4 s on screen)
+  const I5 = 1.0, BLUE = 0.6, NI = 5;
+  for (let i = 0; i < NI; i++) { const a = tS0 + i * I5 + BLUE; ev.push({ t: a, row: (kk++) % R, pause: [a, a + (I5 - BLUE)] }); }
+  const byRow = Array.from({ length: R }, () => []);
+  ev.forEach((e) => byRow[e.row].push(e.t));
+  const lev = (r, t) => {
+    const L = byRow[r];
+    let i = -1;
+    for (let j = 0; j < L.length; j++) if (L[j] <= t) i = j;
+    if (i < 0) return Math.exp(-K(t));
+    const e = L[i];
+    if (t < e + rho) {
+      const pre = i > 0 ? Math.exp(-(K(e) - K(L[i - 1] + rho))) : Math.exp(-K(e));
+      return pre + (1 - pre) * (t - e) / rho;
+    }
+    return Math.exp(-(K(t) - K(e + rho)));
+  };
+  const lastEv = (t) => { let x = null; for (const e of ev) if (e.t <= t) x = e; return x; };
+  const r0ev = byRow[r0];
+  const pulseAt = (list, t, a, b) => list.reduce((m, e) => Math.max(m, smooth((t - e + a) / 0.15) * (1 - smooth((t - e - b) / 0.15))), 0);
+
+  /* ---------------- the array (opens the scene, returns at c4) ---------------- */
+  const AX = 150, AY = 380;
+  // the zooming array is clipped to the left half so it never runs over the labels or the trace
+  const clip = el('clipPath', { id: 'arrClip' }, defs);
+  el('rect', { x: 0, y: 232, width: 970, height: 766 }, clip);
+  const arrClipG = P.g(s, { 'clip-path': 'url(#arrClip)' });
+  const arrOuter = P.g(arrClipG, { id: 'arrOuter' });
+  arrOuter.style.transformBox = 'view-box'; arrOuter.style.transformOrigin = '0px 0px';
+  const arrDim = P.g(arrOuter, { id: 'arrDim' });
+  const dieR = el('rect', { x: 110, y: 316, width: 732, height: 558, rx: 12, fill: '#f6f5ef', stroke: ink, 'stroke-width': 4 }, arrDim);
+  const A = P.refreshArray(arrDim, AX, AY, { rows: R, cols: C, pitchX: 110, pitchY: 62, cell: 36 });
+  const [px0, py0] = A.center(r0, c0);
+  const ring = el('rect', { x: px0 - 30, y: py0 - 30, width: 60, height: 60, rx: 6, fill: 'none', stroke: amber, 'stroke-width': 6 }, arrOuter);
+  const marker = el('path', { d: 'M0,0 L-26,-15 L-26,15 z', fill: ink, opacity: 0 }, arrOuter);
+  P.label(arrOuter, 842, 914, 'die', { anchor: 'end', color: '--muted', weight: 600 });
+
+  /* ---------------- phase A: one cell, close up ---------------- */
+  const Xc = 640, Yc = 600, BOX = 200;
+  const cc = P.cellCloseup(s, Xc, Yc, { box: BOX, dots: 6, blTop: 300, blBot: 900 });
+  const sz = BOX / 36, zoomT = `translate(${Xc - sz * px0}px,${Yc - sz * py0}px) scale(${sz})`;
+  fadeIn(arrOuter, 0, 0.5);
+  tl.add(ring, { kf: [{ opacity: 0 }, { opacity: 1 }], at: 'c0+0.2', dur: 0.4 });
+  tl.add(arrOuter, { kf: [{ transform: 'translate(0px,0px) scale(1)' }, { transform: zoomT }], at: 'c0+0.6', dur: 1.6, ease: 'inout' });
+  fadeOut(arrOuter, 'c0+1.5', 0.6);
+  tl.add(cc.g, { preset: 'fadeIn', at: 'c0+1.5', dur: 0.6 });
+  // part names (0.1 named them: one transistor and one tiny capacitor)
+  const capLab = P.label(s, 770, 520, 'capacitor', { weight: 600 });
+  const trG = P.g(s);
+  P.label(trG, cc.pivot[0] + 20, 680, 'transistor', { anchor: 'middle', weight: 600 });
+  P.label(trG, cc.pivot[0] + 20, 716, '(a switch)', { anchor: 'middle', color: '--muted' });
+  tl.add(capLab, { preset: 'fadeRight', at: 'c0+2.6', dur: 0.5 });
+  tl.add(trG, { preset: 'fadeUp', at: 'c0+3.4', dur: 0.5 });
+  fadeOut(trG, 'c1+4.2');
+  // c1: electrons appear in the freshly written cell (a write pulse: switch closes, bitline carries the charge)
+  fadeIn(cc.dotG, 'c1+0.6', 0.8);
+  const writeT = T('c1+0.2');
+  const eLab = P.g(s);
+  P.label(eLab, 1000, 600, '≈ 20,000–40,000 electrons', { weight: 700, size: 46 });
+  P.label(eLab, 1000, 652, 'when freshly written', { size: 36 });
+  const eTag = P.labelTag(s, 1000, 712, '(6–7 fF cell)', 'analyst estimate; model', { tag: 'est', color: '--muted' });
+  tl.add(eLab, { preset: 'fadeUp', at: 'c1+1.2', dur: 0.6 });
+  tl.add(eTag, { preset: 'fadeUp', at: 'c1+3.2', dur: 0.5 });
+  fadeOut(eTag, 'c2+0.3', 0.4);
+  fadeOut(eLab, 'c2+0.3', 0.4);
+
+  // c2: leakage arrows (red = a loss) and the refresh pulses on the close-up cell
+  const leak = P.g(s);
+  const lp = [`M${Xc + 108},${Yc - 30} C${Xc + 140},${Yc - 30} ${Xc + 152},${Yc - 12} ${Xc + 168},${Yc + 8}`,
+    `M${Xc + 108},${Yc + 60} C${Xc + 140},${Yc + 60} ${Xc + 152},${Yc + 78} ${Xc + 168},${Yc + 98}`,
+    `M${Xc - 60},${Yc + 108} C${Xc - 60},${Yc + 140} ${Xc - 76},${Yc + 154} ${Xc - 96},${Yc + 168}`]
+    .map((d) => el('path', { d, fill: 'none', stroke: red, 'stroke-width': 5, 'stroke-dasharray': '10 8', 'marker-end': 'url(#ahR)' }, leak));
+  P.label(leak, Xc + 180, Yc + 64, 'leaks', { color: red, weight: 600 });
+  tl.add(leak, { preset: 'fadeIn', at: 'c2+0.2', dur: 0.5 });
+  const refLab = P.g(s);
+  P.label(refLab, 110, 210, 'refresh: read the cell, write it back', { weight: 600 });
+  tl.add(refLab, { preset: 'fadeUp', at: 'c2+5.6', dur: 0.5 });
+  // c3: DRAM = dynamic
+  const dram = P.g(s);
+  const dt = el('text', { x: 110, y: 262, 'font-size': 30, fill: ink, 'font-weight': 500 }, dram);
+  dt.innerHTML = '<tspan font-weight="700">DRAM</tspan> = <tspan font-weight="700" id="dyn">dynamic</tspan> random-access memory';
+  tl.add(dram, { preset: 'fadeUp', at: 'c3+0.3', dur: 0.6 });
+  const ul = el('line', { x1: 0, y1: 272, x2: 0, y2: 272, stroke: amber, 'stroke-width': 6, 'stroke-linecap': 'round' }, dram);
+  fadeOut([refLab, dram], 'c4-0.3');
+  fadeOut([cc.g, capLab, leak], 'c4+0.1', 0.5);
+
+  /* ---------------- the trace: charge in this cell against time (c2 to c5) ---------------- */
+  const TR = { x0: 1150, x1: 1800, yF: 360, yE: 700 };
+  const pxs = (TR.x1 - TR.x0) / (tTr - tLeak), xt = (t) => TR.x0 + (t - tLeak) * pxs, vy = (v) => TR.yE - v * (TR.yE - TR.yF);
+  const tp = P.g(s, { id: 'trace' });
+  const hot = el('g', { opacity: 0 }, tp);
+  el('rect', { x: xt(tHot), y: TR.yF - 6, width: TR.x1 - xt(tHot) + 10, height: TR.yE - TR.yF + 6, fill: '#efe9dc' }, hot);
+  P.label(hot, (xt(tHot) + TR.x1 + 10) / 2, TR.yE - 14, '> 85 °C', { anchor: 'middle', weight: 600 });
+  P.label(tp, TR.x0 - 20, 270, 'charge in this cell', { weight: 600 });
+  [[1, 'full'], [0, 'empty']].forEach(([v, t]) => P.label(tp, TR.x0 - 22, vy(v) + 10, t, { anchor: 'end', color: '--muted' }));
+  el('line', { x1: TR.x0 - 10, y1: TR.yF - 10, x2: TR.x0 - 10, y2: TR.yE + 20, stroke: ink, 'stroke-width': 3 }, tp);
+  el('line', { x1: TR.x0 - 10, y1: TR.yE + 20, x2: TR.x1 + 10, y2: TR.yE + 20, stroke: ink, 'stroke-width': 3 }, tp);
+  P.label(tp, TR.x1 + 10, TR.yE + 62, 'time →', { anchor: 'end', color: '--muted' });
+  const tpath = el('path', { d: '', fill: 'none', stroke: amber, 'stroke-width': 6, 'stroke-linejoin': 'round' }, tp);
+  const pen = el('circle', { r: 9, fill: amber, opacity: 0 }, tp);
+  const bracket = (a, b, text) => {
+    const g = el('g', {}, tp), y = TR.yF - 22;
+    el('path', { d: `M${xt(a)},${y + 10} V${y} H${xt(b)} V${y + 10}`, fill: 'none', stroke: ink, 'stroke-width': 3 }, g);
+    P.label(g, (xt(a) + xt(b)) / 2, y - 10, text, { anchor: 'middle', weight: 600 });
+    return g;
+  };
+  // 32 ms: the last full tooth before the label (c4+2.5); 16 ms: the first tooth that starts above 85 °C
+  const tB32 = T('c4+2.5');
+  let i32 = 0; for (let i = 0; i + 1 < r0ev.length; i++) if (r0ev[i + 1] <= tB32 && r0ev[i + 1] < tHot) i32 = i;
+  const b32 = bracket(r0ev[i32], r0ev[i32 + 1], '32 ms');
+  const i16 = r0ev.findIndex((e) => e > tHot);
+  const b16 = bracket(r0ev[i16], r0ev[i16 + 1], '16 ms');
+  fadeIn(tp, 'c2+0.6', 0.5);
+  fadeIn(b32, 'c4+2.5', 0.4);
+  tl.add(hot, { kf: [{ opacity: 0 }, { opacity: 1 }], at: tHot, dur: 0.5 });
+  fadeIn(b16, r0ev[i16] + 0.15, 0.4);
+  fadeOut(tp, 'c5+0.4', 0.4);
+
+  /* ---------------- phase B: back out to the array; the refresh sweep ---------------- */
+  tl.add(arrOuter, { kf: [{ transform: zoomT }, { transform: 'translate(0px,0px) scale(1)' }], at: 'c4+0.1', dur: 1.4, ease: 'inout', fill: 'forwards' });
+  tl.add(arrOuter, { kf: [{ opacity: 0 }, { opacity: 1 }], at: 'c4+0.1', dur: 0.6, fill: 'forwards' });
+  const ddrLab = P.g(s);
+  P.labelTag(ddrLab, 110, 210, 'DDR5: every cell rewritten within 32 ms', 'vendor spec', { tag: 'vendor', weight: 600 });
+  const hotLab = P.labelTag(s, 110, 256, 'every 16 ms above 85 °C', 'vendor spec', { tag: 'vendor', weight: 600 });
+  tl.add(ddrLab, { preset: 'fadeUp', at: 'c4+2.5', dur: 0.5 });
+  tl.add(hotLab, { preset: 'fadeUp', at: tHot, dur: 0.5 });
+  fadeOut([ddrLab, hotLab], 'c5+0.0');
+
+  /* ---------------- phase C: the die pauses; the channel's time ---------------- */
+  const pauseFr = el('rect', { x: 104, y: 310, width: 744, height: 570, rx: 14, fill: col('--red-l'), 'fill-opacity': 0.55,
+    stroke: red, 'stroke-width': 7, opacity: 0 }, s);
+  s.insertBefore(pauseFr, arrClipG.nextSibling);
+  const pLab = P.label(s, 110, 210, 'refresh command: the whole die pauses', { weight: 600 });
+  tl.add(pLab, { preset: 'fadeUp', at: ev[ev.length - NI].t, dur: 0.4 });
+  fadeOut(pLab, 'c6+0.2');
+
+  const SX0 = 940, SX1 = 1800, SW = SX1 - SX0, S1 = 430, SH = 70, S2 = 610;
+  const iw = SW / NI, bw = iw * 0.92, rw = iw * 0.08;                 // 16 Gb die: 8 % of the time refreshing [sim]
+  const st = P.g(s, { id: 'strip' });
+  P.label(st, SX0, 350, 'time on one DDR5 channel (32 wires)', { weight: 600 });
+  el('rect', { x: SX0, y: S1, width: SW, height: SH, fill: '#ffffff', stroke: col('--grid'), 'stroke-width': 2 }, st);
+  const blues = [], reds = [];
+  for (let i = 0; i < NI; i++) {
+    blues.push(el('rect', { x: SX0 + i * iw, y: S1, width: 0, height: SH, fill: ddr }, st));
+    reds.push(el('rect', { x: SX0 + i * iw + bw, y: S1, width: 0, height: SH, fill: red }, st));
+  }
+  const readLab = P.label(st, SX0 + 14, S1 + 46, 'reading', { color: '#ffffff', weight: 600 });
+  readLab.setAttribute('opacity', 0);
+  const cursor = el('line', { x1: SX0, y1: S1 - 12, x2: SX0, y2: S1 + SH + 12, stroke: ink, 'stroke-width': 4, opacity: 0 }, st);
+  const rfLab = P.label(st, SX0 + bw + rw / 2, S1 - 16, 'refresh', { anchor: 'middle', color: red, weight: 600 });
+  const lab16 = P.labelTag(st, SX1, S1 - 16, '16 Gb die: 8 %', 'sim', { tag: 'sim', weight: 600, anchor: 'end' });
+  fadeIn(st, 'c5+0.7', 0.4);
+  fadeIn(rfLab, ev[ev.length - NI].t, 0.3);
+  const tR0 = T('c5+6.1'), tR1 = T('c5+7.0');
+  fadeOut(rfLab, tR0, 0.3);
+  tl.add(lab16, { preset: 'fadeUp', at: 'c5+7.1', dur: 0.5 });
+  // second strip: 32 Gb die, longer pause per command, 11 % [sim]
+  const st2 = P.g(s, { id: 'strip2' });
+  el('rect', { x: SX0, y: S2, width: SW, height: SH, fill: ddr }, st2);
+  const red2 = el('rect', { x: SX0 + SW * 0.89, y: S2, width: SW * 0.11, height: SH, fill: red }, st2);
+  red2.style.transformBox = 'fill-box'; red2.style.transformOrigin = '100% 50%';
+  P.labelTag(st2, SX1, S2 - 16, '32 Gb die: 11 %', 'sim', { tag: 'sim', weight: 600, anchor: 'end' });
+  [[0, '0 %'], [0.5, '50 %'], [1, '100 %']].forEach(([f, t]) => {
+    el('line', { x1: SX0 + f * SW, y1: S2 + SH, x2: SX0 + f * SW, y2: S2 + SH + 12, stroke: ink, 'stroke-width': 3 }, st2);
+    P.label(st2, SX0 + f * SW, S2 + SH + 46, t, { anchor: f === 0 ? 'start' : f === 1 ? 'end' : 'middle', color: '--muted' });
+  });
+  P.labelTag(st2, SX0, S2 + SH + 110, '32 Gb die: longer pause per command, 410 ns', 'vendor spec', { tag: 'vendor' });
+  tl.add(st2, { preset: 'fadeIn', at: 'c5+8.2', dur: 0.5 });
+  tl.add(red2, { kf: [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], at: 'c5+8.5', dur: 0.8 });
+
+  // c6: every family refreshes (four small arrays with their own sweep), and the per-bank refresh note
+  const fams = [['DDR', '--ddr'], ['LPDDR', '--lp'], ['GDDR', '--gddr'], ['HBM', '--hbmc']];
+  const minis = fams.map(([name, c], i) => {
+    const x = 110 + (i % 2) * 382, y = 316 + Math.floor(i / 2) * 288, g = P.g(s, { class: 'mini' });
+    g.style.transformBox = 'fill-box'; g.style.transformOrigin = '50% 50%';
+    el('rect', { x, y, width: 350, height: 260, rx: 12, fill: '#ffffff', stroke: col(c), 'stroke-width': 5 }, g);
+    P.label(g, x + 20, y + 46, name, { color: col(c), weight: 700 });
+    const cells = [];
+    for (let r = 0; r < 3; r++) for (let j = 0; j < 7; j++) {
+      const cx = x + 26 + j * 44, cy = y + 80 + r * 56;
+      el('rect', { x: cx, y: cy, width: 30, height: 30, fill: '#ffffff', stroke: ink, 'stroke-width': 2.5 }, g);
+      cells.push({ r, f: el('rect', { x: cx + 2, y: cy + 2, width: 26, height: 26, fill: amber }, g), cy });
+    }
+    const sweep = el('line', { x1: x + 14, x2: x + 336, y1: y + 80, y2: y + 80, stroke: ink, 'stroke-width': 6, 'stroke-linecap': 'round' }, g);
+    return { g, cells, sweep, y, ph: i * 0.37 };
+  });
+  minis.forEach((m, i) => tl.add(m.g, { preset: 'pop', at: T('c6+0.4') + i * 0.15, dur: 0.4, ease: 'back' }));
+  fadeOut(arrOuter, 'c6+0.1', 0.4);
+  const pb = P.labelTag(s, 110, 960, 'refreshing one bank per group: 6–9 % faster (maker’s simulation)', 'vendor white paper', { tag: 'vendor', color: '--muted' });
+  tl.add(pb, { preset: 'fadeUp', at: 'c6+1.2', dur: 0.5 });
+
+  /* ---------------- one writer for every continuous quantity ---------------- */
+  const pauseOf = (t) => ev.reduce((m, e) => (e.pause ? Math.max(m, smooth((t - e.pause[0]) / 0.06) * (1 - smooth((t - e.pause[1]) / 0.06))) : m), 0);
+  tl.fn(0, 1e6, (p, t) => {
+    // the array: every cell's level, the sweep marker, the wordline of the row being refreshed
+    for (let r = 0; r < R; r++) {
+      const v = lev(r, t);
+      for (let c = 0; c < C; c++) A.setLevel(r, c, v);
+      const w = ev.reduce((m, e) => (e.row === r ? Math.max(m, smooth((t - e.t + 0.02) / 0.05) * (1 - smooth((t - e.t - (e.pause ? 0.4 : 0.16)) / 0.06))) : m), 0);
+      A.wls[r].setAttribute('stroke-width', 3 + 6 * w);
+    }
+    const le = lastEv(t);
+    if (le && t >= T('c4+0.8')) { marker.setAttribute('opacity', 1); marker.setAttribute('transform', `translate(${AX - 44},${A.wlY(le.row)})`); }
+    else marker.setAttribute('opacity', 0);
+    // the close-up cell: its level, and the switch/wordline/bitline during the write (c1) and each refresh of row r0
+    cc.setLevel(lev(r0, t));
+    const pu = Math.max(pulseAt([writeT], t, 0.15, 0.9), pulseAt(r0ev.filter((e) => e < T('c4')), t, 0.15, rho + 0.15));
+    cc.setSwitch(pu); cc.setWL(pu); cc.setBL(pu);
+    leak.querySelectorAll('path').forEach((pth) => pth.setAttribute('stroke-dashoffset', -((t * 30) % 18)));
+    // DRAM underline under "dynamic"
+    const dyn = document.getElementById('dyn');
+    if (dyn) {
+      const bb = dyn.getBBox(), u = smooth((t - T('c3+2.2')) / 0.6);
+      ul.setAttribute('x1', bb.x); ul.setAttribute('x2', bb.x + bb.width * u); ul.setAttribute('opacity', u > 0 ? 1 : 0);
+    }
+    // the trace of the close-up cell's charge
+    const tt = Math.min(t, tTr);
+    let d = '';
+    if (tt > tLeak) {
+      const n = Math.ceil((tt - tLeak) / 0.03);
+      for (let k = 0; k <= n; k++) { const u = tLeak + (tt - tLeak) * k / n; d += (k ? 'L' : 'M') + xt(u).toFixed(1) + ',' + vy(lev(r0, u)).toFixed(1); }
+    }
+    tpath.setAttribute('d', d);
+    pen.setAttribute('opacity', t > tLeak && t < tTr + 0.5 ? 1 : 0);
+    pen.setAttribute('cx', xt(Math.max(tLeak, tt))); pen.setAttribute('cy', vy(lev(r0, Math.max(tLeak, tt))));
+    // die pause (red frame) and the dimmed array during each refresh command
+    const pz = pauseOf(t);
+    pauseFr.setAttribute('opacity', pz);
+    arrDim.setAttribute('opacity', 1 - 0.5 * pz);
+    // the strip: a cursor fills it interval by interval (blue reading, red refresh); then the red slices gather
+    const q = (t - tS0) / I5, i = Math.floor(q), u = q - i;
+    const g = smooth((t - tR0) / (tR1 - tR0));
+    for (let j = 0; j < NI; j++) {
+      let fb = 0, fr = 0;
+      if (j < i) { fb = 1; fr = 1; } else if (j === i && q >= 0) { fb = Math.min(1, u / BLUE); fr = u > BLUE ? (u - BLUE) / (I5 - BLUE) : 0; }
+      blues[j].setAttribute('width', bw * fb + (fb >= 1 ? 1 : 0));
+      reds[j].setAttribute('width', rw * fr + (fr >= 1 && j < NI - 1 ? 1 : 0));
+      blues[j].setAttribute('x', SX0 + j * iw + (j * bw - j * iw) * g);
+      reds[j].setAttribute('x', SX0 + j * iw + bw + ((NI * bw + j * rw) - (j * iw + bw)) * g);
+    }
+    readLab.setAttribute('opacity', clamp((t - tS0 - 0.35) / 0.2, 0, 1));
+    const cx = q < 0 ? SX0 : q >= NI ? SX1 : SX0 + i * iw + (u < BLUE ? bw * u / BLUE : bw + rw * (u - BLUE) / (I5 - BLUE));
+    cursor.setAttribute('x1', cx); cursor.setAttribute('x2', cx);
+    cursor.setAttribute('opacity', q >= 0 && q < NI + 0.2 ? 1 : 0);
+    // the four families' sweeps (c6)
+    minis.forEach((m) => {
+      const ph = ((t * 0.5 + m.ph) % 1 + 1) % 1, sy = m.y + 64 + ph * 3 * 56;
+      m.sweep.setAttribute('y1', sy); m.sweep.setAttribute('y2', sy);
+      m.cells.forEach((c) => {
+        const rp = (c.r + 0.5) / 3, since = ((ph - rp) % 1 + 1) % 1, v = Math.exp(-Math.LN2 * since);
+        c.f.setAttribute('y', c.cy + 2 + 26 * (1 - v)); c.f.setAttribute('height', 26 * v);
+      });
+    });
+  });
+};
+</script>
+</body></html>

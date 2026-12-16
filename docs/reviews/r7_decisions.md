@@ -110,3 +110,10 @@ viewer m1, m14; narrative m4, m5).** Exact text:
 - Narrative m2, m7, n3, n4: storyboard notes (3.4 visual reset; held beats for silent items; 6.2 crowding; 2.1 term
   load) → `video/storyboard.md`.
 - Architect m2, n1–n5: "no change needed" findings.
+
+## Addendum (triage owner, after the reviser, 2026-12-16)
+The reviser landed at 4,243 words (23 over 4,220) after the allowed drops. Two light trims applied: 4.6 viewer m4 in a
+shorter form that keeps the link ("That needs no silicon under the wires and reaches farther, so stacks can sit back from
+the processor's edge.", −7) and 2.4's spoken unit back to the dial (−4, viewer n4 declined for budget). Result **4,233
+words, 258 cues, ≈ 32.1 min**. The other candidates (6.1 tanks line, 4.3 viewer m10 clause, 5.1 pin-count recall, 4.2
+interposer line) carry the story's devices or a defined term and are kept; the ceiling for draft 9 is **4,240**.

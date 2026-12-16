@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>s1_4 The exit</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>
+  .src { left: 80px; right: 80px; }
+</style>
+</head>
+<body><div class="stage">
+  <div class="kicker" id="kick">The exit</div>
+  <svg id="s" class="fig" style="left:0;top:0" width="1920" height="1080"></svg>
+  <div class="src" id="src">Sources: SK hynix, Hot Chips 2024; SemiAnalysis 2024</div>
+  <div id="progress"></div>
+</div>
+<script src="../lib/anim.js"></script>
+<script src="../lib/parts.js"></script>
+<script>
+/* Scene 1.4 "The exit" (docs/script.md 1.4; storyboard row s1_4). Narration cues (build/audio/s1_4.json):
+ *  c0 one bank is slow, a chip has many; if each had its own way out ... far more than its pins carry
+ *  c1 a compute-in-memory die: about 500 GB/s inside, 32 at its pins
+ *  c2 the exit (the wires out of the chip) is the bottleneck: data wires x bits per second per wire / 8
+ *  c3 each memory type is a different exit; they form a ladder
+ *  c4 long shared wires; short private wires; thousands of very short wires in one package
+ *  c5 each step buys bandwidth or energy, gives up capacity or the freedom to swap a part
+ *  c6 start with the longest, most shared wires
+ * Phases: A (c0-c2) die with banks around a shared datapath, pins and data wires; banks take turns, then every bank
+ * busy with its own compute unit; peak bars 512 vs 32 GB/s; the exit and the formula. B (c3-end) THE LADDER
+ * (P.ladder, recurring component 6) builds rung by rung; the trade arrow; focus on the bottom rung. */
+window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 9.8, 17.8, 26.2, 31.75, 40.7, 47.6];
+window.DUR = window.DUR || 53.5;
+
+window.build = function (tl) {
+  const T = tl.T, s = document.getElementById('s'), col = P.col, el = P.el;
+  const ink = col('--cell'), grey = col('--grey'), orange = col('--gddr'), violet = col('--sram');
+  const fadeIn = (sel, at, dur) => tl.add(sel, { preset: 'fadeIn', at, dur: dur || 0.5 });
+  const fadeOut = (sel, at, dur) => tl.add(sel, { preset: 'fadeOut', at, dur: dur || 0.4, fill: 'forwards' });
+  const span = (sel, a, b, preset) => { tl.add(sel, { preset: preset || 'fadeUp', at: a, dur: 0.5 }); fadeOut(sel, b); };
+  const slotY = 205;
+
+  tl.add('#kick', { preset: 'fadeIn', at: 0, dur: 0.4 });
+  tl.add('#src', { preset: 'fadeIn', at: 0, dur: 0.4 });
+
+  /* ---------------- Phase A: the die, its banks and its exit ---------------- */
+  const phA = P.g(s, { id: 'phA' });
+  const dieG = P.g(phA, { id: 'dieG' });
+  const D = P.bankDie(dieG, 110, 250, { consumers: true, wireLen: 330 });
+  const tiles = D.tiles;
+  // in-strip label of the shared datapath (upper half of the strip; the data dots run in its lower half)
+  const spLab = P.label(dieG, D.x0 + 40, D.spineY + 2, 'shared datapath', { size: 30, color: '--muted', weight: 600 });
+  // hypothetical "own way out" for every bank: dashed outlines where the compute units will sit
+  const hyp = P.g(dieG, { id: 'hyp' });
+  tiles.forEach((tt) => el('rect', { x: +tt.cons.getAttribute('x'), y: +tt.cons.getAttribute('y'), width: 22, height: 22, rx: 3,
+    fill: 'none', stroke: violet, 'stroke-width': 3, 'stroke-dasharray': '5 4' }, hyp));
+  // data dots: along the shared datapath and out along the pin wires (same speed in px/s; constant: the pins never change)
+  const spG = P.g(dieG); spG.appendChild(D.spineLine.cloneNode());
+  const flowA = T('c0+1.2'), flowB = T('c3+0.4');
+  P.flow(tl, spG, { at: flowA, dur: flowB - flowA, rate: 2, speed: 150 / 780, r: 6, color: '--cell' });
+  P.flow(tl, D.wires, { at: flowA, dur: flowB - flowA, rate: 0.9, speed: 150 / 330, r: 4, color: '--cell' });
+
+  // build-in (c0)
+  fadeIn(D.body, 'c0', 0.5);
+  tl.add(tiles.map((tt) => tt.g), { preset: 'pop', at: 'c0+0.1', dur: 0.35, stagger: 0.02, ease: 'back' });
+  tiles.forEach((tt) => { tt.g.style.transformBox = 'fill-box'; tt.g.style.transformOrigin = '50% 50%'; });
+  fadeIn([D.spine, spLab], 'c0+0.5', 0.5);
+  fadeIn(D.pins, 'c0+0.7', 0.4);
+  tl.draw(D.wires.querySelectorAll('line'), { at: 'c0+0.8', dur: 0.5, stagger: 0.01 });
+
+  // label slot (c0): one bank, many banks taking turns, "if each had its own way out"
+  const lA = P.label(s, D.tiles[0].x, slotY, 'one bank', { weight: 600 });
+  const lAt = el('path', { d: `M${D.tiles[0].x + 42},${slotY + 14} V${D.tiles[0].y - 8}`, stroke: ink, 'stroke-width': 3 }, s);
+  span([lA, lAt], 'c0+0.5', 'c0+2.3');
+  const lB = P.label(s, 110, slotY, 'a chip has many banks; they take turns on one shared datapath', { weight: 600 });
+  span(lB, 'c0+2.4', 'c0+4.4');
+  const lC = P.label(s, 110, slotY, 'if each bank had its own way out …', { weight: 600 });
+  span(lC, 'c0+4.6', 'c1+0.1');
+  fadeIn(hyp, 'c0+4.8', 0.6);
+  const pinsLab = P.label(s, D.wireX1 + 30, D.spineY + 10, 'the pins', { weight: 600, color: '--muted' });
+  span(pinsLab, 'c0+6.6', 'c2-0.1', 'fadeLeft');
+  tl.add(D.wires.querySelectorAll('line'), { kf: [{ strokeWidth: 3 }, { strokeWidth: 6 }, { strokeWidth: 3 }], at: 'c0+6.8', dur: 1.0, fill: 'none' });
+
+  // c1: the compute-in-memory die: every bank gets its own consumer; the pins stay as they were
+  const lD = P.label(s, 110, slotY, 'a die built to compute inside its banks (GDDR6-based)', { weight: 600 });
+  span(lD, 'c1+0.3', 'c2+0.1');
+  tl.add(tiles.map((tt) => tt.cons), { preset: 'pop', at: 'c1+0.5', dur: 0.35, stagger: 0.015, ease: 'back' });
+  tiles.forEach((tt) => { tt.cons.style.transformBox = 'fill-box'; tt.cons.style.transformOrigin = '50% 50%'; });
+  fadeOut(hyp, 'c1+1.0', 0.3);
+  tl.add(D.wires.querySelectorAll('line'), { kf: [{ stroke: grey }, { stroke: orange }], at: 'c1+0.5', dur: 0.8 });
+
+  // bank glow: one writer for every tile, a function of t only
+  const tOne = T('c0+0.5'), tWave = T('c0+2.4'), tTurn = tWave + 1.0, tHyp = T('c0+4.8'), tCim = T('c1+0.6');
+  const perm = []; { let sd = 11; const idx = tiles.map((_, i) => i); while (idx.length) { sd = (sd * 16807) % 2147483647; perm.push(idx.splice(sd % idx.length, 1)[0]); } }
+  const turn = (t) => perm[Math.floor((t - tTurn) / 0.3) % perm.length];
+  const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  tl.fn(0, 1e6, (p, t) => {
+    tiles.forEach((tt, i) => {
+      const c = i % 8, r = Math.floor(i / 8);
+      let v = 0;
+      if (t >= tOne && t < tWave) v = i === 0 ? 0.2 + 0.4 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (t - tOne) / 1.6)) : 0;
+      else if (t >= tWave && t < tTurn) v = 0.6 * Math.max(0, 1 - Math.abs(t - tWave - 0.08 * c - 0.03 * r - 0.1) / 0.22);
+      else if (t >= tTurn) {
+        const busy = 0.32 + 0.2 * Math.sin(2 * Math.PI * (1.3 * t + (i * 0.618) % 1));
+        const k = smooth((t - tCim) / 0.8);
+        const tn = turn(t) === i ? 0.6 : 0;
+        v = (1 - k) * tn + k * busy;
+      }
+      tt.glow.setAttribute('opacity', v.toFixed(3));
+    });
+  });
+
+  // peak bars (c1): inside, all banks vs at the pins; from zero on a real GB/s axis
+  const B = P.bars(s, { x: 470, y: 790, w: 1100, max: 600, ticks: [0, 100, 200, 300, 400, 500, 600],
+    rowH: 62, barH: 36, title: 'peak bandwidth during bursts, GB/s', titleX: 110,
+    rows: [
+      { label: 'inside, all banks', value: 512, color: '--sram', labelColor: '--ink', tag: 'vendor spec', tagCls: 'vendor' },
+      { label: 'at the pins', value: 32, color: '--gddr', labelColor: '--ink', tag: 'vendor spec', tagCls: 'vendor' },
+    ] });
+  fadeIn(B.g.querySelector('.barsaxis'), 'c1+3.0');
+  fadeIn(B.g.querySelector('.barstitle'), 'c1+3.0');
+  fadeIn(B.rows.map((r) => r.lab), 'c1+3.2', 0.4);
+  B.grow(tl, 0, 'c1+3.6', 1.4);
+  B.grow(tl, 1, 'c1+6.0', 0.6);
+  fadeOut(B.g, 'c2+3.4', 0.5);
+
+  // c2: the exit is the bottleneck; the formula
+  tl.add(dieG, { kf: [{ opacity: 1 }, { opacity: 0.4 }], at: 'c2+0.3', dur: 0.6, fill: 'forwards' });
+  // keep the wires bright: lift them out of the dimmed die into their own layer
+  const wiresTop = P.g(phA); wiresTop.appendChild(D.wires);
+  const bx = D.wireX1 + 22, by0 = D.wireY0 - 12, by1 = D.wireY1 + 12;
+  const brk = el('path', { d: `M${bx - 12},${by0} H${bx} V${by1} H${bx - 12}`, fill: 'none', stroke: ink, 'stroke-width': 4 }, phA);
+  tl.draw(brk, { at: 'c2+0.1', dur: 0.5 });
+  const ex1 = P.label(phA, bx + 26, D.spineY - 34, 'the exit:', { weight: 700, size: 34 });
+  const ex2 = P.label(phA, bx + 26, D.spineY + 8, 'the wires out of the chip', { color: '--muted' });
+  const ex3 = P.label(phA, bx + 26, D.spineY + 50, 'the bottleneck', { weight: 700, size: 34 });
+  tl.add(ex1, { preset: 'fadeLeft', at: 'c2+0.2', dur: 0.5 });
+  tl.add(ex2, { preset: 'fadeLeft', at: 'c2+1.0', dur: 0.5 });
+  tl.add(ex3, { preset: 'fadeLeft', at: 'c2+2.6', dur: 0.5 });
+  tl.add(D.wires.querySelectorAll('line'), { kf: [{ strokeWidth: 3 }, { strokeWidth: 6 }, { strokeWidth: 3 }], at: 'c2+1.1', dur: 1.0, fill: 'none' });
+
+  // formula, built term by term as it is said
+  const fy = 880, fs = 44, parts = [
+    ['bandwidth (GB/s)', '--ink', 600, 'c2+4.0'], [' = ', '--muted', 500, 'c2+4.0'], ['data wires', '--gddr', 700, 'c2+5.0'],
+    [' × ', '--muted', 500, 'c2+5.8'], ['Gb/s per wire', '--ink', 700, 'c2+5.8'], [' ÷ 8', '--ink', 700, 'c2+7.4'],
+  ];
+  const fG = P.g(phA, { id: 'formula' });
+  const fT = parts.map(([t, c, w]) => { const e = P.label(fG, 0, fy, t, { size: fs, color: c, weight: w }); e.style.whiteSpace = 'pre'; return e; });
+  const fw = fT.reduce((a, e) => a + e.getComputedTextLength(), 0);
+  let fx = 960 - fw / 2;
+  fT.forEach((e, i) => { e.setAttribute('x', fx); fx += e.getComputedTextLength(); tl.add(e, { preset: 'fadeUp', at: parts[i][3], dur: 0.5 }); });
+  const gloss = P.label(fG, 960 + fw / 2, fy + 56, '(8 bits = 1 byte)', { anchor: 'end', color: '--muted' });
+  tl.add(gloss, { preset: 'fadeUp', at: 'c2+7.7', dur: 0.5 });
+  tl.add(D.wires.querySelectorAll('line'), { kf: [{ strokeWidth: 3 }, { strokeWidth: 6 }, { strokeWidth: 3 }], at: 'c2+5.0', dur: 0.9, fill: 'none' });
+
+  fadeOut(phA, 'c3-0.1', 0.6);
+
+  /* ---------------- Phase B: THE LADDER ---------------- */
+  const lE = P.label(s, 110, slotY, 'each memory type: a different exit from the die', { weight: 600 });
+  span(lE, 'c3+0.3', 'c4-0.1');
+  const L = P.ladder(s, { x: 520, w: 240, y: 800, step: 190, glyphX: 150, labelX: 800, rungs: P.ladder.STD });
+  L.frame(tl, 'c3+0.9', 1.4);
+  const procLab = P.label(s, 150 + 33, L.yOf(0) + 80, 'processor', { anchor: 'middle', color: '--muted' });
+  tl.add(procLab, { preset: 'fadeUp', at: 'c4+0.9', dur: 0.5 });
+  L.show(tl, 'ddr', 'c4+0.2');
+  L.show(tl, 'priv', 'c4+3.0');
+  L.show(tl, 'hbm', 'c4+4.7');
+  const end = window.DUR + 1;
+  L.flow(tl, 'ddr', 'c4+0.9', end - T('c4+0.9'));
+  L.flow(tl, 'priv', 'c4+3.6', end - T('c4+3.6'));
+  L.flow(tl, 'hbm', 'c4+5.3', end - T('c4+5.3'), { rate: 1.5 });
+
+  // c5: what each step up buys and gives up
+  const tr = P.g(s, { id: 'trade' });
+  const ax = 1330;
+  const arr = el('path', { d: `M${ax},${L.yOf(0) + 80} V${L.yOf(2) - 70}`, stroke: ink, 'stroke-width': 5, fill: 'none' }, tr);
+  const head = el('path', { d: `M${ax - 16},${L.yOf(2) - 46} L${ax},${L.yOf(2) - 74} L${ax + 16},${L.yOf(2) - 46}`, stroke: ink, 'stroke-width': 5, fill: 'none', 'stroke-linejoin': 'round' }, tr);
+  tl.draw(arr, { at: 'c5+0.1', dur: 0.8 });
+  tl.add(head, { preset: 'fadeIn', at: 'c5+0.8', dur: 0.3 });
+  const t1 = P.g(tr), t2 = P.g(tr);
+  P.label(t1, ax + 34, L.yOf(2) - 20, 'each step up buys', { color: '--muted' });
+  P.label(t1, ax + 34, L.yOf(2) + 22, 'bandwidth or energy', { weight: 700 });
+  P.label(t2, ax + 34, L.yOf(1) + 10, 'and gives up', { color: '--muted' });
+  P.label(t2, ax + 34, L.yOf(1) + 52, 'capacity, or the freedom', { weight: 700 });
+  P.label(t2, ax + 34, L.yOf(1) + 92, 'to swap a part', { weight: 700 });
+  tl.add(t1, { preset: 'fadeLeft', at: 'c5+0.6', dur: 0.5 });
+  tl.add(t2, { preset: 'fadeLeft', at: 'c5+3.0', dur: 0.5 });
+  fadeOut(tr, 'c6+0.1', 0.5);
+
+  // c6: start at the bottom rung; the footnote of the ladder
+  L.focus(tl, 'ddr', 'c6+0.4');
+  const fn = P.labelTag(s, 110, slotY, 'each rung: the same cell, in a die designed around its exit', 'estimate', { tag: 'est', weight: 600 });
+  tl.add(fn, { preset: 'fadeUp', at: 'c6+0.9', dur: 0.6 });
+};
+</script>
+</body></html>
