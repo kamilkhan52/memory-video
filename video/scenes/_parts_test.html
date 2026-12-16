@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../lib/video.css">
+</head>
+<body><div class="stage">
+  <div class="kicker">Parts test</div>
+  <div class="headline">Same cell, different wires</div>
+  <svg id="s" class="fig" style="left:0;top:0" width="1920" height="1080"></svg>
+  <div class="src">Sources: our drawings · test scene <span class="tag model">model</span> <span class="tag vendor">vendor spec</span></div>
+  <div id="progress"></div>
+</div>
+<script src="../lib/anim.js"></script>
+<script src="../lib/parts.js"></script>
+<script>
+window.DUR = 6;
+window.build = function (tl) {
+  const s = '#s';
+  P.cell(s, 160, 330, 1.2);
+  P.chip(s, 420, 300, {label: 'DDR5', sub: 'x8', color: '--ddr'});
+  P.chip(s, 640, 300, {label: 'GDDR7', sub: 'x32', color: '--gddr', w: 180});
+  P.stack(s, 900, 280, {dies: 12, base: true, tsv: 6, label: 'HBM3E stack', w: 260, dieH: 12, gap: 5});
+  P.stack(s, 1260, 330, {dies: 4, color: '--lp', label: 'LPDDR5X package', w: 240});
+  const b1 = P.bus(s, {x1: 200, y1: 640, x2: 1000, y2: 640, n: 8, pitch: 14, color: '--ddr', id: 'b1'});
+  const b2 = P.bus(s, {x1: 1100, y1: 600, x2: 1100, y2: 760, n: 32, pitch: 9, color: '--hbmc', width: 2, id: 'b2'});
+  P.flow(tl, b1, {at: 0.5, dur: 5, speed: 0.6, rate: 2});
+  P.flow(tl, b2, {at: 0.5, dur: 5, speed: 1.2, rate: 2, r: 3, color: '#fff'});
+  const c = P.card('.stage', {x: 1180, y: 600, rows: ['wires × rate', 'chips per wire', 'GB/s'],
+    cols: [{name: 'DDR5 module', color: '--ddr', cells: ['64 × 6.4', '1–2 ranks', '51.2']},
+           {name: 'GDDR7', color: '--gddr', cells: ['32 × 28', '1', '112']}]});
+  tl.add(P.cardCol(c, 1), {preset: 'fadeLeft', at: 1, dur: 0.8});
+};
+</script>
+</body></html>
