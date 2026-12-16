@@ -180,6 +180,78 @@
       return d;
     },
     cardCol(card, i) { return host(card).querySelectorAll(`[data-col="${i}"]`); },
+
+    /** A memory module seen from the front: a PCB with `chips` packages in one row (two rows if rows: 2), an optional
+     *  centre chip (RCD / CKD) and optional small data buffers (db: true, one per pair of chips) along the edge
+     *  connector. Returns the group; chips have class 'mchip', buffers 'mdb', the centre chip 'mrcd'. */
+    module(parent, x, y, o) {
+      o = o || {};
+      const w = o.w || 1000, h = o.h || 190, c = col(o.color || '--ddr'), n = o.chips || 10;
+      const g = el('g', { transform: `translate(${x},${y})`, id: o.id, class: o.cls }, parent);
+      el('rect', { x: 0, y: 0, width: w, height: h, rx: 8, fill: '#2f6b4a', class: 'pcb' }, g);      // board
+      // edge connector: gold fingers with a key notch
+      const fy = h - 26, nf = 60, notch = Math.round(nf * 0.48);
+      for (let i = 0; i < nf; i++) {
+        if (i === notch) continue;
+        el('rect', { x: 14 + i * (w - 28) / nf, y: fy, width: (w - 28) / nf - 4, height: 22, fill: '#d6b25e' }, g);
+      }
+      const cw = o.chipW || 70, ch = o.chipH || 90, mid = o.rcd ? 110 : 0;
+      const span = w - 60 - mid, step = span / n;
+      for (let i = 0; i < n; i++) {
+        let cx = 30 + i * step + (step - cw) / 2;
+        if (o.rcd && i >= n / 2) cx += mid;
+        el('rect', { x: cx, y: 24, width: cw, height: ch, rx: 5, fill: '#2b2f36', stroke: c, 'stroke-width': 3, class: 'mchip', 'data-i': i }, g);
+        if (o.db && i % 2 === 0) {
+          const bx = cx + (step + cw) / 2 - 26;
+          el('rect', { x: bx, y: 24 + ch + 12, width: 52, height: 24, rx: 3, fill: '#ffffff', stroke: c, 'stroke-width': 3, class: 'mdb' }, g);
+        }
+      }
+      if (o.rcd) {
+        const rx = 30 + (n / 2) * step + (mid - 90) / 2;
+        el('rect', { x: rx, y: 34, width: 90, height: 70, rx: 5, fill: '#ffffff', stroke: c, 'stroke-width': 4, class: 'mrcd' }, g);
+        P.label(g, rx + 45, 80, o.rcd === true ? 'RCD' : o.rcd, { anchor: 'middle', size: 30, weight: 700, color: c });
+      }
+      if (o.label) P.label(g, w / 2, h + 44, o.label, { anchor: 'middle', size: 30, weight: 600 });
+      return g;
+    },
+
+    /** Package cut-away seen from the side: a substrate, a processor die and memory stacks beside it on an optional
+     *  silicon layer (interposer or bridge). o.stacks = number of stacks on each side. */
+    package2p5(parent, x, y, o) {
+      o = o || {};
+      const g = el('g', { transform: `translate(${x},${y})`, id: o.id, class: o.cls }, parent);
+      const sW = o.stackW || 120, gap = 24, pW = o.procW || 360, k = o.stacks || 1;
+      const W = 2 * k * (sW + gap) + pW + 80;
+      el('rect', { x: 0, y: 220, width: W, height: 46, rx: 4, fill: '#7d6b4f', class: 'substrate' }, g);   // organic substrate
+      if (o.silicon !== false) el('rect', { x: 30, y: 196, width: W - 60, height: 22, fill: col('--grey'), class: 'interposer' }, g);
+      const px = 40 + k * (sW + gap);
+      el('rect', { x: px, y: 110, width: pW, height: 84, rx: 4, fill: '#3b4252', class: 'proc' }, g);
+      P.label(g, px + pW / 2, 162, o.procLabel || 'processor', { anchor: 'middle', color: '#ffffff', size: 30, weight: 600 });
+      for (let s = 0; s < 2 * k; s++) {
+        const sx = s < k ? 40 + s * (sW + gap) : px + pW + gap + (s - k) * (sW + gap);
+        const nd = o.dies || 8, sh = nd * 12 + 9 * 1.4;
+        P.stack(g, sx, 196 - sh, { dies: nd, w: sW, dieH: 9, gap: 3, base: true, tsv: 3, cls: 'pstack' });
+      }
+      return g;
+    },
+
+    /** "tokens per second, at most" counter with a reference tick (the 12-channel DDR5 socket). Returns {g, set(v)}.
+     *  Horizontal bar from 0 to max on a linear scale. */
+    gauge(parent, x, y, o) {
+      o = o || {};
+      const w = o.w || 640, max = o.max || 30, c = col(o.color || '--ddr');
+      const g = el('g', { transform: `translate(${x},${y})`, id: o.id }, parent);
+      el('rect', { x: 0, y: 0, width: w, height: 36, rx: 6, fill: col('--grey-l') }, g);
+      const bar = el('rect', { x: 0, y: 0, width: 0, height: 36, rx: 6, fill: c, class: 'gbar' }, g);
+      if (o.ref !== undefined) {
+        const rx = w * o.ref / max;
+        el('line', { x1: rx, y1: -14, x2: rx, y2: 50, stroke: col('--grey'), 'stroke-width': 4, class: 'gref' }, g);
+        P.label(g, rx, 86, o.refLabel || `socket ≈ ${o.ref}`, { anchor: 'middle', size: 30, color: '--muted' });
+      }
+      const val = P.label(g, w + 20, 30, '', { size: 34, weight: 700, mono: true, color: c });
+      P.label(g, 0, -20, o.title || 'tokens per second, at most', { size: 30, color: '--muted' });
+      return { g, set(v) { bar.setAttribute('width', Math.max(0, w * Math.min(v, max) / max)); val.textContent = v.toFixed(o.dec || 0); } };
+    },
   };
 
   // Wire-card styles (kept here so every scene gets the same card)

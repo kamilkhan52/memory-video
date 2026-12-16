@@ -24,9 +24,13 @@ window.build = function (tl) {
   const b2 = P.bus(s, {x1: 1100, y1: 600, x2: 1100, y2: 760, n: 32, pitch: 9, color: '--hbmc', width: 2, id: 'b2'});
   P.flow(tl, b1, {at: 0.5, dur: 5, speed: 0.6, rate: 2});
   P.flow(tl, b2, {at: 0.5, dur: 5, speed: 1.2, rate: 2, r: 3, color: '#fff'});
-  const c = P.card('.stage', {x: 1180, y: 600, rows: ['wires × rate', 'chips per wire', 'GB/s'],
+  const c = P.card('.stage', {x: 1180, y: 520, rows: ['wires × rate', 'chips per wire', 'GB/s'],
     cols: [{name: 'DDR5 module', color: '--ddr', cells: ['64 × 6.4', '1–2 ranks', '51.2']},
            {name: 'GDDR7', color: '--gddr', cells: ['32 × 28', '1', '112']}]});
+  P.module(s, 110, 790, {chips: 10, rcd: true, db: true, w: 900, h: 170, label: 'RDIMM-like test', id: 'm1'});
+  P.package2p5(s, 1220, 880, {stacks: 1, procW: 280});
+  const gg = P.gauge(s, 1180, 120, {ref: 9, max: 30, w: 560});
+  tl.fn(0.5, 3, (p) => gg.set(23 * p));
   tl.add(P.cardCol(c, 1), {preset: 'fadeLeft', at: 1, dur: 0.8});
 };
 </script>
