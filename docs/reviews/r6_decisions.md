@@ -146,8 +146,6 @@ Act 5
   first.")
 - Narr m10 + viewer m3, 5.1: "In that same cloud, where memory is half a server's cost, the typical virtual machine
   never touched half the memory it rented."
-- Arch m7 (screen), 5.1: "per GB held: ≈ 0.12–0.23 W (CXL module) against ≈ 0.09 W (128 GB RDIMM) [model]", only after
-  checking the arithmetic against S04 (write it into the Detail); if it does not check, skip.
 - Viewer n6 (screen): cut the silent turnaround item from 5.1's screen (a new concept never spoken).
 - Narr m11, 5.3: "That suits our job with one user, where each byte read is used once, and helps less when many users
   share each read."
@@ -162,8 +160,30 @@ Act 6
 - Viewer n3, n4, n5, n8; narr n1–n4: wording preferences; n8 kept as a budget cut candidate.
 - Arch m11 (LPDDR4X label "slower periphery, lower leakage"): an unsourced cause on screen.
 - Arch m9 (see I1).
+- Arch m7 (CXL "per GB held" label): checked against S04: 128 GB module, 86 pJ/bit × 36 GB/s × 8 = 24.8 W bottom-up,
+  27–31 W vendor → 0.19–0.24 W/GB, against 11.4 W ÷ 128 GB = 0.09 W/GB for the validated RDIMM: about 2–2.7×, close
+  to the per-bit 3–5×. The label would add a new unit to a dense scene for a small change in the reading; declined.
 - Narr m3, m13: production notes (watch the 2.3–2.5 energy dip in the draft render; time 3.4, 3.6, 4.3, 6.1 from audio
   first). Recorded in the storyboard.
 
-## A. Accuracy (r6_accuracy.md)
-(filled in after the report)
+## A. Accuracy (r6_accuracy.md: 0 blocking, 0 major, 10 minor, 8 nit) — all accepted
+- A-m1, 3.4 screen: shade the wire as the narration now defines it: "the wire (I/O rail, termination, processor's end):
+  10.0 of 21.9 [model]"; the RCD (2.2) is its own segment inside "chips and RCD, busy or not". Update F88's screen value
+  and the 3.4 Detail ("12.2 of 21.9" → 10.0 wire + 2.2 RCD).
+- A-m2, 4.4 chart footnote: "DDR5, LPDDR5X: datasheet currents, scaled to typical (estimate); HBM3E: measured, scope not
+  published". Same basis wording on the 3.4 bars' tag if it says "worst case" anywhere.
+- A-m3, 3.4 inset: nominal pairs, "array, per bit (core rail): DDR5 2.4 / LPDDR5X 2.1 pJ"; "output driver (I/O rail):
+  2.8 / 0.3 pJ [model on datasheet values]"; Detail updated to match (S04 intermediate table, nom).
+- A-m4: superseded by I2 (two cues).
+- A-m5, 2.1: "Many server modules use narrower chips, four data wires each: …" (replaces the architect's "Large"; same
+  intent).
+- A-m6, 2.5 screen: "9x4 modules (9 chips per channel, 32 + 4 wires): 12.5 %, weaker correction [vendor spec; model]".
+- A-m7, 2.3: "…only their clock, the wire that reaches every chip, gets a driver: the CKD." (F53)
+- A-m8, 2.1: "The memory in most servers and desktop PCs is DDR, on a plug-in module called a DIMM."
+- A-m9, 6.2 (with I5): "Hundredths of a second for HBM and GDDR, up to about a second and a half for LPDDR, seconds for
+  a server socket, over ten for a CXL card, built for bytes that wait."
+- A-m10, 6.2 screen: plot the second maker's accelerator on the map: "MI455X (announced, August 2026): 432 GB, 23.3 TB/s
+  [press]" (0.019 s, in the HBM/GDDR band). Detail line names S-HBM-25.
+- Nits n1–n5, n7 exactly as the report gives them; n6 (1.2): "And in every family we can check, graphics included, a
+  bank waits about forty-five to sixty nanoseconds before its next row."; n8: correct the Grace row in
+  `docs/studies/s06_map.md` (480 GB at 384 GB/s = 1.25 s) and its results table if it has one.
