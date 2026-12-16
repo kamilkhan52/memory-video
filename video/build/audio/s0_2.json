@@ -1,0 +1,30 @@
+{
+ "cues": [
+  0.6,
+  4.0,
+  7.8,
+  11.9,
+  20.7,
+  27.2,
+  37.5,
+  41.55,
+  48.65,
+  52.35,
+  57.85
+ ],
+ "dur": 62.3,
+ "hash": "c7a0093f81845e46",
+ "lines": [
+  "Two numbers describe any memory.",
+  "Capacity: how many gigabytes fit.",
+  "Bandwidth: how many gigabytes per second come out.",
+  "One job makes both concrete: a language model with seventy billion parameters at one byte each, about seventy gigabytes.",
+  "To produce each new token, roughly a word, it reads every one of those bytes once.",
+  "So capacity decides whether it fits, and bandwidth sets a ceiling: for one user, bandwidth divided by seventy gigabytes, in tokens per second.",
+  "Measured machines reach about sixty to eighty percent of it.",
+  "Serve many users at once, and one read of the model serves them all, but each keeps its own working memory.",
+  "So more capacity means more users.",
+  "Either way, every byte must come out of memory: why not make the chip itself faster?",
+  "The answer starts inside the cell."
+ ]
+}

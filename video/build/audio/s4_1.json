@@ -1,0 +1,18 @@
+{
+ "cues": [
+  0.6,
+  7.85,
+  16.1,
+  23.4,
+  31.3
+ ],
+ "dur": 39.8,
+ "hash": "fcd08331b5acaaa9",
+ "lines": [
+  "The last rung gets bandwidth a different way: many short wires, wide rather than fast.",
+  "Mobile chips tried it first: Wide I/O, a JEDEC standard from 2011, stacked a DRAM die on the processor.",
+  "It saw little use; TSVs were then estimated at forty percent or more of a stacked device's cost.",
+  "The idea took hold beside large graphics processors, where bandwidth mattered more than cost.",
+  "High bandwidth memory, HBM, a 2013 standard, used a thousand and twenty-four wires."
+ ]
+}

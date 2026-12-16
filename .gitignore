@@ -1,5 +1,6 @@
 ops/state/
-video/build/
+video/build/*
+!video/build/audio/
 video/out/*.mp4
 sims/**/build/
 *.pyc

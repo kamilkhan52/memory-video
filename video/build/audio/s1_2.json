@@ -1,0 +1,24 @@
+{
+ "cues": [
+  0.6,
+  10.0,
+  16.8,
+  25.35,
+  32.7,
+  40.7,
+  47.05,
+  57.15
+ ],
+ "dur": 63.5,
+ "hash": "4c8510e5ce1e0070",
+ "lines": [
+  "The second problem is reading it: the chip first opens its row, in DDR5 about eight thousand cells that open together.",
+  "Opening it connects each cell to its bitline, a long wire with far more capacitance than the cell.",
+  "The tiny charge barely moves it, so a sense amplifier waits for that small swing, amplifies it and writes it back.",
+  "A bank is one array, a grid of these rows, with its own sense amplifiers, and a chip has many.",
+  "That wire and that wait, not the pins, set the time to open a row: about fourteen nanoseconds in DDR4.",
+  "In DDR5, whose pins run twice as fast, it is fourteen to sixteen.",
+  "And in every family we can check, graphics included, a bank waits about forty-five to sixty nanoseconds before its next row.",
+  "Same kind of cell, and rows that open at about the same speed."
+ ]
+}

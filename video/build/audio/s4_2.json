@@ -1,0 +1,22 @@
+{
+ "cues": [
+  0.6,
+  5.1,
+  12.1,
+  19.9,
+  27.5,
+  37.5,
+  47.95
+ ],
+ "dur": 56.85,
+ "hash": "d648dd57d6c21868",
+ "lines": [
+  "A thousand wires per stack cannot cross a circuit board.",
+  "So processor and stack sit side by side on wiring as fine as a chip's, usually silicon.",
+  "Either a whole slab under both, an interposer, or small silicon bridges under the wires.",
+  "Either way the wires are made like a chip's top layers, far finer than a board's, and only millimetres long.",
+  "A wire that short needs no termination and no heavy equalisation, so HBM3 can afford to signal at only four tenths of a volt.",
+  "HBM3E, a faster HBM3, is rated near ten gigabits per second per pin; a current accelerator runs it below eight.",
+  "Far slower than GDDR7, but a thousand per stack, and eight stacks in one package."
+ ]
+}

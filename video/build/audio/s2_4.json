@@ -1,0 +1,18 @@
+{
+ "cues": [
+  0.6,
+  7.1,
+  15.8,
+  26.0,
+  35.0
+ ],
+ "dur": 39.15,
+ "hash": "e604269e5a3597e1",
+ "lines": [
+  "The second fix is for the data wires, still direct, so every rank and module loads them.",
+  "A load-reduced module, the LRDIMM, buffers them too: the bus sees one buffer instead of several ranks.",
+  "With three DDR4 modules per memory channel it ran at twenty-four hundred instead of twenty-one hundred, paying in delay, power and price.",
+  "DDR5 servers mostly dropped it: bigger dies, and stacks of dies we will meet shortly, supplied the capacity instead.",
+  "Remember this buffer; it comes back."
+ ]
+}

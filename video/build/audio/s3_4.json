@@ -1,0 +1,42 @@
+{
+ "cues": [
+  0.6,
+  9.25,
+  17.5,
+  23.9,
+  33.55,
+  43.0,
+  52.55,
+  58.8,
+  64.65,
+  72.4,
+  78.65,
+  84.05,
+  87.35,
+  95.35,
+  100.65,
+  108.5,
+  115.25
+ ],
+ "dur": 127.05,
+ "hash": "e54e09fd0217374b",
+ "lines": [
+  "A phone's problem is the opposite of a graphics card's: a small battery, and memory that waits most of the time.",
+  "Its memory, LPDDR, also runs short, soldered wires, but spends them on energy rather than top speed.",
+  "Its I/O runs on half a volt, against one point one for DDR5.",
+  "Its lines are terminated to ground, so a zero draws no current; DDR5 terminates to the supply, where the zero is the costly level.",
+  "And a DDR5 chip keeps its I/O powered while idle, where an idle LPDDR channel nearly switches off.",
+  "Every chip also draws power just to stay ready, so the more memory sits behind a wire, the more each delivered bit pays.",
+  "So count both the same way, with the same memory per channel, including the processor's end of the wire.",
+  "A DDR5 server module: about twenty-two picojoules per bit.",
+  "LPDDR5X on a module, which we meet shortly, with as much memory per channel: about six and a half.",
+  "In the processor's package, with a quarter of the memory behind each wire, under five.",
+  "Reading bits out of each chip's array costs about the same in both.",
+  "The largest part of the gap is the wire.",
+  "DDR5's pins drive a higher voltage into termination, and their circuits stay powered whether or not they are sending.",
+  "Much of the rest is the power its chips and the RCD draw, busy or not.",
+  "At a tenth of full load, closer to a phone's day, the gap widens, because that idle power is paid every second.",
+  "DDR6, previewed in late 2026, borrows its ground-terminated wire.",
+  "LPDDR's price is reach and capacity: its standard has no buffer chips to hide extra loads behind, so one package per channel, on a short, clean path."
+ ]
+}

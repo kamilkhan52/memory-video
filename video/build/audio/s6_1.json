@@ -1,0 +1,26 @@
+{
+ "cues": [
+  0.6,
+  5.7,
+  13.45,
+  20.3,
+  24.9,
+  30.35,
+  38.25,
+  46.8,
+  56.7
+ ],
+ "dur": 67.0,
+ "hash": "bf56aa3ef5301d9d",
+ "lines": [
+  "One public AI rack uses several rungs of the ladder at once.",
+  "It holds twenty terabytes of HBM3E with up to five hundred and seventy-six terabytes per second.",
+  "And seventeen terabytes of LPDDR5X with fourteen terabytes per second.",
+  "Two tanks of nearly equal size, with very different pipes.",
+  "Our job timed one read of the model; now time one read of a whole tank.",
+  "The HBM can be read whole in about a thirtieth of a second; the LPDDR takes about a second.",
+  "The model and each conversation's working memory sit in the HBM; overflow can move to the LPDDR, then to flash.",
+  "Flash answers hundreds of times slower than DRAM and wears with every write: it holds what is written once and read later.",
+  "Bandwidth sets how fast each conversation runs; capacity, in both tanks, sets how many the rack holds at once."
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "cues": [
+  0.6,
+  9.8,
+  17.8,
+  26.2,
+  31.75,
+  40.7,
+  47.6,
+  53.5
+ ],
+ "dur": 58.9,
+ "hash": "445e6ffbbe5e43ca",
+ "lines": [
+  "One bank is slow, but a chip has many; if each had its own way out, together they could deliver far more than its pins carry.",
+  "One die built to compute inside the memory shows it: about five hundred gigabytes per second inside, thirty-two at its pins.",
+  "The exit, the wires out of the chip, is the bottleneck: their bandwidth is data wires times bits per second per wire, over eight.",
+  "Each memory type that follows is a different exit, and they form a ladder.",
+  "Long wires shared by many chips; short private wires; thousands of very short wires inside one package.",
+  "Each step buys bandwidth or energy, and gives up capacity or the freedom to swap a part.",
+  "Each rung keeps the same cell, in a die built around its exit.",
+  "Start with the longest, most shared wires."
+ ]
+}

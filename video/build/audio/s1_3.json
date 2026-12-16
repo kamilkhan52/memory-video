@@ -1,0 +1,34 @@
+{
+ "cues": [
+  0.6,
+  4.25,
+  9.15,
+  17.75,
+  26.0,
+  34.8,
+  43.5,
+  46.45,
+  54.85,
+  59.9,
+  66.0,
+  74.45,
+  81.5
+ ],
+ "dur": 88.75,
+ "hash": "9626d97d94219c56",
+ "lines": [
+  "So speed has to come from doing more at once.",
+  "Once a row is open, its sense amplifiers hold all of it.",
+  "Each read takes a batch of bits per pin from that open row, a prefetch, and sends them out in turn as a burst.",
+  "DDR5's pins run twice as fast as DDR4's, and each read fetches sixteen bits per pin instead of eight.",
+  "In both, the chip hands over one batch about every two and a half nanoseconds: DDR5 doubled the batch, not the pace.",
+  "Graphics memory pays for a faster pace, one batch about every nanosecond, with extra silicon on the path out of the array.",
+  "Its rows open no faster.",
+  "And a DDR5 chip has thirty-two banks that take turns: while one bank opens a row, others serve reads.",
+  "Chips that share one set of command wires form a channel.",
+  "In DDR5, four eight-wire chips make one: thirty-two data wires.",
+  "One burst on those thirty-two wires returns sixty-four bytes, a cache line, the block a processor fetches: the atom.",
+  "Other memories mostly use thirty-two bytes; bigger atoms would move bytes nobody asked for.",
+  "The atom stays fixed, so longer bursts need narrower channels: watch for that rule."
+ ]
+}

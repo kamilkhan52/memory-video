@@ -1,0 +1,32 @@
+{
+ "cues": [
+  0.6,
+  8.75,
+  13.2,
+  25.05,
+  33.35,
+  41.8,
+  53.65,
+  55.9,
+  64.5,
+  72.1,
+  83.3,
+  92.1
+ ],
+ "dur": 102.65,
+ "hash": "664c3a6e8d68395c",
+ "lines": [
+  "An HBM stack is a pile of thinned memory dies on a base die, joined by thousands of TSVs.",
+  "The base die holds the interface and test and repair logic.",
+  "In HBM3, its thousand wires split into sixteen channels, each run as two thirty-two-wire halves, so a request still returns a thirty-two-byte atom.",
+  "In one maker's stacks, four dies work side by side, each serving four of the sixteen channels through its own banks.",
+  "More dies add sets of four that take turns on the same wires, so height adds capacity, not bandwidth.",
+  "One accelerator's eight stacks, each eight dies high, held a hundred and ninety-two gigabytes in all; its successor's twelve-high stacks, two hundred and eighty-eight.",
+  "Now the opening adds up.",
+  "One DDR5 chip has eight data wires; one stack has a thousand and twenty-four, a hundred and twenty-eight times as many.",
+  "Each runs at most about one and a half times as fast as a DDR5 pin: together, about two hundred times.",
+  "Even shared over all twelve dies, that is about fifteen times a DDR5 chip per die: the gain is the wider exit, not just more dies.",
+  "On the wire card: one stack, twenty times a server module's bandwidth, tens of gigabytes, bonded for good.",
+  "On our job, the successor's eight terabytes per second allow at most about a hundred and thirteen tokens per second, against the server socket's nine."
+ ]
+}
