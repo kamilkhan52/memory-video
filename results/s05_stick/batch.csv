@@ -1,0 +1,55 @@
+system,batch,bytes_per_step_GB,fits,aggregate_ceiling_tps
+"Laptop, on-package LPDDR5X 512-bit",1,73.3,True,7.5
+"Laptop, on-package LPDDR5X 512-bit",2,76.0,True,14.4
+"Laptop, on-package LPDDR5X 512-bit",4,81.3,True,26.9
+"Laptop, on-package LPDDR5X 512-bit",8,92.1,True,47.4
+"Laptop, on-package LPDDR5X 512-bit",16,113.5,True,76.9
+"Laptop, on-package LPDDR5X 512-bit",32,156.5,False,111.6
+"Laptop, on-package LPDDR5X 512-bit",64,242.4,False,144.2
+"Laptop, on-package LPDDR5X 512-bit",128,414.2,False,168.7
+"Laptop, on-package LPDDR5X 512-bit",256,757.8,False,184.5
+"Server socket, 12 x DDR5-6400 RDIMM",1,73.3,True,8.4
+"Server socket, 12 x DDR5-6400 RDIMM",2,76.0,True,16.2
+"Server socket, 12 x DDR5-6400 RDIMM",4,81.3,True,30.2
+"Server socket, 12 x DDR5-6400 RDIMM",8,92.1,True,53.4
+"Server socket, 12 x DDR5-6400 RDIMM",16,113.5,True,86.6
+"Server socket, 12 x DDR5-6400 RDIMM",32,156.5,True,125.6
+"Server socket, 12 x DDR5-6400 RDIMM",64,242.4,True,162.2
+"Server socket, 12 x DDR5-6400 RDIMM",128,414.2,True,189.9
+"Server socket, 12 x DDR5-6400 RDIMM",256,757.8,True,207.6
+"Server socket, 16 x MRDIMM-12800",1,73.3,True,22.4
+"Server socket, 16 x MRDIMM-12800",2,76.0,True,43.1
+"Server socket, 16 x MRDIMM-12800",4,81.3,True,80.6
+"Server socket, 16 x MRDIMM-12800",8,92.1,True,142.4
+"Server socket, 16 x MRDIMM-12800",16,113.5,True,230.9
+"Server socket, 16 x MRDIMM-12800",32,156.5,True,335.0
+"Server socket, 16 x MRDIMM-12800",64,242.4,True,432.6
+"Server socket, 16 x MRDIMM-12800",128,414.2,True,506.3
+"Server socket, 16 x MRDIMM-12800",256,757.8,True,553.5
+"Workstation card, GDDR7 512-bit clamshell, 96 GB",1,73.3,True,24.5
+"Workstation card, GDDR7 512-bit clamshell, 96 GB",2,76.0,True,47.2
+"Workstation card, GDDR7 512-bit clamshell, 96 GB",4,81.3,True,88.1
+"Workstation card, GDDR7 512-bit clamshell, 96 GB",8,92.1,True,155.7
+"Workstation card, GDDR7 512-bit clamshell, 96 GB",16,113.5,False,252.5
+"Workstation card, GDDR7 512-bit clamshell, 96 GB",32,156.5,False,366.4
+"Workstation card, GDDR7 512-bit clamshell, 96 GB",64,242.4,False,473.1
+"Workstation card, GDDR7 512-bit clamshell, 96 GB",128,414.2,False,553.8
+"Workstation card, GDDR7 512-bit clamshell, 96 GB",256,757.8,False,605.4
+"Accelerator, HBM3E, 4.8 TB/s, 141 GB",1,73.3,True,65.5
+"Accelerator, HBM3E, 4.8 TB/s, 141 GB",2,76.0,True,126.4
+"Accelerator, HBM3E, 4.8 TB/s, 141 GB",4,81.3,True,236.1
+"Accelerator, HBM3E, 4.8 TB/s, 141 GB",8,92.1,True,417.1
+"Accelerator, HBM3E, 4.8 TB/s, 141 GB",16,113.5,True,676.4
+"Accelerator, HBM3E, 4.8 TB/s, 141 GB",32,156.5,False,981.5
+"Accelerator, HBM3E, 4.8 TB/s, 141 GB",64,242.4,False,1267.3
+"Accelerator, HBM3E, 4.8 TB/s, 141 GB",128,414.2,False,1483.4
+"Accelerator, HBM3E, 4.8 TB/s, 141 GB",256,757.8,False,1621.5
+"Accelerator, HBM3E, 8 TB/s, 288 GB",1,73.3,True,109.2
+"Accelerator, HBM3E, 8 TB/s, 288 GB",2,76.0,True,210.6
+"Accelerator, HBM3E, 8 TB/s, 288 GB",4,81.3,True,393.4
+"Accelerator, HBM3E, 8 TB/s, 288 GB",8,92.1,True,695.1
+"Accelerator, HBM3E, 8 TB/s, 288 GB",16,113.5,True,1127.3
+"Accelerator, HBM3E, 8 TB/s, 288 GB",32,156.5,True,1635.8
+"Accelerator, HBM3E, 8 TB/s, 288 GB",64,242.4,True,2112.2
+"Accelerator, HBM3E, 8 TB/s, 288 GB",128,414.2,False,2472.3
+"Accelerator, HBM3E, 8 TB/s, 288 GB",256,757.8,False,2702.6

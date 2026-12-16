@@ -1,0 +1,9 @@
+system,bw_GBps,capacity_GB,fits_70GB,seconds_to_read_70GB,ceiling_tps_ctx0,ceiling_tps_ctx8k,source
+"Phone, LPDDR5X 64-bit",84.8,24,False,0.833,,,S-XC-33 (TV)
+"Laptop, on-package LPDDR5X 512-bit",546,128,True,0.129,7.7,7.5,S-XC-32 / S-LP-28
+"Server socket, 12 x DDR5-6400 RDIMM",614.4,1536,True,0.115,8.7,8.4,"S-DDR-23 (capacity: 12 x 128 GB, example)"
+"Server socket, 16 x MRDIMM-12800",1638.4,2048,True,0.043,23.2,22.4,"S-DDR-22 (capacity: 16 x 128 GB, example)"
+"Graphics card, GDDR7 512-bit, 32 GB",1792,32,False,0.039,,,S-GD-09
+"Workstation card, GDDR7 512-bit clamshell, 96 GB",1792,96,True,0.039,25.4,24.5,S-GD-10
+"Accelerator, HBM3E, 4.8 TB/s, 141 GB",4800,141,True,0.015,68.0,65.5,S-XC-04
+"Accelerator, HBM3E, 8 TB/s, 288 GB",8000,288,True,0.009,113.3,109.2,S-HBM-23
