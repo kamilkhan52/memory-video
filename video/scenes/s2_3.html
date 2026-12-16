@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>s2_3 One chip listens for the module</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>
+  .src { left: 80px; right: 80px; white-space: nowrap; }
+</style>
+</head>
+<body><div class="stage">
+  <div class="kicker" id="kick">One chip listens for the module</div>
+  <svg id="s" class="fig" style="left:0;top:0" width="1920" height="1080">
+    <defs><filter id="fuzz" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="4"/></filter></defs>
+  </svg>
+  <div class="src" id="src">Sources: Rambus RCD and client clock driver pages; IDT and Micron 2016</div>
+  <div id="progress"></div>
+</div>
+<script src="../lib/anim.js"></script>
+<script src="../lib/parts.js"></script>
+<script>
+/* Scene 2.3 "One chip listens for the module" (docs/script.md 2.3; storyboard row s2_3). Narration cues
+ * (build/audio/s2_3.json; speech ends 30.75 s, audio 32.25 s):
+ *  c0  0.6  command wires: every chip on a channel listens, up to 20 loads   (P.dimmFront with rank 2 dashed behind;
+ *           a command dot runs along one channel's command wire, 20 chips light, counter 0 -> 20)
+ *  c1  9.15 the RCD re-times and re-drives them: one load per module         (RCD pops into the centre gap; a ragged
+ *           command enters, waits for the clock edge, leaves crisp to both channels; counter 20 -> 1; the corner dial
+ *           appears at 4,800 MT/s and ticks to 5,600 with a new RCD)
+ *  c2 20.25 that is a registered module, an RDIMM                            (name; data wires still direct; dial 6,400)
+ *  c3 24.6  costs: a chip, about a clock of delay, a new RCD per speed step   (cost list; timing strip; dial 7,200 ->
+ *           8,000 -> 9,600, a new RCD each step)
+ *  silent 30.9-37.5: the CKD on a PC module (no RCD; clock wire to 8 chips, its edges sag; a CKD restores them).
+ *  window.DUR is extended to 37.5 s (5.25 s past the audio) for this silent item: its last label lands at 34.05 s and holds ≈ 3.5 s.
+ * Layout: label slot top left (baselines 180 / 226 / 272); module (P.dimmFront) at 110,300 (to x 1373); the Act 2
+ * corner at the right as 2.2 leaves it (P.marginEye at 1500,168, 256 x 182) and the rate dial under it (as 2.4's). */
+window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 9.15, 20.25, 24.6];
+window.DUR = window.DUR || 32.25;
+window.DUR = Math.max(window.DUR, 37.5);           // silent CKD item + hold (storyboard "round 7 production notes")
+
+window.build = function (tl) {
+  const T = tl.T, s = document.getElementById('s'), col = P.col, el = P.el;
+  const ink = col('--ink'), ddr = col('--ddr'), amber = col('--amber'), red = col('--red'), grey = col('--grey');
+  const fadeIn = (sel, at, dur) => tl.add(sel, { preset: 'fadeIn', at, dur: dur || 0.5 });
+  const fadeOut = (sel, at, dur) => tl.add(sel, { preset: 'fadeOut', at, dur: dur || 0.4, fill: 'forwards' });
+  const span = (sel, a, b, preset) => { tl.add(sel, { preset: preset || 'fadeUp', at: a, dur: 0.5 }); fadeOut(sel, b); };
+  const box = (e) => { e.style.transformBox = 'fill-box'; e.style.transformOrigin = '50% 50%'; return e; };
+  const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  const LX = 110, LY = [180, 226, 272];                 // the label slot (three baselines)
+  const slot = (k, text, tag, cls, o) => (tag ? P.labelTag(s, LX, LY[k], text, tag, Object.assign({ tag: cls, weight: 600 }, o || {}))
+    : P.label(s, LX, LY[k], text, Object.assign({ weight: 600 }, o || {})));
+  // a point along a polyline at fraction u of its length
+  const polyAt = (pts, u) => {
+    const seg = []; let L = 0;
+    for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; }
+    let d = Math.max(0, Math.min(1, u)) * L;
+    for (let i = 0; i < seg.length; i++) {
+      if (d <= seg[i] || i === seg.length - 1) { const f = seg[i] ? Math.min(1, d / seg[i]) : 0;
+        return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]; }
+      d -= seg[i];
+    }
+    return pts[pts.length - 1];
+  };
+
+  tl.add('#kick', { preset: 'fadeIn', at: 0, dur: 0.4 });
+  tl.add('#src', { preset: 'fadeIn', at: 0, dur: 0.4 });
+
+  /* ================= The Act 2 corner: the eye as 2.2 leaves it, the rate dial under it (as in 2.4) ================= */
+  const corner = P.g(s, { id: 'corner' });
+  const CX = 1500, CY = 168, CW = 256, CH = 182, CC = CX + CW / 2;
+  const eye = P.marginEye(corner, CX, CY, { w: CW, h: CH, mv: 56, title: '3 modules, 2,400 MT/s' });
+  const cpill = P.tag(corner, 0, CY + CH + 50, 'measured', { cls: 'measured' });
+  const eyeRoW = eye.readout.getComputedTextLength();
+  cpill.querySelector('rect').setAttribute('x', CC + eyeRoW / 2 + 14);
+  cpill.querySelector('text').setAttribute('x', CC + eyeRoW / 2 + 28);
+  fadeIn([eye.g, cpill], 0.2, 0.6);
+  const dialG = P.g(corner);
+  const DR = 120, DCY = 640, DMAX = 10000;
+  const dial = P.dial(dialG, CC, DCY, { r: DR, min: 0, max: DMAX, ticks: [0, 5000, 10000], unit: 'MT/s', title: 'RCD generations', value: 0 });
+  const dpill = P.tag(dialG, 0, DCY + 112, 'vendor spec', { cls: 'vendor' });
+  { const w = dpill.w || 180; dpill.querySelector('rect').setAttribute('x', CC - w / 2); dpill.querySelector('text').setAttribute('x', CC - w / 2 + 14); }
+  // one RCD generation per step: the needle steps, a mark stays on the arc, and the module gets a new RCD
+  const GENS = [4800, 5600, 6400, 7200, 8000, 9600];
+  const GAT = ['c1+3.3', 'c1+9.6', 'c2+2.4', 'c3+3.5', 'c3+4.4', 'c3+5.3'].map(T);
+  const marks = GENS.map((v) => {
+    const a = Math.PI + Math.PI * v / DMAX;
+    return el('circle', { cx: CC + (DR - 30) * Math.cos(a), cy: DCY + (DR - 30) * Math.sin(a), r: 7, fill: '#ffffff', stroke: ink, 'stroke-width': 3 }, dialG);
+  });
+  marks.forEach((m, k) => fadeIn(m, GAT[k] + (k ? 0.45 : 0.8), 0.3));
+  fadeIn(dialG, GAT[0] - 0.2, 0.5);
+  tl.fn(0, 1e6, (p, t) => {
+    let v = 0;
+    if (t >= GAT[0]) v = GENS[0] * smooth((t - GAT[0]) / 0.8);
+    for (let k = 1; k < GENS.length; k++) if (t >= GAT[k]) v = GENS[k - 1] + (GENS[k] - GENS[k - 1]) * smooth((t - GAT[k]) / 0.5);
+    dial.set(v);
+    // the read-out shows only the generations themselves (no in-between numbers while the needle moves)
+    let g = -1; GAT.forEach((tt, k) => { if (t >= tt + (k ? 0.25 : 0.8)) g = k; });
+    dial.readout.textContent = g < 0 ? '' : GENS[g].toLocaleString('en-US') + ' MT/s';
+  });
+
+  /* ================= Phase A (c0-c3): the server module and its command wires ================= */
+  const phA = P.g(s, { id: 'phA' });
+  const MX = 110, MY = 300;
+  const D = P.dimmFront(phA, MX, MY, { n: 10, pitch: 9, gapK: 14, chipW: 46, chipTop: 70, chipH: 110, h: 420 });
+  const [HA, HB] = D.halves;
+  [HA, HB].forEach((H) => { H.x8.forEach((q) => q.g.remove()); H.cmd.remove(); });
+  const chipY = D.chipY, chipB = chipY + D.chipH, FY = D.fingerY;
+  // rank 2 sits on the back of the module: dashed chips peeking out behind the front ones
+  const back = P.g(D.g);
+  D.g.insertBefore(back, HA.g);
+  const shadow = (H) => H.x4.map((q) => el('rect', { x: q.cx - q.w / 2 + 10, y: chipY - 22, width: q.w, height: D.chipH, rx: 5,
+    fill: '#1d2128', 'fill-opacity': 0.55, stroke: q.check ? grey : ddr, 'stroke-width': 3, 'stroke-dasharray': '7 5' }, back));
+  const SA = shadow(HA), SB = shadow(HB);
+  // our command wires (one per channel, drawn as one line each): finger -> up the centre gap -> across -> a drop per chip
+  const cmdG = P.g(D.g);
+  D.g.insertBefore(cmdG, HA.g);
+  const fA = D.fx(66), fB = D.fx(67), RX = D.fx(66.5), RCY = (chipY + chipB) / 2, RW = 104, RH = 100;
+  const yC = MY + 22, rTop = RCY - RH / 2, rBot = RCY + RH / 2;
+  const farA = HA.x4[0].cx, farB = HB.x4[9].cx;
+  const line = (d, w) => el('path', { d, fill: 'none', stroke: ink, 'stroke-width': w || 4, 'stroke-linejoin': 'round' }, cmdG);
+  const lowA = line(`M${fA},${FY} V${rBot}`), lowB = line(`M${fB},${FY} V${rBot}`);
+  const midA = line(`M${fA},${rBot} V${rTop}`), midB = line(`M${fB},${rBot} V${rTop}`);
+  const upA = line(`M${fA},${rTop} V${yC} H${farA}`), upB = line(`M${fB},${rTop} V${yC} H${farB}`);
+  const dropsA = HA.x4.map((q) => el('line', { x1: q.cx, y1: yC, x2: q.cx, y2: chipY, stroke: ink, 'stroke-width': 4 }, cmdG));
+  const dropsB = HB.x4.map((q) => el('line', { x1: q.cx, y1: yC, x2: q.cx, y2: chipY, stroke: ink, 'stroke-width': 4 }, cmdG));
+  const cmdA = [lowA, midA, upA, ...dropsA], cmdB = [lowB, midB, upB, ...dropsB];
+  // RCDs: one per generation, each pops in over the last (the first one at "a registering clock driver")
+  const rcdL = P.g(phA);
+  const R = GENS.map(() => P.rcdChip(rcdL, RX, RCY, { w: RW, h: RH }));
+  R.forEach((r, k) => box(r.g));
+  tl.add(R[0].g, { preset: 'pop', at: 'c1+1.4', dur: 0.5, ease: 'back' });
+  for (let k = 1; k < R.length; k++) {
+    tl.add(R[k].g, { preset: 'pop', at: GAT[k], dur: 0.45, ease: 'back' });
+    fadeOut(R[k - 1].g, GAT[k] + 0.3, 0.2);
+    tl.add(R[k].body, { kf: [{ stroke: amber, strokeWidth: 8 }, { stroke: ddr, strokeWidth: 4 }], at: GAT[k], dur: 0.9, fill: 'none' });
+  }
+  const dotsL = P.g(phA);
+
+  // ---- c0: the module, its command wires, 20 loads on one of them ----
+  fadeIn(D.g, 0.3, 0.6);
+  fadeIn(back, 'c0+0.6', 0.6);
+  tl.draw([lowA, midA, upA, lowB, midB, upB], { at: 'c0+1.0', dur: 0.8 });
+  tl.add([...dropsA, ...dropsB], { preset: 'fadeIn', at: 'c0+1.6', dur: 0.4 });
+  const cwL = P.label(phA, MX + 30, MY - 10, 'command wires', { weight: 600 });
+  const r2L = P.label(phA, D.x1, MY - 10, 'dashed: rank 2, on the back', { anchor: 'end', color: '--muted' });
+  fadeIn(cwL, 'c0+1.3'); fadeOut(cwL, 'c1+1.0');
+  fadeIn(r2L, 'c0+2.0'); fadeOut(r2L, 'c1+1.0');
+  tl.add(cmdB, { kf: [{ opacity: 1 }, { opacity: 0.3 }], at: 'c0+2.3', dur: 0.4, fill: 'forwards' });
+  tl.add(cmdB, { kf: [{ opacity: 0.3 }, { opacity: 1 }], at: 'c1+0.3', dur: 0.4, fill: 'forwards' });
+  span(slot(0, 'each command wire: 5–20 chip inputs per channel', 'model', 'model'), 'c0+4.8', 'c1+1.0');
+  // the counter at the module's edge: what the processor's command wire has to drive
+  const cnt = P.g(phA);
+  const AX = RX, AY0 = D.y1 + 8, AY1 = D.y1 + 120;
+  el('path', { d: `M${AX},${AY1} V${AY0 + 16}`, fill: 'none', stroke: ink, 'stroke-width': 4 }, cnt);
+  el('path', { d: `M${AX},${AY0} l-11,18 h22 Z`, fill: ink }, cnt);
+  P.label(cnt, AX - 20, AY1 - 6, 'from the processor', { anchor: 'end', color: '--muted' });
+  const cntT = P.label(cnt, AX + 24, D.y1 + 66, 'loads on this wire:', { weight: 600 });
+  const numG = P.g(cnt);
+  const cntN = P.label(numG, AX + 24 + cntT.getComputedTextLength() + 14, D.y1 + 68, '0', { size: 44, weight: 700, mono: true, color: '#9a6510' });
+  box(numG);
+  fadeIn(cnt, 'c0+2.2', 0.4);
+  fadeOut(cnt, 'c3-0.3', 0.4);
+  tl.add(numG, { kf: [{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], at: 'c0+6.6', dur: 0.6, fill: 'none' });
+  tl.add(numG, { kf: [{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], at: 'c1+7.6', dur: 0.6, fill: 'none' });
+
+  // ---- the moving commands and the chips that hear them (one writer for every chip outline and the counter) ----
+  const dot0 = el('circle', { r: 10, fill: amber, opacity: 0 }, dotsL);
+  const fuzz = el('ellipse', { rx: 14, ry: 30, fill: amber, opacity: 0, filter: 'url(#fuzz)' }, dotsL);
+  const dA = el('circle', { r: 9, fill: amber, opacity: 0 }, dotsL), dB = el('circle', { r: 9, fill: amber, opacity: 0 }, dotsL);
+  const tA0 = T('c0+2.4'), dA0 = 2.6, tLitEnd0 = T('c1+0.3');
+  const tIn = T('c1+4.3'), dIn = 0.6, tOut = T('c1+5.25'), dOut = 1.6, tLitEnd1 = T('c1+7.3');
+  const pA0 = [[fA, FY], [fA, yC], [farA, yC]];
+  const pA1 = [[fA, rTop], [fA, yC], [farA, yC]], pB1 = [[fB, rTop], [fB, yC], [farB, yC]];
+  const tBlink = T('c0+6.6');
+  const put = (c, xy, on) => { c.setAttribute('cx', xy[0]); c.setAttribute('cy', xy[1]); c.setAttribute('opacity', on); };
+  tl.fn(0, 1e6, (p, t) => {
+    // c0: one command runs along channel A's wire (before the RCD)
+    let xA0 = null;
+    const u0 = (t - tA0) / dA0;
+    if (u0 >= 0 && u0 <= 1) { const q = polyAt(pA0, u0); put(dot0, q, 1); if (q[1] <= yC + 0.5) xA0 = q[0]; }
+    else dot0.setAttribute('opacity', 0);
+    if (u0 > 1) xA0 = -1e9;
+    // c1: a ragged command climbs into the RCD, waits for the clock edge, leaves crisp to both channels
+    const ui = (t - tIn) / dIn;
+    if (ui >= 0 && t < tOut - 0.15) { put(fuzz, [RX, FY - (FY - rBot - 20) * smooth(ui)], ui < 1 ? 0.8 : 0.8 * Math.max(0, 1 - (t - tIn - dIn) / 0.2)); }
+    else fuzz.setAttribute('opacity', 0);
+    const uo = (t - tOut) / dOut;
+    let xA1 = null, xB1 = null;
+    if (uo >= 0 && uo <= 1) { const a = polyAt(pA1, uo), b = polyAt(pB1, uo); put(dA, a, 1); put(dB, b, 1);
+      if (a[1] <= yC + 0.5) { xA1 = a[0]; xB1 = b[0]; } }
+    else { dA.setAttribute('opacity', 0); dB.setAttribute('opacity', 0); if (uo > 1) { xA1 = -1e9; xB1 = 1e9; } }
+    // which chips hear a command now
+    let count = 0;
+    const blink = t >= tBlink && t < tBlink + 1.2 ? 0.5 + 0.5 * Math.cos((t - tBlink) * 2 * Math.PI / 0.6) : 1;
+    [[HA, SA, 0], [HB, SB, 1]].forEach(([H, S, h]) => H.x4.forEach((q, i) => {
+      let lit = 0;
+      if (h === 0 && t < tLitEnd0 && xA0 !== null && xA0 <= q.cx + 1) { lit = blink; count += 2; }
+      if (t >= tOut && t < tLitEnd1) {
+        if (h === 0 && xA1 !== null && xA1 <= q.cx + 1) lit = 1;
+        if (h === 1 && xB1 !== null && xB1 >= q.cx - 1) lit = 1;
+      }
+      const base = q.check ? grey : ddr;
+      q.rect.setAttribute('stroke', lit > 0.5 ? amber : base); q.rect.setAttribute('stroke-width', 4 + 3 * lit);
+      S[i].setAttribute('stroke', lit > 0.5 ? amber : base); S[i].setAttribute('stroke-width', 3 + 2 * lit);
+    }));
+    cntN.textContent = t >= T('c1+7.6') ? '1' : t >= tLitEnd0 ? '20' : String(count);
+  });
+
+  // ---- c1: the RCD ----
+  span(slot(0, 'RCD = registering clock driver', null, null, { weight: 700, color: ddr }), 'c1+1.8', 'c1+6.3');
+  span(slot(1, 're-times and re-drives the command wires', null, null, { color: '--muted' }), 'c1+4.3', 'c1+6.3');
+  tl.add(R[0].clock, { kf: [{ stroke: ddr, strokeWidth: 3 }, { stroke: amber, strokeWidth: 7 }, { stroke: ddr, strokeWidth: 3 }], at: 'c1+4.95', dur: 0.6, fill: 'none' });
+  span(slot(0, 'each command wire: 5–20 chip inputs per channel', 'model', 'model'), 'c1+6.6', 'c2-0.3');
+  span(slot(1, '→ 1 load per module, the RCD', 'vendor spec', 'vendor', { color: ddr }), 'c1+7.4', 'c2-0.3');
+  // the processor now drives only the short run to the RCD: one load
+  tl.add([lowA, lowB], { kf: [{ stroke: ink, strokeWidth: 4 }, { stroke: amber, strokeWidth: 7 }], at: 'c1+7.6', dur: 0.4, fill: 'forwards' });
+  const ring = el('rect', { x: RX - RW / 2 - 12, y: RCY - RH / 2 - 12, width: RW + 24, height: RH + 24, rx: 12, fill: 'none', stroke: amber, 'stroke-width': 6 }, phA);
+  tl.add(box(ring), { preset: 'pop', at: 'c1+7.6', dur: 0.4, ease: 'back' });
+  fadeOut(ring, 'c2+1.8');
+
+  // ---- c2: a registered module, an RDIMM; its data wires still run straight to the chips ----
+  span(slot(0, 'RDIMM = registered DIMM', null, null, { weight: 700, color: ddr, size: 38 }), 'c2+0.2', 'c3-0.3');
+  const outline = el('rect', { x: D.x0 - 12, y: D.y0 - 12, width: D.x1 - D.x0 + 24, height: D.y1 - D.y0 + 24, rx: 16, fill: 'none', stroke: amber, 'stroke-width': 5 }, phA);
+  tl.draw(outline, { at: 'c2+0.3', dur: 1.0 });
+  fadeOut(outline, 'c3-0.3');
+  P.flow(tl, HA.wireG, { at: 'c2+0.9', dur: 3.0, rate: 1.5, speed: 0.9, r: 4 });
+  P.flow(tl, HB.wireG, { at: 'c2+0.9', dur: 3.0, rate: 1.5, speed: 0.9, r: 4 });
+  span(P.label(phA, LX, D.y1 + 66, 'data wires: still straight to the chips', { weight: 600, color: ddr }), 'c2+1.2', 'c3-0.3', 'fadeIn');
+
+  // ---- c3: the costs: a chip, about one clock of delay, a new RCD for every speed step ----
+  const c3a = slot(0, 'costs: a chip'), c3b = slot(1, 'about one clock of delay', 'estimate', 'est'),
+    c3c = slot(2, 'RCD generations: 4,800 … 9,600 MT/s', 'vendor spec', 'vendor');
+  tl.add(c3a, { preset: 'fadeUp', at: 'c3+0.5', dur: 0.5 });
+  tl.add(c3b, { preset: 'fadeUp', at: 'c3+1.4', dur: 0.5 });
+  tl.add(c3c, { preset: 'fadeUp', at: 'c3+3.3', dur: 0.5 });
+  fadeOut([c3a, c3b, c3c], 'c3+6.3', 0.5);
+  const ring2 = el('rect', { x: RX - RW / 2 - 12, y: RCY - RH / 2 - 12, width: RW + 24, height: RH + 24, rx: 12, fill: 'none', stroke: amber, 'stroke-width': 6 }, phA);
+  tl.add(box(ring2), { kf: [{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'scale(1)', offset: 0.25 }, { opacity: 1, transform: 'scale(1)', offset: 0.75 }, { opacity: 0, transform: 'scale(1)' }],
+    at: 'c3+0.5', dur: 1.8 });
+  // timing strip: the command leaves the RCD one clock after it arrives
+  const strip = P.g(phA);
+  const X0 = 620, PP = 105, NP = 6, X1 = X0 + NP * PP;
+  const rowY = [[752, 786], [830, 864], [918, 952]];
+  const wave = (hi, lo, a, b) => `M${X0 - 20},${lo} H${a} V${hi} H${b} V${lo} H${X1}`;
+  let cd = `M${X0 - 20},${rowY[0][1]}`;
+  for (let k = 0; k < NP; k++) cd += ` H${X0 + k * PP} V${rowY[0][0]} H${X0 + k * PP + PP / 2} V${rowY[0][1]}`;
+  cd += ` H${X1}`;
+  const clkP = el('path', { d: cd, fill: 'none', stroke: ink, 'stroke-width': 3.5, 'stroke-linejoin': 'round' }, strip);
+  const inP = el('path', { d: wave(rowY[1][0], rowY[1][1], X0 + PP, X0 + 2 * PP), fill: 'none', stroke: amber, 'stroke-width': 5, 'stroke-linejoin': 'round' }, strip);
+  const outP = el('path', { d: wave(rowY[2][0], rowY[2][1], X0 + 2 * PP, X0 + 3 * PP), fill: 'none', stroke: amber, 'stroke-width': 5, 'stroke-linejoin': 'round' }, strip);
+  const sl = P.g(strip);
+  P.label(sl, X0 - 36, rowY[0][1] - 4, 'clock', { anchor: 'end', color: '--muted' });
+  P.label(sl, X0 - 36, rowY[1][1] - 4, 'command in', { anchor: 'end', color: '--muted' });
+  P.label(sl, X0 - 36, rowY[2][1] - 4, 'command out', { anchor: 'end', color: '--muted' });
+  const lag = P.g(strip);
+  [X0 + PP, X0 + 2 * PP].forEach((x) => el('line', { x1: x, y1: 742, x2: x, y2: 960, stroke: grey, 'stroke-width': 2.5, 'stroke-dasharray': '6 6' }, lag));
+  const ay = 886;
+  el('path', { d: `M${X0 + PP + 4},${ay} H${X0 + 2 * PP - 4}`, fill: 'none', stroke: red, 'stroke-width': 4 }, lag);
+  el('path', { d: `M${X0 + PP + 2},${ay} l14,-8 v16 Z M${X0 + 2 * PP - 2},${ay} l-14,-8 v16 Z`, fill: red }, lag);
+  P.label(lag, X0 + 3 * PP + 16, ay + 10, '≈ 1 clock', { color: red, weight: 600 });
+  fadeIn(sl, 'c3+1.5', 0.4);
+  tl.draw(clkP, { at: 'c3+1.6', dur: 0.8, ease: 'lin' });
+  tl.draw(inP, { at: 'c3+2.1', dur: 0.6, ease: 'lin' });
+  tl.draw(outP, { at: 'c3+2.6', dur: 0.6, ease: 'lin' });
+  fadeIn(lag, 'c3+3.0', 0.4);
+
+  // ---- the silent CKD item: hand over to the PC module ----
+  const tK = T('c3+6.3');                                    // 30.9 s: the speech has ended (30.75 s)
+  fadeOut(phA, tK, 0.5);
+  fadeOut(dialG, tK, 0.5);
+  tl.add([eye.g, cpill], { kf: [{ opacity: 1 }, { opacity: 0.3 }], at: tK, dur: 0.5, fill: 'forwards' });
+
+  /* ================= Phase K (silent, 30.9-37.5): the PC module's clock driver ================= */
+  const phK = P.g(s, { id: 'phK' });
+  const K = P.dimmFront(phK, 218, 330, { n: 8, check: 0, pitch: 9, gapK: 14, chipW: 46, chipTop: 70, chipH: 110, h: 360 });
+  K.halves.forEach((H) => { H.x4.forEach((q) => q.g.remove()); H.cmd.remove(); });
+  const kChipY = K.chipY, kFY = K.fingerY, xc = K.fx(54.5), kyC = 330 + 22, kCY = kChipY + K.chipH / 2, KS = 88;
+  const kx8 = [...K.halves[0].x8, ...K.halves[1].x8];
+  const kFarL = kx8[0].cx, kFarR = kx8[kx8.length - 1].cx;
+  const clkG = P.g(K.g);
+  K.g.insertBefore(clkG, K.halves[0].g);
+  const ck = (d) => el('path', { d, fill: 'none', stroke: ink, 'stroke-width': 4, 'stroke-linejoin': 'round' }, clkG);
+  const kLow = ck(`M${xc},${kFY} V${kCY + KS / 2}`), kMid = ck(`M${xc},${kCY + KS / 2} V${kCY - KS / 2}`);
+  const kUpL = ck(`M${xc},${kCY - KS / 2} V${kyC} H${kFarL}`), kUpR = ck(`M${xc},${kyC} H${kFarR}`);
+  const kDrops = kx8.map((q) => el('line', { x1: q.cx, y1: kyC, x2: q.cx, y2: kChipY, stroke: ink, 'stroke-width': 4 }, clkG));
+  const ckd = P.rcdChip(phK, xc, kCY, { w: KS, h: KS, label: 'CKD', clock: false });
+  box(ckd.g);
+  const tK1 = tK + 0.25;                                     // 31.15
+  span(slot(0, 'desktop and laptop modules: no RCD', 'vendor spec', 'vendor'), tK1, 1e3);
+  fadeIn(K.g, tK1 + 0.1, 0.6);
+  tl.draw([kLow, kMid, kUpL, kUpR], { at: tK1 + 0.5, dur: 0.7 });
+  tl.add(kDrops, { preset: 'fadeIn', at: tK1 + 1.0, dur: 0.3 });
+  const clkW = P.label(phK, K.x1 + 16, kyC + 10, 'clock', { weight: 600 });
+  fadeIn(clkW, tK1 + 1.0, 0.4);
+  P.flow(tl, clkG, { at: tK1 + 1.2, dur: 1e3, rate: 1.2, speed: 0.8, r: 5 });
+  // the clock as the farthest chip receives it: edges sag (slow RC edges); the CKD restores sharp edges
+  const ins = P.g(phK);
+  const IX0 = 218, IX1 = K.x1, IY0 = 770, IY1 = 900, IHI = 792, ILO = 878, PER = 130;
+  el('rect', { x: IX0, y: IY0, width: IX1 - IX0, height: IY1 - IY0, rx: 8, fill: '#ffffff', stroke: col('--grid'), 'stroke-width': 2 }, ins);
+  P.label(ins, IX0, IY0 - 16, 'clock at the farthest chip', { color: '--muted' });
+  const wv = el('path', { d: '', fill: 'none', stroke: ddr, 'stroke-width': 4, 'stroke-linejoin': 'round' }, ins);
+  fadeIn(ins, tK1 + 0.7, 0.5);
+  const tFix = tK1 + 1.7, tSharp0 = tFix + 0.3, tSharp1 = tFix + 1.1;
+  tl.add(ckd.g, { preset: 'pop', at: tFix, dur: 0.45, ease: 'back' });
+  span(slot(1, 'from 6,400 MT/s: a clock driver (CKD) on the clock', 'vendor spec', 'vendor', { color: ddr }), tFix - 0.1, 1e3);
+  span(slot(2, 'the clock: the wire that reaches every chip', 'estimate', 'est'), tFix + 1.2, 1e3);
+  tl.fn(0, 1e6, (p, t) => {
+    const k = smooth((t - tSharp0) / (tSharp1 - tSharp0));
+    const tau = Math.exp(Math.log(0.6) * (1 - k) + Math.log(0.05) * k) * (PER / 2);   // RC time constant in px
+    const h = PER / 2, e = Math.exp(-h / tau), a = e / (1 + e), off = (t * 70) % PER;
+    let d = '';
+    for (let x = IX0 + 10; x <= IX1 - 10; x += 3) {
+      const ph = ((x - IX0 + PER - off) % PER);
+      const v = ph < h ? 1 - (1 - a) * Math.exp(-ph / tau) : (1 - a) * Math.exp(-(ph - h) / tau);
+      d += (d ? ' L' : 'M') + x.toFixed(1) + ',' + (ILO - (ILO - IHI) * v).toFixed(1);
+    }
+    wv.setAttribute('d', d);
+  });
+};
+</script>
+</body></html>

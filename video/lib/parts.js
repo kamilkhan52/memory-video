@@ -81,6 +81,28 @@
  *   P.socketTop(parent, cx, cy, {channels, proc, gap, pitch, len, slotW, wirePitch, color}) -> {g, proc, wireG, wires,
  *        slots:[{rect, fill, x, wire}], ...}: a socket seen from above, one slot per memory channel (12 in 2.1)
  *
+ * Added with s2_3 "One chip listens for the module" (own block at the end of this file; absolute coordinates):
+ *   P.rcdChip(parent, cx, cy, {w, h, color, label, clock, size}) -> {g, body, label, clock, cx, cy, w, h, x0, x1, y0, y1}:
+ *        THE RCD drawn large (P.module's RCD look: white body, family-colour outline, bold label), with an optional
+ *        clock mark (a small square wave under the label: the "clock" in registering clock driver; flash its stroke on
+ *        a clock edge). label 'CKD' gives the client clock driver of 2.3's PC module in the same look.
+ *
+ * Added with s2_7 "Capacity behind one load, and the score" (own block at the end of this file, documented there):
+ *   P.wireCard(parent, {x, y, labelW, colW, gap, rows, title, cols:[{key, slot, name, sub, color, cells[6], tag, tagCls,
+ *        verdict, dashed}]}) -> THE WIRE CARD (recurring component 4; 2.7, 3.1, 3.3, 3.6, 4.3, 5.1): HTML card on the
+ *        .stage, label column + one white strip per family (slot 0 = P.wireCard.DDR5, the reference, always first),
+ *        header, verdict badge, six rows (P.wireCard.ROWS), provenance pill. Visible by default; animate with
+ *        frame / enter / fill / fillRow / fillTag / verdict / mark / retire (tl, key, ...); val(key, row) for sub-spans.
+ *        Use it instead of the older P.card / P.cardCol (left unchanged, unused by scenes).
+ *   P.pkg3ds(parent, cx, y, {w, h, dies, tsv, dieH, gap, color}) -> {g, lid, dies[] (0 = bottom), bumps[], tsv, tsvLines,
+ *        tsvX, sub, x0, x1, y0, y1, bodyBottom, subBottom, dieBox(i), dieCenter(i), open(), openNow()}: a 3DS DDR
+ *        package, side cut-away in the P.pkgSide look (thinned dies on microbumps, copper TSV columns)
+ *
+ * Added with s2_6 "The buffer returns" (own block at the end of this file, documented there; absolute coordinates):
+ *   P.mrdimmFront(parent, x, y, {w, h, color, wireColor}) -> {g, cols[10], ranks[2][10] (chip rects), rankLab[2],
+ *        mrcd, mrcdLab, buffers:[{g, x, y}], bufY0, bufY1, x0, x1, y0, y1}: THE MRDIMM, front view (P.module look):
+ *        two rank rows, the MRCD in the centre, ten data buffers (P.dbGlyph mark) along the edge, each wired to one
+ *        chip of each rank (separate wires: both ranks work at once)
  * Caution: a CSS transform (every anim.js preset except fadeIn/fadeOut/dim/wipe*) REPLACES an SVG transform
  * attribute. Groups placed with transform="translate(...)" (P.cell, P.chip, P.stack, P.module, ...) must be animated
  * with opacity-only presets, or wrapped in a plain <g> that carries the animation.
@@ -1739,5 +1761,286 @@
     slots.sort((a, b) => a.x - b.x);
     const xs = slots.map((q) => q.x);
     return { g, proc, wireG, wires, slots, x0: Math.min(...xs) - sw / 2, x1: Math.max(...xs) + sw / 2, y0: cy - len / 2, y1: cy + len / 2 };
+  };
+})();
+
+/* ---- Added with s2_3 "One chip listens for the module" (absolute coordinates; no transform attribute on the returned
+ * group, so every anim.js preset is safe on it; additive only) ---------------------------------------------------------
+ *   P.rcdChip(parent, cx, cy, {w, h, color, label, clock, size}) -> {g, body, label, clock, cx, cy, w, h, x0, x1, y0, y1}
+ *        The registering clock driver drawn at chip size in P.module's RCD look (white body, family-colour outline,
+ *        bold label in the family colour). clock (default true): a small square wave under the label, class 'rcdclk'
+ *        (stroke = family colour; animate its stroke to amber on a clock edge). Also used for the CKD (label 'CKD').
+ */
+(function () {
+  const P = window.P, el = P.el, col = P.col;
+
+  P.rcdChip = function (parent, cx, cy, o) {
+    o = o || {};
+    const w = o.w || 104, h = o.h || 100, c = col(o.color || '--ddr');
+    const g = el('g', { id: o.id, class: o.cls || 'rcdchip' }, parent);
+    const body = el('rect', { x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: 6, fill: '#ffffff', stroke: c, 'stroke-width': 4,
+      class: 'rcdbody' }, g);
+    const showClk = o.clock !== false;
+    const label = P.label(g, cx, showClk ? cy - h * 0.06 : cy + 11, o.label || 'RCD', { anchor: 'middle', size: o.size || 30, weight: 700, color: c });
+    let clock = null;
+    if (showClk) {
+      const cw = w * 0.62, ch = h * 0.16, x0 = cx - cw / 2, yb = cy + h * 0.34, yt = yb - ch, q = cw / 4;
+      clock = el('path', { d: `M${x0},${yb} H${x0 + q * 0.5} V${yt} H${x0 + q * 1.5} V${yb} H${x0 + q * 2.5} V${yt} H${x0 + q * 3.5} V${yb} H${x0 + cw}`,
+        fill: 'none', stroke: c, 'stroke-width': 3, 'stroke-linejoin': 'round', class: 'rcdclk' }, g);
+    }
+    return { g, body, label, clock, cx, cy, w, h, x0: cx - w / 2, x1: cx + w / 2, y0: cy - h / 2, y1: cy + h / 2 };
+  };
+})();
+
+/* ---- Added with s2_7 "Capacity behind one load, and the score": THE WIRE CARD (storyboard recurring component 4;
+ * returns in 3.1, 3.3, 3.6, 4.3, 5.1) and THE 3DS PACKAGE (side cut-away in the P.pkgSide look). Own block (appended),
+ * so concurrent additions above stay untouched. The older P.card / P.cardCol (HTML table) are left as they were;
+ * scenes use P.wireCard. ---- */
+(function () {
+  const P = window.P, el = P.el, col = P.col;
+  const host = (p) => (typeof p === 'string' ? document.querySelector(p) : p);
+
+  /** THE 3DS PACKAGE, side cut-away (P.pkgSide conventions: dashed cut outline, dark mould lid with family-colour edge,
+   *  brown organic substrate, BGA balls, dies in the family colour). `o.dies` (4) thinned DRAM dies stacked on
+   *  microbumps; copper TSV columns (o.tsv, 5) run up through every die but the top one; only the bottom die sits on
+   *  the substrate (the one die on the bus: highlight dies[0] in the scene). No die count or size is claimed: schematic.
+   *  cx = centre x, y = top of the body; o: w (280), h (170), dies, tsv, dieH (24), gap (16), color ('--ddr'), id.
+   *  Returns {g, lid, shell, inner, under, contacts, sub, dies[] (0 = bottom), bumps[] (bumps[i] = row under die i),
+   *  tsv (group), tsvLines[], tsvX[], x0, x1, y0, y1 (bottom of the balls), bodyBottom, subTop, subBottom,
+   *  dieBox(i), dieCenter(i), open(tl, at, dur), openNow()}. Absolute coordinates, no transform attribute. */
+  P.pkg3ds = function (parent, cx, y, o) {
+    o = o || {};
+    const w = o.w || 280, h = o.h || 170, n = o.dies || 4, k = o.tsv || 5, c = col(o.color || '--ddr'), ink = col('--cell');
+    const x0 = cx - w / 2, x1 = cx + w / 2, yB = y + h;
+    const dh = o.dieH || 24, gp = o.gap || 16, bumpH = 14, dw = w * 0.72, dx = cx - dw / 2;
+    const subH = 26, ballR = 12, ballPitch = 34;
+    const g = el('g', { id: o.id, class: 'pkg3ds' }, parent);
+    const shell = el('g', { class: 'pk-shell' }, g), under = el('g', { class: 'pk-under' }, g);
+    const inner = el('g', { class: 'pk-inner' }, g), lid = el('g', { class: 'pk-lid' }, g);
+    el('rect', { x: x0, y, width: w, height: h, rx: 6, fill: '#efeee8', stroke: c, 'stroke-width': 3, 'stroke-dasharray': '10 7', class: 'pk-cut' }, shell);
+    const sub = el('rect', { x: x0, y: yB, width: w, height: subH, rx: 3, fill: '#7d6b4f', class: 'pk-sub' }, under);
+    const contacts = el('g', { class: 'pk-contacts' }, under);
+    for (let bx = x0 + 24; bx <= x1 - 20; bx += ballPitch) el('circle', { cx: bx, cy: yB + subH + ballR, r: ballR, fill: '#b9b8b0', stroke: ink, 'stroke-width': 2, class: 'pk-ball' }, contacts);
+    const dieY = (i) => yB - bumpH - dh - i * (dh + gp);
+    const dies = [], bumps = [];
+    for (let i = 0; i < n; i++) {
+      const bg = el('g', { class: 'pk-bumps', 'data-i': i }, inner);
+      const by = i === 0 ? yB - bumpH / 2 : dieY(i - 1) - gp / 2;
+      for (let bx = dx + 10; bx <= dx + dw - 8; bx += 18) el('circle', { cx: bx, cy: by, r: 4, fill: ink }, bg);
+      bumps.push(bg);
+      dies.push(el('rect', { x: dx, y: dieY(i), width: dw, height: dh, rx: 2, fill: c, class: 'pk-die', 'data-i': i }, inner));
+    }
+    const tsv = el('g', { class: 'pk-tsv' }, inner), tsvLines = [], tsvX = [];
+    const tTop = dieY(n - 1) + dh, tBot = dieY(0) + dh;
+    for (let j = 0; j < k; j++) {
+      const tx = dx + dw * (j + 0.5) / k;
+      tsvX.push(tx);
+      tsvLines.push(el('line', { x1: tx, y1: tBot, x2: tx, y2: tTop, stroke: '#b87333', 'stroke-width': 6, 'stroke-linecap': 'butt' }, tsv));
+    }
+    el('rect', { x: x0, y, width: w, height: h, rx: 6, fill: '#2b2f36', stroke: c, 'stroke-width': 4, class: 'pk-mold' }, lid);
+    el('line', { x1: x0 + 14, y1: y + 12, x2: x1 - 14, y2: y + 12, stroke: '#ffffff', 'stroke-width': 2, opacity: 0.18 }, lid);
+    const box = (i) => ({ x: dx, y: dieY(i), w: dw, h: dh });
+    const api = {
+      g, lid, shell, inner, under, contacts, sub, dies, bumps, tsv, tsvLines, tsvX, color: c,
+      x0, x1, y0: y, y1: yB + subH + 2 * ballR, bodyBottom: yB, subTop: yB, subBottom: yB + subH,
+      dieBox: box, dieCenter(i) { const b = box(i); return [b.x + b.w / 2, b.y + b.h / 2]; },
+      open(tl, at, dur) {
+        tl.add(lid, { kf: [{ transform: 'translateY(0px)', opacity: 1 }, { transform: 'translateY(-70px)', opacity: 0 }], at, dur: dur || 0.9, ease: 'inout' });
+        return api;
+      },
+      openNow() { lid.setAttribute('opacity', 0); return api; },
+    };
+    return api;
+  };
+
+  /** THE WIRE CARD (recurring component 4). An HTML card (absolute, on top of the scene's SVG): a column of row labels
+   *  and one column per memory family, each its own white strip with a top rule in the family colour. Rows (P.wireCard.ROWS,
+   *  at most six): wires × rate; chips per wire; distance; I/O supply (name the rail in the cell, e.g. "VDDQ 1.1 V");
+   *  GB/s and GB (say per module / chip / stack in the cell); serviceable. Above the rows a header (family name + one
+   *  line naming the part) and a verdict badge (the spoken one-line verdict against the DDR5 column, in the family
+   *  colour); below them the column's provenance pill(s). Row heights are the tallest cell of each row over all
+   *  columns built (cells wrap inside colW; use <br> to choose breaks), so build every column a scene needs at once.
+   *  The DDR5 module column (P.wireCard.DDR5, slot 0) is the reference on every card from 2.7 on: pass it first.
+   *
+   *  P.wireCard(parent, {x, y, labelW 290, colW 640, gap 16, rows, title 'the wire card', cols: [{key, slot, name, sub,
+   *     color, cells: [html × 6], tag, tagCls, verdict, dashed}]}) -> api. `parent` = the .stage (or any positioned box).
+   *     Several columns may share a slot (one retires, the next enters). dashed: an outline-only placeholder column.
+   *  Everything is VISIBLE by default (a later scene that starts with the card on screen just builds it); the animation
+   *  methods hide each part until its time (anim.js fill 'both'):
+   *     frame(tl, at, {stagger})      title + row labels in (labels column)
+   *     enter(tl, key, at)            the column strip slides in from the right (fadeLeft)
+   *     fill(tl, key, at, {step, rows}) values appear row by row (default rows 0-5, step 0.5 s); tag pill after the last
+   *     fillRow(tl, key, row, at)     one value; fillTag(tl, key, at) the pill
+   *     verdict(tl, key, at)          the badge pops in
+   *     mark(tl, key, row, at, {color, dur, until}) the cell's background lights (default the family's light colour);
+   *                                   until = time it fades back
+   *     retire(tl, key, at)           the column fades out (fill forwards), freeing its slot
+   *     hide(tl, key, at) / frameOut(tl, at) the whole column / the labels leave
+   *  Lookups: cols[key] = {wrap, head, badge, cells[], vals[], tagEl}, cell(key, row), val(key, row) (the value element;
+   *  wrap parts of a value in <span class="..."> and animate them yourself, e.g. a count-up), rowLabels[], titleEl,
+   *  slotX(slot), rowTop[], rowH[], width, height, el (the root div). */
+  P.wireCard = function (parent, o) {
+    o = o || {};
+    const rows = o.rows || P.wireCard.ROWS, LW = o.labelW || 290, CW = o.colW || 640, GAP = o.gap || 16;
+    const root = document.createElement('div');
+    root.className = 'wcard';
+    root.style.cssText = `position:absolute;left:${o.x || 0}px;top:${o.y || 0}px;`;
+    host(parent).appendChild(root);
+    const slotX = (s) => LW + GAP + s * (CW + GAP);
+    const mk = (cls, parentEl, html) => { const d = document.createElement('div'); d.className = cls; if (html !== undefined) d.innerHTML = html; parentEl.appendChild(d); return d; };
+    // labels column
+    const lab = mk('wc-strip wc-labels', root);
+    lab.style.left = '0px'; lab.style.width = LW + 'px';
+    const titleEl = mk('wc-cell wc-head wc-title', lab, o.title || 'the wire card');
+    const lBadge = mk('wc-cell wc-badgerow', lab, '');
+    const rowLabels = rows.map((r) => mk('wc-cell wc-rl', lab, r));
+    const lTag = mk('wc-cell wc-tagrow', lab, '');
+    const strips = [[titleEl, lBadge, ...rowLabels, lTag]];
+    // family columns
+    const cols = {};
+    (o.cols || []).forEach((c, i) => {
+      const fam = col(c.color || '--ddr');
+      const wrap = mk('wc-strip wc-col' + (c.dashed ? ' wc-dashed' : ''), root);
+      wrap.style.left = slotX(c.slot === undefined ? i : c.slot) + 'px'; wrap.style.width = CW + 'px';
+      wrap.style.borderTopColor = fam; if (c.dashed) wrap.style.borderColor = fam;
+      wrap.dataset.key = c.key;
+      const head = mk('wc-cell wc-head', wrap);
+      const nm = mk('wc-name', head, c.name || ''); nm.style.color = fam;
+      if (c.sub) mk('wc-sub', head, c.sub);
+      const brow = mk('wc-cell wc-badgerow', wrap);
+      const badge = c.verdict ? mk('wc-badge', brow, c.verdict) : null;
+      if (badge) badge.style.background = fam;
+      const cells = [], vals = [];
+      rows.forEach((r, j) => {
+        const cell = mk('wc-cell wc-v', wrap);
+        const v = mk('wc-val', cell, c.cells && c.cells[j] !== undefined ? c.cells[j] : '');
+        cells.push(cell); vals.push(v);
+      });
+      const trow = mk('wc-cell wc-tagrow', wrap);
+      const tagEl = c.tag ? mk('tag ' + (c.tagCls || 'vendor'), trow, c.tag) : null;
+      if (tagEl) tagEl.style.marginLeft = '0px';
+      cols[c.key] = { wrap, head, badge, cells, vals, tagEl, color: fam, light: c.light || P.wireCard.LIGHT[c.color] || '#e6e5df' };
+      strips.push([head, brow, ...cells, trow]);
+    });
+    // equal row heights across strips: the tallest cell of each row
+    const nR = rows.length + 3, rowH = [];
+    for (let r = 0; r < nR; r++) rowH.push(Math.max(...strips.map((s) => s[r].offsetHeight)));
+    strips.forEach((s) => s.forEach((c, r) => { c.style.height = rowH[r] + 'px'; }));
+    const rowTop = []; rowH.reduce((a, h, r) => { rowTop.push(a); return a + h; }, 0);
+    const height = rowH.reduce((a, b) => a + b, 0);
+    const nSlots = Math.max(1, ...(o.cols || []).map((c, i) => (c.slot === undefined ? i : c.slot) + 1));
+    const api = {
+      el: root, cols, rowLabels, titleEl, rowTop, rowH, height, width: slotX(nSlots) - GAP, slotX,
+      cell: (key, r) => cols[key].cells[r], val: (key, r) => cols[key].vals[r],
+      frame(tl, at, opt) {
+        opt = opt || {};
+        tl.add(titleEl, { preset: 'fadeIn', at, dur: 0.5 });
+        tl.add(rowLabels, { preset: 'fadeRight', at: tl.T(at) + 0.3, dur: 0.45, stagger: opt.stagger === undefined ? 0.22 : opt.stagger });
+        return api;
+      },
+      frameOut(tl, at) { tl.add(lab, { preset: 'fadeOut', at, dur: 0.4, fill: 'forwards' }); return api; },
+      enter(tl, key, at) { tl.add(cols[key].wrap, { preset: 'fadeLeft', at, dur: 0.6 }); return api; },
+      fillRow(tl, key, r, at) { tl.add(cols[key].vals[r], { preset: 'fadeUp', at, dur: 0.45, kf: [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'translateY(0)' }] }); return api; },
+      fillTag(tl, key, at) { if (cols[key].tagEl) tl.add(cols[key].tagEl, { preset: 'fadeIn', at, dur: 0.4 }); return api; },
+      fill(tl, key, at, opt) {
+        opt = opt || {};
+        const rs = opt.rows || rows.map((_, j) => j), step = opt.step === undefined ? 0.5 : opt.step, t0 = tl.T(at);
+        rs.forEach((r, i) => api.fillRow(tl, key, r, t0 + i * step));
+        if (opt.tag !== false) api.fillTag(tl, key, t0 + rs.length * step);
+        return api;
+      },
+      verdict(tl, key, at) {
+        const b = cols[key].badge; if (!b) return api;
+        b.style.transformOrigin = '0% 50%';
+        tl.add(b, { preset: 'pop', at, dur: 0.45, ease: 'back' });
+        return api;
+      },
+      mark(tl, key, r, at, opt) {
+        opt = opt || {};
+        const c = cols[key].cells[r], lc = opt.color ? col(opt.color) : cols[key].light;
+        tl.add(c, { kf: [{ backgroundColor: 'rgba(255,255,255,0)' }, { backgroundColor: lc }], at, dur: opt.dur || 0.4, fill: 'forwards' });
+        if (opt.until !== undefined) tl.add(c, { kf: [{ backgroundColor: lc }, { backgroundColor: 'rgba(255,255,255,0)' }], at: opt.until, dur: 0.4, fill: 'forwards' });
+        return api;
+      },
+      retire(tl, key, at) { tl.add(cols[key].wrap, { preset: 'fadeOut', at, dur: 0.5, fill: 'forwards' }); return api; },
+      hide(tl, key, at) { return api.retire(tl, key, at); },
+    };
+    return api;
+  };
+  P.wireCard.ROWS = ['wires × rate', 'chips per wire', 'distance', 'I/O supply', 'GB/s and GB', 'serviceable'];
+  P.wireCard.LIGHT = { '--ddr': '#cfe0f5', '--lp': '#cde8e6', '--gddr': '#fadccd', '--hbmc': '#e8cfe1', '--cxl': '#f8e6c6', '--sram': '#e2ddf8' };
+  /** The DDR5 reference column exactly as 2.7 fills it (docs/script.md 2.7, F66); every later card passes this first. */
+  P.wireCard.DDR5 = {
+    key: 'ddr5', slot: 0, name: 'DDR5 RDIMM', sub: 'server module', color: '--ddr', verdict: 'the reference',
+    cells: ['2 channels × 32 data wires<br>(+ 8 check) × 6.4 Gb/s', '2 ranks per wire<br>(4 with 2 modules, at a lower rate)',
+      'board traces + connector', 'VDDQ 1.1 V', '<span class="wc-bw">51.2 GB/s;</span> <span class="wc-cap">16–256 GB per module</span><br><span class="wc-cap2">(512 with stacks)</span>',
+      'yes'],
+    tag: 'vendor spec; model', tagCls: 'vendor',
+  };
+  const st = document.createElement('style');
+  st.textContent = `
+    .wcard { font-family:'IBM Plex Sans', sans-serif; }
+    .wcard .wc-strip { position:absolute; top:0; box-sizing:border-box; }
+    .wcard .wc-col { background:#fff; border-radius:14px; border-top:8px solid var(--ddr); box-shadow:0 2px 10px rgba(20,33,61,.08); }
+    .wcard .wc-col.wc-dashed { background:rgba(255,255,255,.55); border:3px dashed var(--grey); border-top-width:8px; border-top-style:solid; box-shadow:none; }
+    .wcard .wc-cell { box-sizing:border-box; padding:10px 22px; font-size:30px; line-height:1.25; color:var(--ink); }
+    .wcard .wc-v { border-top:1px solid var(--grid); font-weight:500; }
+    .wcard .wc-rl { border-top:1px solid var(--grid); color:var(--muted); font-weight:600; padding-left:0; }
+    .wcard .wc-head { padding-top:12px; padding-bottom:8px; }
+    .wcard .wc-title { font-family:'Source Serif 4', serif; font-weight:700; font-size:40px; color:var(--ink); padding-left:0; padding-top:18px; }
+    .wcard .wc-name { font-weight:700; font-size:36px; line-height:1.15; }
+    .wcard .wc-sub { font-size:30px; color:var(--muted); }
+    .wcard .wc-badgerow { padding-top:4px; padding-bottom:8px; min-height:58px; }
+    .wcard .wc-badge { display:inline-block; color:#fff; font-weight:700; font-size:30px; padding:3px 16px; border-radius:999px; }
+    .wcard .wc-tagrow { border-top:1px solid var(--grid); padding-top:10px; padding-bottom:12px; min-height:66px; }
+    .wcard .wc-labels .wc-tagrow { border-top-color:transparent; }
+    .wcard .wc-val { display:block; }
+    .wcard .wc-val span { display:inline-block; }
+  `;
+  document.head.appendChild(st);
+})();
+
+/* ---- Added with s2_6 "The buffer returns": THE MRDIMM, front view. Own block (appended), absolute coordinates; the
+ * returned groups carry no transform attribute, so every anim.js preset is safe on them. ----
+ *   P.mrdimmFront(parent, x, y, {w (800), h (300), color (--ddr), wireColor (--ddr-l)}): a module in the P.module look
+ *   (dark green board, gold fingers with a key notch, dark chips with a family-colour edge). Ten columns, five each side
+ *   of a centre gap; per column one chip of rank 1 (top row), one of rank 2 (second row) and one data buffer (white,
+ *   family outline, the P.dbGlyph mark) above the fingers. Each buffer has its own wire to each rank's chip (rank 1's
+ *   wire jogs through the gap between rank 2's chips), so the two ranks can send at the same time. The MRCD is a white
+ *   box in the centre gap of the rank 1 row; its label (mrcdLab, "MRCD") and the rank labels (rankLab, drawn left of
+ *   the board in `parent`, opacity 0) are separate so a scene can reveal them. Host-side wires are left to the scene
+ *   (they leave each buffer's bottom edge at (cols[i], bufY1)). Schematic: one chip per rank per buffer drawn (real
+ *   x4 modules carry two per rank per buffer, and put rank 2 on the back). */
+(function () {
+  const P = window.P, el = P.el, col = P.col;
+  P.mrdimmFront = function (parent, x, y, o) {
+    o = o || {};
+    const W = o.w || 800, H = o.h || 300, n = 10, mg = 20, mid = 100, pitch = (W - 2 * mg - mid) / n;
+    const c = col(o.color || '--ddr'), wc = col(o.wireColor || '--ddr-l');
+    const g = P.g(parent, { class: 'mrdimm' });
+    el('rect', { x, y, width: W, height: H, rx: 8, fill: '#2f6b4a', class: 'pcb' }, g);
+    const fy = y + H - 32, nf = 50, notch = 24;
+    for (let i = 0; i < nf; i++) {
+      if (i === notch) continue;
+      el('rect', { x: x + 14 + i * (W - 28) / nf, y: fy, width: (W - 28) / nf - 4, height: 24, fill: '#d6b25e' }, g);
+    }
+    const cols = Array.from({ length: n }, (_, i) => x + mg + pitch * (i + 0.5) + (i >= n / 2 ? mid : 0));
+    const r1y = y + 18, r2y = y + 108, chH = 70, chW = 44, bufY0 = y + 200, bufY1 = y + 228;
+    const wires = P.g(g, { class: 'dramwires' });
+    cols.forEach((cx) => {
+      el('path', { d: `M${cx - 8},${r1y + chH} V${r1y + chH + 8} H${cx - pitch / 2} V${bufY0 - 10} H${cx - 10} V${bufY0}`, fill: 'none', stroke: wc, 'stroke-width': 4, 'stroke-linejoin': 'round' }, wires);
+      el('path', { d: `M${cx + 8},${r2y + chH} V${bufY0}`, fill: 'none', stroke: wc, 'stroke-width': 4 }, wires);
+    });
+    const ranks = [r1y, r2y].map((ry) => cols.map((cx) => el('rect', { x: cx - chW / 2, y: ry, width: chW, height: chH, rx: 5, fill: '#2b2f36', stroke: c, 'stroke-width': 3, class: 'mchip' }, g)));
+    const rankLab = [r1y, r2y].map((ry, i) => { const l = P.label(parent, x - 14, ry + chH / 2 + 11, 'rank ' + (i + 1), { anchor: 'end', weight: 700, color: c }); l.setAttribute('opacity', 0); return l; });
+    const mrcd = el('rect', { x: x + W / 2 - 48, y: r1y, width: 96, height: chH, rx: 5, fill: '#ffffff', stroke: c, 'stroke-width': 4, class: 'mrcd' }, g);
+    const mrcdLab = P.label(g, x + W / 2, r1y + chH / 2 + 11, 'MRCD', { anchor: 'middle', weight: 700, color: c });
+    const buffers = cols.map((cx) => {
+      const bg = P.g(g, { class: 'mdb' });
+      el('rect', { x: cx - 26, y: bufY0, width: 52, height: bufY1 - bufY0, rx: 3, fill: '#ffffff', stroke: c, 'stroke-width': 3 }, bg);
+      P.dbGlyph(bg, cx, (bufY0 + bufY1) / 2, 14, { color: c });
+      return { g: bg, x: cx, y: (bufY0 + bufY1) / 2 };
+    });
+    return { g, cols, ranks, rankLab, mrcd, mrcdLab, buffers, bufY0, bufY1, x0: x, x1: x + W, y0: y, y1: y + H };
   };
 })();

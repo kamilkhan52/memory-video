@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>s2_5 DDR5 rebuilds the module around the atom</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>
+  .src { left: 80px; right: 80px; white-space: nowrap; }
+</style>
+</head>
+<body><div class="stage">
+  <div class="kicker" id="kick">DDR5 rebuilds the module around the atom</div>
+  <svg id="s" class="fig" style="left:0;top:0" width="1920" height="1080"></svg>
+  <div class="src" id="src">Sources: Micron DDR5 white paper; Rambus; ServeTheHome; AMD EPYC 9006 white paper</div>
+  <div id="progress"></div>
+</div>
+<script src="../lib/anim.js"></script>
+<script src="../lib/parts.js"></script>
+<script>
+/* Scene 2.5 "DDR5 rebuilds the module around the atom" (docs/script.md 2.5; storyboard row s2_5). Cues (build/audio/s2_5.json):
+ *  c0 the rule at work: DDR5 rebuilt the module around the atom     (1.3's equation returns; the DDR5 brick 32 x 16 = 64 B)
+ *  c1 16-beat burst; on DDR4's single 64-wire channel: two lines     (the brick's beats run; it doubles to 64 x 16 = 128 B)
+ *  c2 the module's two 40-wire channels work alone, one line each    (the brick splits; the module (P.dimmFront) arrives;
+ *                                                                      each channel gets its own command, fills its own brick)
+ *  c3 server modules have long carried ECC chips: check bits          (check chips marked; a whole x4 chip dies, its data
+ *                                                                      are rebuilt from the other nine: single-device correction)
+ *  c4 inside each die a second level: smaller cells, weak bits        (callout into one die: 128 data + 8 check cells; a weak
+ *                                                                      cell drains, flips, is fixed: on-die ECC)
+ *  c5 the split doubles the check chips                               (each channel's 8 check wires light; bars from zero,
+ *                                                                      check bits per data bit: DDR4 12.5 %, DDR5 25 %)
+ *  c6 whole-chip survival: 2 check chips per channel, 1/4 not 1/8     (one failure per channel, each fixed by its own pair;
+ *                                                                      9x4 row 12.5 % weaker; "both levels: about a third")
+ * Layout: label slot top left (baselines 200 / 244; the equation at 214 as 1.3 leaves it); the module at y 290-590
+ * (P.dimmFront, pitch 10, x4 chips: the 2.1 look at 0.77 scale, so the Act 2 corner fits); below it, in turn, the bricks
+ * (c1-c2), the rebuild (c3), the die callout (c4) and the bar chart (c5-c6). The Act 2 corner (eye + rate dial) sits
+ * where 2.4 leaves it and does not move: this fix is not about speed. Bricks: P.atomBrick at cell 8 (1.3 used 11) so
+ * the 64-row brick fits; all bricks in this scene share that scale. */
+window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 6.6, 18.1, 25.95, 35.35, 44.2, 47.6];
+window.DUR = window.DUR || 56.45;
+
+window.build = function (tl) {
+  const T = tl.T, s = document.getElementById('s'), col = P.col, el = P.el;
+  const ink = col('--cell'), amber = col('--amber'), ddr = col('--ddr'), grey = col('--grey'), red = col('--red');
+  const fadeIn = (sel, at, dur) => tl.add(sel, { preset: 'fadeIn', at, dur: dur || 0.5 });
+  const fadeOut = (sel, at, dur) => tl.add(sel, { preset: 'fadeOut', at, dur: dur || 0.4, fill: 'forwards' });
+  const span = (sel, a, b, preset) => { tl.add(sel, { preset: preset || 'fadeUp', at: a, dur: 0.5 }); fadeOut(sel, b); };
+  const box = (e, how) => { e.style.transformBox = how === 'view' ? 'view-box' : 'fill-box'; e.style.transformOrigin = how === 'view' ? '0px 0px' : '50% 50%'; return e; };
+  const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  const LX = 110, SL1 = 200, SL2 = 244;                          // the label slot
+  const slot = (y, text, tag, cls, a, b, o) => {
+    o = Object.assign({ weight: 600 }, o || {});
+    const e = tag ? P.labelTag(s, LX, y, text, tag, Object.assign({ tag: cls }, o)) : P.label(s, LX, y, text, o);
+    span(e, a, b); return e;
+  };
+
+  tl.add('#kick', { preset: 'fadeIn', at: 0, dur: 0.4 });
+  tl.add('#src', { preset: 'fadeIn', at: 0, dur: 0.4 });
+
+  /* ================= The Act 2 corner, as 2.4 leaves it (eye 84 mV, dial 2,400 MT/s LRDIMM): it stays still ================= */
+  const corner = P.g(s, { id: 'corner' });
+  const CX = 1500, CY = 168, CW = 256, CH = 182, CC = CX + CW / 2;
+  const eye = P.marginEye(corner, CX, CY, { w: CW, h: CH, mv: 84, title: '3 modules, 2,400 MT/s' });
+  eye.set(84);
+  const cpill = P.tag(corner, 0, CY + CH + 50, 'measured', { cls: 'measured' });
+  const eyeRoW = eye.readout.getComputedTextLength();
+  cpill.querySelector('rect').setAttribute('x', CC + eyeRoW / 2 + 14);
+  cpill.querySelector('text').setAttribute('x', CC + eyeRoW / 2 + 28);
+  const dial = P.dial(corner, CC, 640, { r: 120, min: 0, max: 8000, ticks: [0, 4000, 8000], unit: 'MT/s',
+    title: 'fastest stable rate', value: 2400 });
+  dial.set(2400);
+  P.labelTag(corner, CC, 750, 'LRDIMM', 'measured', { tag: 'measured', weight: 700, color: ddr, anchor: 'middle' });
+  fadeIn(corner, 0.1, 0.6);
+  tl.add(corner, { kf: [{ opacity: 1 }, { opacity: 0.3 }], at: 'c3+1.0', dur: 0.8, fill: 'forwards' });
+
+  /* ================= c0-c1: the rule; the DDR5 atom; DDR4's 64 wires with a 16-beat burst ================= */
+  const eq = P.label(s, 110, 214, 'wires × beats = atom (fixed)', { size: 52, weight: 700, color: '--ink' });
+  span(eq, 'c0+0.3', 'c2+0.3');
+  const PB = 9, CELL = 8, NB = 16, NR = 32, BW = NB * PB - 1, BH = NR * PB - 1;   // brick: 143 x 287 px
+  const XB0 = 360, YB0 = 330;                                     // the merged brick (A on top, B under it)
+  const XA = 200, XBB = 840, YT = 630;                            // after the split: under each channel
+  const wrapA = box(P.g(s), 'view'), wrapB = box(P.g(s), 'view');
+  const mkBrick = (wrap, x, y) => {
+    const b = P.atomBrick(wrap, x, y, { wires: NR, beats: NB, cell: CELL, gap: 1, color: '--ddr', frame: false });
+    b.bg.setAttribute('x', x - 1); b.bg.setAttribute('y', y - 1); b.bg.setAttribute('width', BW + 2); b.bg.setAttribute('height', BH + 2);
+    b.frame2 = el('rect', { x: x - 2.5, y: y - 2.5, width: BW + 5, height: BH + 5, rx: 2, fill: 'none', stroke: ddr, 'stroke-width': 3 }, wrap);
+    return b;
+  };
+  const bA = mkBrick(wrapA, XB0, YB0), bB = mkBrick(wrapB, XB0, YB0 + NR * PB);
+  const frame64 = el('rect', { x: XB0 - 2.5, y: YB0 - 2.5, width: BW + 5, height: 2 * NR * PB - 1 + 5, rx: 2, fill: 'none', stroke: ddr,
+    'stroke-width': 3 }, s);
+  // A: pops in full (c0), its 16 beats run (c1), then with B as one 64-wire burst; B: appears under A (c1+5.4)
+  tl.add(wrapA, { preset: 'fadeIn', at: 'c0+1.4', dur: 0.6 });
+  fadeIn(bA.frame2, 'c0+1.4', 0.6);
+  fadeOut(bA.frame2, 'c1+5.4', 0.3);
+  fadeIn(wrapB, 'c1+5.4', 0.4);
+  fadeOut(bB.frame2, 0, 0.01);
+  fadeIn(frame64, 'c1+5.4', 0.4);
+  fadeOut(frame64, 'c2+0.1', 0.3);
+  tl.add([bA.frame2, bB.frame2], { preset: 'fadeIn', at: 'c2+0.1', dur: 0.3, fill: 'forwards' });
+  // the split: B drops away, then both slide under their channels
+  tl.add(wrapA, { kf: [{ transform: 'translate(0px,0px)' }, { transform: 'translate(0px,0px)', offset: 0.3 },
+    { transform: `translate(${XA - XB0}px,${YT - YB0}px)` }], at: 'c2+0.0', dur: 1.5, ease: 'inout', fill: 'forwards' });
+  tl.add(wrapB, { kf: [{ transform: 'translate(0px,0px)' }, { transform: 'translate(0px,26px)', offset: 0.3 },
+    { transform: `translate(${XBB - XB0}px,${YT - YB0 - NR * PB}px)` }], at: 'c2+0.0', dur: 1.5, ease: 'inout', fill: 'forwards' });
+  fadeOut([wrapA, wrapB], 'c3+0.1', 0.5);
+  // fills (one writer per brick)
+  const run = (t, t0, per) => (t < t0 ? 0 : Math.min(NB, Math.floor((t - t0) / per) + 1));
+  const tA1 = T('c1+1.6'), tAB = T('c1+6.0'), tSplit = T('c2+1.4'), tFA = T('c2+2.9'), tFB = T('c2+5.0');
+  tl.fn(0, 1e6, (p, t) => {
+    let a = NB, b = 0;
+    if (t >= tA1 - 0.2 && t < tAB - 0.2) a = run(t, tA1, 0.2);
+    else if (t >= tAB - 0.2 && t < tSplit) { a = run(t, tAB, 0.2); b = a; }
+    else if (t >= tSplit) { a = run(t, tFA, 0.1); b = run(t, tFB, 0.1); }
+    bA.fill(a); bB.fill(b);
+  });
+  // labels round the brick
+  const RX = XB0 + BW + 40;
+  const lb0 = P.labelTag(s, RX, 480, 'DDR5: 32 wires × 16 beats = 64 B = one cache line', 'model', { tag: 'model', weight: 600 });
+  span(lb0, 'c0+3.0', 'c1+0.5');
+  const w32 = P.label(s, XB0 - 30, YB0 + BH / 2 + 10, '32 wires', { anchor: 'end', weight: 600, color: '--muted' });
+  span(w32, 'c0+3.0', 'c1+5.2', 'fadeIn');
+  const beats = P.label(s, XB0, YB0 - 22, '16 beats →', { weight: 600, color: '--muted' });
+  span(beats, 'c1+1.0', 'c2+0.1', 'fadeIn');
+  const lb1 = P.labelTag(s, RX, 480, 'a burst: 16 beats on each wire', 'vendor spec', { tag: 'vendor', weight: 600 });
+  span(lb1, 'c1+1.0', 'c1+5.2');
+  const w64 = P.label(s, XB0 - 30, YB0 + NR * PB + 10, '64 wires', { anchor: 'end', weight: 700, color: '--ink' });
+  span(w64, 'c1+5.6', 'c2+0.1', 'fadeIn');
+  const brace = el('path', { d: `M${XB0 - 12},${YB0} H${XB0 - 16} V${YB0 + 2 * NR * PB - 1} H${XB0 - 12}`, fill: 'none', stroke: ink, 'stroke-width': 3 }, s);
+  span(brace, 'c1+5.6', 'c2+0.1', 'fadeIn');
+  const lb2 = P.label(s, RX, 600, "DDR4's single 64-wire channel, 16 beats:", { weight: 600 });
+  span(lb2, 'c1+5.6', 'c2+0.1');
+  const lb3 = P.labelTag(s, RX, 652, '64 × 16 = 128 B = two cache lines', 'model', { tag: 'model', weight: 700, color: ddr });
+  span(lb3, 'c1+8.0', 'c2+0.1');
+
+  /* ================= c2: the module's two channels, each with its own commands ================= */
+  const modG = P.g(s, { id: 'mod' });
+  s.insertBefore(modG, wrapA);                                    // bricks travel over the module
+  const D = P.dimmFront(modG, 110, 290, { n: 10, pitch: 10, h: 300, chipW: 48 });
+  const [HA, HB] = D.halves, H2 = [HA, HB];
+  H2.forEach((H) => { H.x8.forEach((q) => q.g.setAttribute('display', 'none')); H.drops8.forEach((d) => d.setAttribute('display', 'none')); });
+  fadeIn(modG, 'c2+0.7', 0.7);
+  slot(SL1, 'two 40-wire channels, each with its own command wires', 'vendor spec', 'vendor', 'c2+1.2', 'c3+0.2');
+  // command dots (one per channel, at different times: they work alone)
+  const cmdDots = H2.map(() => el('circle', { r: 9, fill: amber, opacity: 0 }, modG));
+  const tCmd = [T('c2+1.9'), T('c2+4.0')], tCmdEnd = [T('c2+4.7'), T('c2+7.2')];
+  const leg = (H) => { const cp = H.cmdPath; return [(cp.y0 - cp.yL) / 900, Math.abs(cp.x0 - cp.x1) / 800]; };
+  // data on each channel's 40 wires, timed to fill its brick
+  P.flow(tl, HA.wireG, { at: 'c2+2.6', dur: 1.9, rate: 1.5, speed: 0.9, r: 3.5 });
+  P.flow(tl, HB.wireG, { at: 'c2+4.7', dur: 1.9, rate: 1.5, speed: 0.9, r: 3.5 });
+  const bl = (x) => {
+    const g = P.g(s);
+    P.labelTag(g, x, 760, '32 × 16 = 64 B', 'model', { tag: 'model', weight: 700, color: ddr });
+    P.label(g, x, 808, 'one cache line', { weight: 600, color: '--muted' });
+    return g;
+  };
+  const blA = bl(XA + BW + 26), blB = bl(XBB + BW + 26);
+  span(blA, 'c2+4.6', 'c3+0.1'); span(blB, 'c2+6.7', 'c3+0.1');
+
+  /* ================= c3: ECC chips; a whole chip fails and is rebuilt from the other nine ================= */
+  const chkA = HA.x4.filter((q) => q.check), chkB = HB.x4.filter((q) => q.check);
+  const chk4 = chkA.concat(chkB);
+  const ccG = P.g(s);
+  const cx0 = chk4[0].cx - 30, cx1 = chk4[3].cx + 30;
+  el('path', { d: `M${cx0},${D.y1 + 6} V${D.y1 + 20} H${cx1} V${D.y1 + 6}`, fill: 'none', stroke: grey, 'stroke-width': 3 }, ccG);
+  P.label(ccG, (cx0 + cx1) / 2, D.y1 + 60, 'check chips', { anchor: 'middle', weight: 600, color: '--muted' });
+  span(ccG, 'c3+2.4', 'c3+6.0', 'fadeIn');
+  slot(SL1, 'ECC: check bits that find and fix flipped bits', null, null, 'c3+4.4', 'c4+0.3');
+  slot(SL2, 'single-device correction on DDR5 RDIMM', 'vendor spec', 'vendor', 'c3+7.6', 'c4+0.3', { color: ddr });
+  // which chip is dead when: [half, index, from, to]
+  const deaths = [[0, 3, T('c3+6.0'), T('c4+0.3')], [0, 2, T('c6+0.3'), T('c6+2.6')], [1, 6, T('c6+0.9'), T('c6+2.6')]];
+  const crosses = H2.map((H) => H.x4.map((q) => {
+    const g = P.g(modG, { opacity: 0 });
+    const y0 = D.chipY + 18, y1 = D.chipY + D.chipH - 18, hw = 16;
+    el('path', { d: `M${q.cx - hw},${y0} L${q.cx + hw},${y1} M${q.cx + hw},${y0} L${q.cx - hw},${y1}`, stroke: red, 'stroke-width': 6,
+      'stroke-linecap': 'round' }, g);
+    return g;
+  }));
+  // rebuild: the live chips' data run to the edge; arcs from their finger groups (the processor side) into the dead chip's
+  const fing = (H, i) => { const ws = H.wires.slice(4 * i, 4 * i + 4); return ws.map((w) => +w.getAttribute('d').match(/M([\d.]+)/)[1]); };
+  const liveA = P.g(HA.wireG);
+  HA.wires.forEach((w, k) => { if (Math.floor(k / 4) !== 3) liveA.appendChild(w); });
+  P.flow(tl, liveA, { at: 'c3+6.6', dur: 3.2, rate: 1.5, speed: 0.9, r: 3.5 });
+  const arcs = P.g(s), deadX = (fing(HA, 3)[1] + fing(HA, 3)[2]) / 2, AY = D.y1 + 4, RBY = D.y1 + 70;
+  const arcPaths = [];
+  HA.x4.forEach((q, i) => {
+    if (i === 3) return;
+    const xs = fing(HA, i), gx = (xs[1] + xs[2]) / 2;
+    arcPaths.push(el('path', { d: `M${gx},${AY} C${gx},${AY + 60} ${deadX},${RBY - 50} ${deadX},${RBY}`, fill: 'none',
+      stroke: q.check ? grey : amber, 'stroke-width': 3 }, arcs));
+  });
+  tl.draw(arcPaths, { at: 'c3+7.0', dur: 0.9, stagger: 0.05 });
+  const rebuilt = P.g(s);
+  el('rect', { x: deadX - 26, y: RBY, width: 52, height: 40, rx: 5, fill: '#ffffff', stroke: amber, 'stroke-width': 3 }, rebuilt);
+  [0, 1, 2, 3].forEach((j) => el('rect', { x: deadX - 21 + j * 11.5, y: RBY + 7, width: 9, height: 26, fill: amber }, rebuilt));
+  P.label(rebuilt, deadX + 40, RBY + 31, 'rebuilt', { weight: 700, color: '#9a6510' });
+  box(rebuilt);
+  tl.add(rebuilt, { preset: 'pop', at: 'c3+8.1', dur: 0.4, ease: 'back' });
+  fadeOut([arcs, rebuilt], 'c4+0.2', 0.4);
+
+  /* ================= c4: inside one die: on-die ECC, 8 check bits per 128 ================= */
+  const dieChip = HB.x4[5];
+  const IX0 = 560, IX1 = 1250, IY0 = 630, IY1 = 972;
+  const call = P.g(s);
+  [[dieChip.cx - 24, IX0], [dieChip.cx + 24, IX1]].forEach(([x1, x2]) => el('line', { x1, y1: D.chipY + D.chipH, x2, y2: IY0,
+    stroke: col('--muted'), 'stroke-width': 2.5, 'stroke-dasharray': '8 7' }, call));
+  const inset = P.g(s);
+  el('rect', { x: IX0, y: IY0, width: IX1 - IX0, height: IY1 - IY0, rx: 12, fill: '#ffffff', stroke: ink, 'stroke-width': 3 }, inset);
+  P.label(inset, IX0 + 24, IY0 + 42, 'inside one die', { weight: 600, color: '--muted' });
+  const CP = 27, CS = 21, GX = IX0 + 70, GY = IY0 + 60, CHKX = GX + 16 * CP + 18;
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const cellsD = [], rowsG = [];
+  for (let r = 0; r < 8; r++) {
+    const rg = P.g(inset); rowsG.push(rg);
+    for (let c = 0; c < 17; c++) {
+      const chk = c === 16, x = chk ? CHKX : GX + c * CP, y = GY + r * CP;
+      const on = rnd() < 0.5;
+      const bg = el('rect', { x, y, width: CS, height: CS, fill: '#ffffff', stroke: chk ? grey : ink, 'stroke-width': 2.5 }, rg);
+      const f = el('rect', { x: x + 3, y: y + 3, width: CS - 6, height: CS - 6, fill: chk ? grey : amber, opacity: on ? 1 : 0 }, rg);
+      cellsD.push({ r, c, bg, f, on, chk });
+    }
+  }
+  P.label(inset, GX + 8 * CP - 3, GY + 8 * CP + 34, 'data', { anchor: 'middle', weight: 600, color: '--ink' });
+  P.label(inset, CHKX + CS / 2, GY + 8 * CP + 34, 'check', { anchor: 'middle', weight: 600, color: '--muted' });
+  // the weak cell: drains, reads wrong (red), the check column fires, it is put right
+  const weak = cellsD.find((q) => q.r === 3 && q.c === 10);
+  weak.on = true;
+  const chkCol = cellsD.filter((q) => q.chk);
+  tl.draw(call.querySelectorAll('line'), { at: 'c4+0.4', dur: 0.6 });
+  fadeIn(inset, 'c4+0.9', 0.5);
+  tl.add(rowsG, { preset: 'fadeIn', at: 'c4+1.1', dur: 0.3, stagger: 0.08 });
+  slot(SL1, 'on-die ECC: 8 check bits per 128;', null, null, 'c4+2.2', 'c5+0.1');
+  slot(SL2, 'not reported per read', 'vendor spec', 'vendor', 'c4+2.6', 'c5+0.1');
+  const tW0 = T('c4+4.4'), tW1 = T('c4+6.0'), tFix = T('c4+6.9');
+  tl.fn(0, 1e6, (p, t) => {
+    let lvl = 1, wrong = false;
+    if (t >= tW0 && t < tFix) { lvl = 1 - 0.88 * smooth((t - tW0) / 1.5); wrong = t >= tW1; }
+    else if (t >= tFix) lvl = 0.12 + 0.88 * smooth((t - tFix) / 0.5);
+    weak.f.setAttribute('opacity', lvl);
+    weak.bg.setAttribute('stroke', wrong ? red : ink);
+    weak.bg.setAttribute('stroke-width', wrong ? 5 : 2.5);
+    const fire = t >= tW1 + 0.4 && t < tFix + 0.9;
+    chkCol.forEach((q) => { q.bg.setAttribute('stroke', fire ? amber : grey); q.bg.setAttribute('stroke-width', fire ? 5 : 2.5); });
+  });
+  fadeOut([call, inset], 'c5+0.0', 0.5);
+
+  /* ================= c5-c6: the cost: each channel's own check wires; bars from zero ================= */
+  slot(SL1, 'each channel: its own 8 check wires', 'vendor spec', 'vendor', 'c5+0.4', 'c6+3.0');
+  const bars = P.bars(s, { x: 470, y: 676, w: 700, max: 30, ticks: [0, 10, 20, 30], unit: '%', rowH: 56, barH: 34,
+    title: 'check bits per data bit', titleX: 110, rows: [
+      { label: 'DDR4', value: 12.5, text: '8/64 = 12.5 %', color: '#8fbdf0', labelColor: '--ink', tag: 'model', tagCls: 'model' },
+      { label: 'DDR5', value: 25, text: '8/32 = 25 %', color: '--ddr', labelColor: '--ink', tag: 'model', tagCls: 'model' },
+      { label: 'DDR5 9x4', value: 12.5, text: '4/32 = 12.5 %', color: '--ddr', labelColor: '--ink', tag: 'vendor spec; model', tagCls: 'vendor' },
+    ] });
+  const btitle = bars.g.querySelector('.barstitle');
+  fadeIn([bars.grid, btitle], 'c5+0.7', 0.5);
+  bars.rows.forEach((R, i) => fadeIn(R.lab, ['c5+1.0', 'c5+2.0', 'c6+3.4'][i], 0.3));
+  bars.grow(tl, 0, 'c5+1.2', 0.9);
+  bars.grow(tl, 1, 'c5+2.2', 0.9);
+  bars.grow(tl, 2, 'c6+3.8', 0.9);
+  slot(SL1, '9x4 modules (9 chips per channel, 32 + 4 wires):', null, null, 'c6+3.3', 'c6+30');
+  slot(SL2, '12.5 %, weaker correction', 'vendor spec; model', 'vendor', 'c6+3.5', 'c6+30');
+  [1, 0].forEach((i, k) => {
+    const b = box(bars.rows[i].bar);
+    tl.add(b, { kf: [{ transform: 'scaleY(1)' }, { transform: 'scaleY(1.35)' }, { transform: 'scaleY(1)' }], at: T('c6+5.7') + 0.7 * k, dur: 0.7, fill: 'none' });
+  });
+  const both = P.labelTag(s, 110, 962, 'both levels: about a third more bits than data', 'model', { tag: 'model', size: 34, weight: 700 });
+  tl.add(both, { preset: 'fadeUp', at: 'c6+5.0', dur: 0.6 });
+  // each channel's own pair of check chips
+  const pairFrames = [chkA, chkB].map((pr) => el('rect', { x: pr[0].cx - 24 - 9, y: D.chipY - 9, width: pr[1].cx - pr[0].cx + 48 + 18,
+    height: D.chipH + 18, rx: 8, fill: 'none', stroke: amber, 'stroke-width': 5 }, modG));
+  tl.draw(pairFrames, { at: 'c6+2.6', dur: 0.7, stagger: 0.3 });
+
+  /* ---- one writer for every chip and wire look (commands, check marks, failures, the die callout) ---- */
+  const tChk0 = T('c3+2.4'), tChk1 = T('c3+6.0'), tCost = T('c5+0.3'), tDie0 = T('c4+0.3'), tDie1 = T('c5+0.0');
+  const deadNow = (h, i, t) => deaths.some(([dh, di, a, b]) => dh === h && di === i && t >= a && t < b);
+  const pulse = (t, a, b) => (t >= a && t < b ? 0.5 + 0.5 * Math.cos((t - a) * Math.PI * 2 / 0.9 + Math.PI) : 0);
+  tl.fn(0, 1e6, (p, t) => {
+    H2.forEach((H, h) => {
+      // command dot and the chips it reaches
+      const [up, along] = leg(H), u = t - tCmd[h], cp = H.cmdPath, dot = cmdDots[h];
+      let dx = null;
+      if (u >= 0 && u <= up + along) {
+        if (u < up) { dot.setAttribute('cx', cp.x0); dot.setAttribute('cy', cp.y0 - (cp.y0 - cp.yL) * (u / up)); }
+        else { dx = cp.x0 + (cp.x1 - cp.x0) * ((u - up) / along); dot.setAttribute('cx', dx); dot.setAttribute('cy', cp.yL); }
+        dot.setAttribute('opacity', 1);
+      } else dot.setAttribute('opacity', 0);
+      const cmdOn = u >= 0 && t < tCmdEnd[h];
+      H.cmdLines.forEach((l) => l.setAttribute('stroke', cmdOn ? amber : ink));
+      H.x4.forEach((q, i) => {
+        const reached = cmdOn && (u >= up + along || (dx !== null && (h === 0 ? dx <= q.cx + 1 : dx >= q.cx - 1)));
+        const dead = deadNow(h, i, t);
+        let stroke = q.check ? grey : ddr, sw = 4;
+        if (reached) { stroke = amber; sw = 7; }
+        if (q.check && t >= tChk0 && t < tChk1) { stroke = amber; sw = 4 + 3 * pulse(t, tChk0, tChk0 + 1.8) + (t >= tChk0 + 1.8 ? 3 : 0); }
+        if (q.check && t >= tCost) { stroke = amber; sw = 6; }
+        // during a failure the same channel's check chips pulse (they rebuild it)
+        deaths.forEach(([dh, di, a, b]) => { if (q.check && dh === h && t >= a + 0.4 && t < b) sw = 6 + 3 * pulse(t, a + 0.4, b); });
+        if (h === 1 && i === 5 && t >= tDie0 && t < tDie1) { stroke = amber; sw = 7; }
+        if (dead) { stroke = red; sw = 6; }
+        q.rect.setAttribute('stroke', stroke); q.rect.setAttribute('stroke-width', sw);
+        q.rect.setAttribute('fill', dead ? '#0b0c0e' : '#2b2f36');
+        if (q.label) q.label.setAttribute('opacity', dead ? 0.15 : 1);
+        crosses[h][i].setAttribute('opacity', dead ? 1 : 0);
+      });
+      H.wires.forEach((w, k) => {
+        const i = Math.floor(k / 4), chk = H.x4[i].check, dead = deadNow(h, i, t);
+        w.setAttribute('stroke', dead ? red : (chk ? (t >= tCost ? amber : '#e6e5df') : '#8fbdf0'));
+        w.setAttribute('stroke-dasharray', dead ? '7 7' : 'none');
+      });
+    });
+  });
+};
+</script>
+</body></html>
