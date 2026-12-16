@@ -249,6 +249,31 @@ Access levels: **full text** = page fetched and read; **reprint** = full text of
   https://news.skhynix.com/sk-hynix-begins-volume-production-of-the-world-first-12-layer-hbm3e/ (accessed 2026-12-15).
   Access: full text. Quotes: "increased the speed of memory operations to 9.6 Gbps"; "the world's first 12-layer HBM3E
   product with 36GB". 9.6 × 1,024 ÷ 8 = 1,229 GB/s per stack [model].
+- **S-HBM-42** NVIDIA, DGX B200 product page, https://www.nvidia.com/en-us/data-center/dgx-b200/ (accessed
+  2026-12-16). Access: full text (TV check 2026-12-16 §2). Quotes: "8x NVIDIA Blackwell GPUs"; GPU memory "1,440 GB total,
+  64 TB/s HBM3e bandwidth". 64 ÷ 8 = 8 TB/s and 1,440 ÷ 8 = 180 GB per GPU [model]. NVIDIA's HGX page
+  (https://www.nvidia.com/en-us/data-center/hgx/) lists HGX B200 "Total Memory | 1.4 TB" and no bandwidth.
+- **S-HBM-43** NVIDIA, GB200 NVL72 product page, https://www.nvidia.com/en-us/data-center/gb200-nvl72/ (accessed
+  2026-12-16). Access: full text (TV check 2026-12-16 §2). Quotes: superchip "1 Grace CPU | 2 Blackwell GPU"; "GPU Memory
+  | Bandwidth": "372 GB HBM3E | 16 TB/s"; rack "13.4 TB HBM3E | 576 TB/s". 16 ÷ 2 = 8 TB/s and 372 ÷ 2 = 186 GB per GPU;
+  576 ÷ 72 = 8 TB/s per GPU [model]. No NVIDIA page fetched on 2026-12-16 states "192 GB" for B200; the 192 GB of S-HBM-23
+  is the stack capacity (8 × 24 GB); shipping systems expose 180–186 GB per GPU.
+- **S-HBM-44** T. Zoschke et al. (Fraunhofer IZM), "Key Technologies and Design Aspects for Wafer Level Packaging of
+  High Performance Computing Modules", ECTC 2024, DOI 10.1109/ECTC51529.2024.00340. Author copy on Fraunhofer Publica,
+  https://publica-rest.fraunhofer.de/server/api/core/bitstreams/ff933e31-6eba-4947-ac78-1a8c2391a22a/content (accessed
+  2026-12-16). Access: full text (open, no login; TV check 2026-12-16 §3). Quotes: "An appropriate starting point to
+  fulfil the electrical specifications of HBM2e turned out to be an interposer with four redistribution layers and a
+  line / space density of 4 μm."; "Corresponding configuration for inorganic RDLs with minimal L/S and metal thickness
+  of 1 μm and a dielectric layer height of 2 μm"; "a polymer/Cu RDL with 4 μm L/S and proper signal / ground
+  configuration enables the required line density between the HBM and ASIC"; "a further increase of the polymer/copper
+  RDL density to 3 μm L/S is envisioned as the next technology scaling step"; Figure 8 caption "TSV interposer signal
+  routing for ~1700 signal line HBM2e data bus to ASIC"; "copper pillar bumps onto their IOs with minimum pitch of
+  55 μm". A research module (HBM2e beside research chiplets; silicon interposer in a 65 nm process), not a CoWoS
+  product: supports "interposer wiring" a few micrometres wide, never "CoWoS wiring".
+- **S-HBM-45** JLCPCB, "PCB Capabilities", https://jlcpcb.com/capabilities/pcb-capabilities (accessed 2026-12-16).
+  Access: full text (TV check 2026-12-16 §3). Quotes: "Multilayer: 0.09 / 0.09 mm (3.5 / 3.5 mil). 3 mil is acceptable
+  in BGA fan-outs."; "1- and 2-layer: 0.10 / 0.10 mm (4 / 4 mil)". A board fabricator's minimum trace/space;
+  impedance-controlled memory traces are usually wider [estimate]. Ratio [model]: 90 µm ÷ 1 µm = 90×; ÷ 4 µm ≈ 22×.
 
 ## Facts by type
 

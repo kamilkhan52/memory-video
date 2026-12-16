@@ -331,6 +331,8 @@ avnet URL returned HTTP 400 on 2026-12-15. Used only with tag `[estimate]` until
 TV check 2026-12-15 (§3): still unconfirmed (micron.com copy also rejected). The only full-text place the 410 ns appears
 is the simulator preset, Ramulator 2 `python/ramulator/dram/ddr5.py` (decode-chassis copy), `_resolve_nRFC`: "# DDR5
 tRFC1 (all-bank refresh) from JEDEC"; "elif density <= 32768: tRFC_ns = 410" (a tool encoding, not a datasheet).
+TV check 2026-12-16 (`docs/reviews/tv_check_2026-12-16.md` §1): **confirmed in full text** by S-DDR-54 (module maker's
+data sheet, tRFC-by-density table and SPD of a 24 Gb-die module) and, for 16 Gb, S-DDR-55. This lead is superseded.
 
 **S-DDR-50** Intel, product specifications, "Intel Xeon 6788P Processor (336M Cache, 2.00 GHz)" (a Xeon 6 6700P SKU).
 http://www.intel.com/content/www/us/en/products/sku/241837/intel-xeon-6788p-processor-336m-cache-2-00-ghz/specifications.html
@@ -354,6 +356,23 @@ https://classes.engineering.wustl.edu/cse362/images/0/0c/8Gb_DDR4_SDRAM.pdf — 
 PDF, downloaded with curl, text extracted, file deleted). Quotes: Table 51 "tREFI and tRFC Parameters", columns 2Gb / 4Gb
 / 8Gb / 16Gb: "tRFC1 160 260 350 550 ns"; "tRFC2 110 160 260 350 ns"; "tRFC4 90 110 160 260 ns". A generic table across
 densities that restates the JEDEC values (compare S-DDR-03, the shipping 16 Gb part: 350 ns).
+
+**S-DDR-54** Advantech, SQRAM "SODIMM DDR5 5600 24GB" data sheet, SQR-SD5N24G5K6M, Rev 1.0, 2023-07-01.
+https://advdownload.advantech.com/productfile/Downloadfile3/1-2LBYR4G/Advantech%20SQR-SD5N24G5K6M.pdf — accessed
+2026-12-16, full text (PDF, downloaded with curl, text extracted, file deleted; TV check 2026-12-16 §1). Quotes: table
+"tRFC parameter by Density", columns 8Gb / 16Gb / 24Gb / 32Gb: "tRFC1,min 195 295 410 410 ns"; "tRFC2,min 130 160 220
+220 ns"; "tRFCsb,min 115 130 190 190 ns". The module is built from "Monolithic 24Gb" dies (SPD byte 4), and its SPD bytes
+42–43 "SDRAM Minimum Refresh Recovery Delay Time (tRFC1min, tRFC1_slr min)" = "410ns" (0x019A). A module maker
+restating the JEDEC table: [vendor spec], not [JEDEC]. An earlier Advantech RDIMM data sheet (SQR-RD5N32G4K8SZZB, Rev
+1.1, 2022-12-01, https://advdownload.advantech.com/productfile/Downloadfile4/1-2BIYHUB/Advantech%20SQR-RD5N32G4K8SZZB.pdf)
+has the same table with "TBD" in the 24/32 Gb columns, as in the 2020 JESD79-5 copy: values filled in later, not a
+conflict.
+
+**S-DDR-55** SK hynix, "16Gb DDR5 SDRAM" H5CG48AGBD data sheet, revision 1.0, July 2022.
+https://atta.szlcsc.com/upload/public/pdf/source/20260310/4BFD91D0A9E0136810A4E47B630224DF.pdf — accessed 2026-12-16,
+full text (TV check 2026-12-16 §1). Quotes: "Table 67 — tRFC parameters by device density": "Normal Refresh (REFab)
+tRFC1(min) 295 ns"; "Fine Granularity Refresh (REFab) tRFC2(min) 160 ns"; "Same Bank Refresh (REFsb) tRFCsb(min) 130 ns".
+Table 66: "tREFI 3.9 us" (0–85 °C). A second maker's datasheet for the 295 ns 16 Gb value (S-DDR-01, S-DDR-02).
 
 ---------------------------------------------------------------------------------------------------------------------
 
