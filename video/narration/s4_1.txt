@@ -1,4 +1,4 @@
-There is a third way to get bandwidth: many short wires, wide rather than fast.
+The last rung gets bandwidth a different way: many short wires, wide rather than fast.
 Mobile chips tried it first: Wide I/O, a JEDEC standard from 2011, stacked a DRAM die on the processor.
 It saw little use; TSVs were then estimated at forty percent or more of a stacked device's cost.
 The idea took hold beside large graphics processors, where bandwidth mattered more than cost.

@@ -4,5 +4,5 @@ The tiny charge barely moves it, so a sense amplifier waits for that small swing
 A bank is one such array with its own sense amplifiers, and a chip has many.
 That wire and that wait, not the pins, set the time to open a row: about fourteen nanoseconds in DDR4.
 In DDR5, whose pins run twice as fast, it is fourteen to sixteen.
-And in every family, graphics included, a bank waits about forty-five to sixty nanoseconds before its next row.
+And in every family we can check, graphics included, a bank waits about forty-five to sixty nanoseconds before its next row.
 Same kind of cell, and rows that open at about the same speed.

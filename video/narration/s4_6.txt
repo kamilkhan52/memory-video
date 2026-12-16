@@ -1,6 +1,6 @@
 With the edge full, each stack must carry more: the current standard, HBM4, doubles its wires to two thousand and forty-eight.
 The standard set eight gigabits per second on each, two terabytes per second per stack; shipping parts already run faster.
-At most makers its base die moves to a logic process, like a processor's, with lower-voltage transistors and room to route that many wires.
+At most makers its base die moves to a logic process, with lower-voltage transistors and room to route that many wires.
 A sibling goes the other way: SPHBM4 uses five hundred and twelve wires, each four times faster, serialized in the base die.
 That needs no silicon under the wires and reaches farther, so more stacks could fit around a processor.
-Take fewer, faster, longer wires all the way, and memory moves off the processor's board, to the far end of a serial link.
+Take fewer, faster, longer wires all the way, and memory leaves the processor's board.

@@ -1,4 +1,4 @@
-Now remove the sharing.
+Next rung: remove the sharing.
 Give every data wire exactly one chip, solder it next to the processor, and remove the connector.
 That is graphics memory, GDDR.
 With no slots, stubs or second rank, GDDR7 moves twenty-eight gigabits per second for every bit of bus width, against six point four for DDR5.

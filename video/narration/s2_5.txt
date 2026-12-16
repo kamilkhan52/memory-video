@@ -1,6 +1,6 @@
 Here is that rule at work: DDR5 rebuilt the module around the atom.
-A sixteen-beat burst on all sixty-four wires would return two cache lines.
-So the module's two channels work alone, each with its own commands, returning one line.
+DDR5's sixteen-bit prefetch means a burst of sixteen transfers on each wire; on all sixty-four wires that would return two cache lines.
+So the module's two forty-wire channels work alone, each with its own commands, returning one line.
 Server modules have long carried extra chips for error correction, ECC: check bits that find and fix flipped bits.
 Inside each die, DDR5 added a second level, because smaller cells produce more single weak bits.
 And the split doubles the check chips: to keep whole-chip protection, each channel needs its own, a quarter more chips instead of an eighth.

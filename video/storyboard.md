@@ -62,6 +62,12 @@ reflections).
   cue.
 - **Timing first** (narrative r6 m13): synthesize 3.4, 3.6, 4.3, 6.1 first once the script passes; the TTS rate is 132
   wpm including pauses (calibrated 2026-12-16 on 1.1, 1.2, 1.4, 4.2, 4.6).
+- **Round 7 production notes** (narrative r7 m2, m7, n3, n4): 3.4 runs about 2 min: give it a visual reset halfway
+  (the energy bars replace the termination drawing on a clean frame; the scene may be built as two HTML files sharing
+  one narration if that is easier). Every silent screen item (2.3 CKD vignette, 3.6 protection strip, 4.4 item 8) gets
+  an explicit 3–4 s hold after the scene's last cue (≈ +10–12 s in all; tts.py TAIL can be raised per scene). 6.2: keep
+  the five recap labels on screen while the wafer bar builds. 2.1: introduce terms one per cue on screen (DIMM, memory
+  channel, x4 chip, rank, two modules, socket).
 - **Template**: `scenes/s1_2.html` and `notes_s1_2.md` (conventions 1–8: skeleton, fallback cues, label slot, one writer
   per continuous quantity, CSS transforms on SVG groups, charts from zero, still checks).
 

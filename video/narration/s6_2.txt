@@ -1,12 +1,13 @@
 Put every machine on one map: gigabytes against gigabytes per second.
-The diagonals mark the time to read a whole memory once, as for the two tanks.
-Hundredths of a second for HBM and GDDR, a second or so for LPDDR, seconds for a server socket, over ten for a CXL card.
+The diagonals mark the time to read a whole memory once: the shorter it is, the more often each byte can be used.
+Hundredths of a second for HBM and GDDR, up to about a second and a half for LPDDR.
+Seconds for a server socket, over ten for a CXL card, built for bytes that wait.
 Shared wires bought capacity and paid in speed and pins.
 One chip per wire bought speed and paid in capacity.
 A low-voltage wire bought energy and paid in reach.
 Thousands of short wires bought bandwidth and paid in wafer and the freedom to replace a part.
 A serial link bought room for idle bytes and paid in latency.
-And all of these DRAMs share one cell and the same wafers.
+And all of these DRAMs share one kind of cell and the same factories.
 HBM was forecast to take about a fifth of all DRAM wafers, for under a tenth of the bits.
 So the wire chosen for one machine takes bits away from every other.
 Two hundred times the bandwidth, from the same kind of cell: what you choose is the wire.

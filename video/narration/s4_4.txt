@@ -2,11 +2,11 @@ Is HBM, with its short wires, also frugal?
 A published design study of HBM2, by a GPU maker, puts a bit at a little under four picojoules.
 Most of that opens the row and carries the bit through the stack; only three tenths of a picojoule take it to the processor.
 One HBM3E accelerator reports about two hundred and fifty watts of memory power under heavy reads.
-Our model, calibrated to that, also puts most of it inside the stack.
-For whole stacks running faster, it comes to about seven picojoules per bit.
-That is roughly a third of our DDR5 figure and no lower than LPDDR5X, with about a twentieth of the memory behind each gigabyte per second.
-Nor does an HBM2 row open any sooner.
-So closeness saves the wire, not the work inside the memory.
+Scaled to that measurement, the same split still puts most of it inside the stack.
+Counted the way we counted DDR5 and LPDDR, for a whole faster stack and the processor's end, it comes to about seven picojoules per bit.
+That is roughly a third of our DDR5 figure, and no lower than LPDDR5X.
+And that is with only a twentieth as much memory waiting behind each gigabyte per second.
+Its rows open no sooner either: closeness saves the wire, not the work inside the memory.
 HBM is chosen because it alone puts several terabytes per second and hundreds of gigabytes beside one processor.
-A dozen dies sit behind each thousand wires, and those wires fit along about a centimetre of the processor's edge.
 A ring of graphics memory stops today at about one point eight terabytes per second and ninety-six gigabytes.
+HBM gets there because a dozen dies sit behind each thousand wires, and those wires fit along about a centimetre of the processor's edge.

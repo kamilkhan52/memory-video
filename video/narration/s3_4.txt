@@ -1,14 +1,16 @@
-Phone memory, LPDDR, also runs short, soldered wires, but spends them on energy rather than top speed.
+A phone's problem is the opposite of a graphics card's: a small battery, and memory that waits most of the time.
+Its memory, LPDDR, also runs short, soldered wires, but spends them on energy rather than top speed.
 Its I/O runs on half a volt, against one point one for DDR5.
 Its lines are terminated to ground, so a zero draws no current; DDR5 terminates to the supply, where the zero is the costly level.
 And a DDR5 chip keeps its I/O powered while idle, where an idle LPDDR channel nearly switches off.
-Count energy the same way for both, including the processor's end of the wire.
+Every chip also draws power just to stay ready, so the more memory sits behind a wire, the more each delivered bit pays.
+So count both the same way, with the same memory per channel, including the processor's end of the wire.
 A DDR5 server module: about twenty-two picojoules per bit.
-To compare fairly, give LPDDR5X a module with as much memory per channel: about six and a half.
-In the processor's package, with less memory, under five.
+LPDDR5X on a module with as much memory per channel: about six and a half.
+In the processor's package, with less memory behind each wire, under five.
 Reading bits out of the array costs about the same in both.
-Most of the gap is the wire: DDR5's pins drive a higher voltage into termination, and its chips and the RCD draw power busy or not.
+The largest part of the gap is the wire: DDR5's pins drive a higher voltage into termination.
+Much of the rest is the power its chips and the RCD draw, busy or not.
 At a tenth of full load the gap widens, because that idle power is paid every second.
-That is why phones, whose memory waits most of the time, use it.
 DDR6, previewed in late 2026, borrows its ground-terminated wire.
-The price is reach and capacity: one package per channel, on a short, clean path.
+The price is reach and capacity: a half-volt swing leaves little margin for echoes, so one package per channel, on a short, clean path.

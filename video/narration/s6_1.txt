@@ -1,5 +1,4 @@
-A large AI system uses several rungs of the ladder at once.
-One public rack: seventy-two graphics processors and thirty-six CPUs.
+One public AI rack uses several rungs of the ladder at once.
 It holds twenty terabytes of HBM3E with up to five hundred and seventy-six terabytes per second.
 And seventeen terabytes of LPDDR5X with fourteen terabytes per second.
 Two tanks of nearly equal size, with very different pipes.

@@ -1,14 +1,12 @@
 An HBM stack is a pile of thinned memory dies on a base die, joined by thousands of TSVs.
 The base die holds the interface and test and repair logic.
 In HBM3, its thousand wires split into sixteen channels, each run as two thirty-two-wire halves, so a request still returns a thirty-two-byte atom.
-In one maker's stacks, four dies answer together as a rank, each driving two hundred and fifty-six of the wires.
-Each die works them as eight of those halves, each with its own banks.
+In one maker's stacks, four dies answer together as a rank, each driving a quarter of the wires through its own banks.
 More dies add ranks that take turns on the same wires, so height adds capacity, not bandwidth.
-One accelerator's eight-high stacks held a hundred and ninety-two gigabytes; its successor's twelve-high, two hundred and eighty-eight.
+One accelerator's eight stacks, each eight dies high, held a hundred and ninety-two gigabytes in all; its successor's twelve-high stacks, two hundred and eighty-eight.
 Now the opening adds up.
 One DDR5 chip has eight data wires; one stack has a thousand and twenty-four, a hundred and twenty-eight times as many.
 Each runs at most about one and a half times as fast as a DDR5 pin: together, about two hundred times.
-Per die, that is forty to fifty times a DDR5 chip while its rank answers.
-Shared over all twelve dies, still about fifteen times.
+Even shared over all twelve dies, that is about fifteen times a DDR5 chip per die.
 On the wire card: one stack, twenty times a server module's bandwidth, tens of gigabytes, bonded for good.
-On our job, that accelerator allows at most about a hundred and thirteen tokens per second, thirteen times the server socket.
+On our job, that accelerator allows at most about a hundred and thirteen tokens per second, against the server socket's nine.

@@ -1,5 +1,4 @@
-The first fix is for the command wires: on a module of ten to forty chips, each wire must reach many chips.
-A registering clock driver, the RCD, re-times and re-drives them, so the processor sees one load per module instead of one per chip.
+Command wires suffer first: every chip on the module listens to them, ten to forty loads on each wire.
+The first fix, a registering clock driver, the RCD, re-times and re-drives them, so the processor sees one load per module instead of one per chip.
 That is a registered module, an RDIMM.
 It costs a chip, about a clock of delay, and a new RCD design for every speed step.
-Desktop and laptop modules have no RCD; from about sixty-four hundred, only their clock, the fastest wire, gets a driver: the CKD.

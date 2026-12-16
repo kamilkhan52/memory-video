@@ -6,4 +6,4 @@ But with the same total swing, four levels leave each decision only a third of i
 GDDR7, standardised in 2024 by JEDEC, the industry's standards body, chose three levels: PAM3, three bits in every two symbols.
 Each decision gets half the swing instead of a third.
 What it gives up: its symbols run faster than PAM4's, though slower than plain two-level signalling.
-With the symbol rate down, a board's noise and reflections mattered more than the remaining loss, so the taller eye won.
+At these rates, a board's noise and reflections hurt more than the extra loss, so the taller eye won.

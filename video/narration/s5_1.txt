@@ -1,6 +1,6 @@
-That steps past the other end of the ladder, beyond the long shared wires.
-In one large cloud, the typical virtual machine never touched half the memory it rented.
-Idle bytes need room, not a fast path, and pins run out first.
+That steps off the ladder's far end, past even the long shared wires.
+In that same cloud, where memory is half a server's cost, the typical virtual machine never touched half the memory it rented.
+Idle bytes need room, not a fast path, and a processor runs out of memory pins first.
 Recall: a DDR memory channel needs over a hundred and sixty pins.
 A serial lane needs four, and carries about four times the bandwidth per pin.
 CXL, a protocol on PCI Express lanes, moves the memory controller, the circuit that issues the commands, to a far-end device that drives ordinary DDR5.
