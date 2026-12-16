@@ -107,6 +107,10 @@
  *   P.levelEye(parent, x, y, {w, h, levels, color, traces, seed, noise}) -> {g, box, traces[], openings[], ruler, set(n), D,
  *        spacing, lv(k)}: THE MULTI-LEVEL EYE (P.marginEye look) with 2, 3 or 4 evenly spaced levels at the same swing
  *        (swing per decision exactly 1, 1/2, 1/3); set(n) adds the same noise band to every eye of the same h
+ * Added with s3_3 "The price is capacity, and silicon" (own block at the end of this file; absolute coordinates):
+ *   P.waferBars(parent, {x, y, w, max, ticks, rowH, barH, title, rows:[{label, value, text, color, tag, tagCls}]}) -> the
+ *        P.bars api + pattern(color): THE WAFER STRIP (wafer area per GB, 3.3, 4.5, 6.2): P.bars whose bars are strips
+ *        of silicon (die-grid pattern in the family colour); always draw the reference row (standard DRAM = 1, grey)
  * Caution: a CSS transform (every anim.js preset except fadeIn/fadeOut/dim/wipe*) REPLACES an SVG transform
  * attribute. Groups placed with transform="translate(...)" (P.cell, P.chip, P.stack, P.module, ...) must be animated
  * with opacity-only presets, or wrapped in a plain <g> that carries the animation.
@@ -2079,7 +2083,7 @@
     const traces = [], tdat = [];
     for (let a = 0; a < L; a++) for (let b = 0; b < L; b++) for (let cc = 0; cc < L; cc++) for (let k = 0; k < K; k++) {
       // u in [0, 1]: depth into the noise band; s: side (rails spread inward only)
-      const side = (q) => (q === 0 ? -1 : q === L - 1 ? 1 : (rnd() > 0 ? 1 : -1));
+      const side = (q) => (q === 0 ? 1 : q === L - 1 ? -1 : (rnd() > 0 ? 1 : -1));   // +1 = upward
       const d = { a, b, c: cc, ua: Math.pow(rnd() + 0.5, 1.4), ub: K > 1 ? k / (K - 1) : 1, uc: Math.pow(rnd() + 0.5, 1.4),
         sa: side(a), sb: side(b), sc: side(cc), j1: rnd() * w * 0.05, j2: rnd() * w * 0.05 };
       d.p = el('path', { d: '', fill: 'none', stroke: c, 'stroke-width': 2, opacity: 0.4, class: 'trace' }, tg);
@@ -2114,6 +2118,122 @@
       },
     };
     api.set(o.noise || 0);
+    return api;
+  };
+})();
+
+/* ---- Added with s3_1 "One chip per wire": THE GDDR RING (top view) and the GDDR7 wire-card column. Own block
+ * (appended), absolute coordinates, no transform attribute on any returned group (every anim.js preset is safe).
+ *   P.gddrRing(parent, cx, cy, {size, perSide, chipL, chipD, gap, pitch, wires, color, procLabel}) -> {g, proc,
+ *        procRect, chips:[{g, rect, bus, bits, side, cx, cy, x, y, w, h, x1, y1}] (16, clockwise from the top-left:
+ *        top left->right, right top->bottom, bottom right->left, left bottom->top), flow(tl, at, dur, {speed}),
+ *        x0, x1, y0, y1}: a graphics processor (the P.channel/exitGlyph dark box) ringed by GDDR chips (P.chip look:
+ *        dark body, family-colour edge), each on its own short bus of `wires` (32) hairlines to the processor's edge
+ *        (one chip per data wire; 16 × 32 = a 512-bit bus). flow() moves dashes along every bus (chip -> processor),
+ *        one writer for all chips; hidden chips hide their bits. Reuse in 3.3 (clamshell: add back-side chips) and
+ *        3.6 (the ring returns at the board's edge). Schematic: chip size, spacing and bus length are not to scale.
+ *   P.wireCard.GDDR7: the GDDR7 column (slot 1) with the cells of docs/script.md 3.3 item 6 (3.1 shows rows 0, 1, 2, 5
+ *        and hides 3-4; 3.3 fills all). Spans: .r28 (the 28 of row 0, for a count), .wc-bw / .wc-cap (row 4).
+ *        Override name/sub/tag with Object.assign({}, P.wireCard.GDDR7, {...}); keep the cells so row heights match. */
+(function () {
+  const P = window.P, el = P.el, col = P.col;
+  P.gddrRing = function (parent, cx, cy, o) {
+    o = o || {};
+    const S = o.size || 300, n = o.perSide || 4, cL = o.chipL || 62, cD = o.chipD || 50, gap = o.gap || 64;
+    const pitch = o.pitch || 72, nw = o.wires || 32, c = col(o.color || '--gddr');
+    const g = el('g', { id: o.id, class: o.cls || 'gddrring' }, parent);
+    const proc = el('g', { class: 'grproc' }, g);
+    const procRect = el('rect', { x: cx - S / 2, y: cy - S / 2, width: S, height: S, rx: 12, fill: '#3b4252' }, proc);
+    const pl = o.procLabel || ['graphics', 'processor'];
+    pl.forEach((t, i) => P.label(proc, cx, cy + 11 + (i - (pl.length - 1) / 2) * 40, t, { anchor: 'middle', color: '#ffffff', weight: 600 }));
+    const chips = [];
+    const sides = [
+      { side: 'top', pos: (i) => [cx + (i - (n - 1) / 2) * pitch, cy - S / 2 - gap - cD / 2], horiz: true },
+      { side: 'right', pos: (i) => [cx + S / 2 + gap + cD / 2, cy + (i - (n - 1) / 2) * pitch], horiz: false },
+      { side: 'bottom', pos: (i) => [cx - (i - (n - 1) / 2) * pitch, cy + S / 2 + gap + cD / 2], horiz: true },
+      { side: 'left', pos: (i) => [cx - S / 2 - gap - cD / 2, cy - (i - (n - 1) / 2) * pitch], horiz: false },
+    ];
+    sides.forEach((sd) => {
+      for (let i = 0; i < n; i++) {
+        const [px, py] = sd.pos(i), w = sd.horiz ? cL : cD, h = sd.horiz ? cD : cL;
+        const cg = el('g', { class: 'grchip', 'data-side': sd.side }, g);
+        const bus = el('g', { class: 'grbus' }, cg), bits = el('g', { class: 'grbits' }, cg);
+        const span = cL * 0.8;
+        for (let k = 0; k < nw; k++) {
+          const off = -span / 2 + span * k / (nw - 1);
+          let a, b;
+          if (sd.side === 'top') { a = [px + off, py + cD / 2]; b = [px + off, cy - S / 2]; }
+          else if (sd.side === 'bottom') { a = [px + off, py - cD / 2]; b = [px + off, cy + S / 2]; }
+          else if (sd.side === 'right') { a = [px - cD / 2, py + off]; b = [cx + S / 2, py + off]; }
+          else { a = [px + cD / 2, py + off]; b = [cx - S / 2, py + off]; }
+          el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: c, 'stroke-width': 1.1, opacity: 0.55 }, bus);
+          el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: col('--amber'), 'stroke-width': 1.3, 'stroke-dasharray': '5 9', class: 'grbit' }, bits);
+        }
+        bits.setAttribute('opacity', 0);
+        const rect = el('rect', { x: px - w / 2, y: py - h / 2, width: w, height: h, rx: 5, fill: '#2b2f36', stroke: c, 'stroke-width': 3, class: 'grchiprect' }, cg);
+        chips.push({ g: cg, rect, bus, bits, side: sd.side, cx: px, cy: py, x: px - w / 2, y: py - h / 2, w, h, x1: px + w / 2, y1: py + h / 2 });
+      }
+    });
+    const R = S / 2 + gap + cD;
+    const api = {
+      g, proc, procRect, chips, x0: cx - R, x1: cx + R, y0: cy - R, y1: cy + R, cx, cy, size: S,
+      /** bits along every bus, chip -> processor (one writer for all chips); speed in px/s */
+      flow(tl, at, dur, fo) {
+        fo = fo || {};
+        const t0 = tl.T(at), sp = fo.speed || 40, lines = chips.map((ch) => Array.from(ch.bits.querySelectorAll('line')));
+        tl.fn(0, 1e6, (p, t) => {
+          const on = t >= t0 && t <= t0 + dur;
+          chips.forEach((ch, i) => {
+            ch.bits.setAttribute('opacity', on ? Math.min(1, (t - t0) / 0.3) : 0);
+            if (on) lines[i].forEach((l) => { l.style.strokeDashoffset = (-(t - t0) * sp).toFixed(1); });
+          });
+        });
+        return api;
+      },
+    };
+    return api;
+  };
+  if (P.wireCard) {
+    P.wireCard.GDDR7 = {
+      key: 'gddr7', slot: 1, name: 'GDDR7', sub: 'graphics card (RTX 5090)', color: '--gddr',
+      cells: ['512 data bits × <span class="r28">28 Gb/s</span>', '1 chip per wire', 'a few cm of board trace',
+        '1.2 V (one maker’s first parts)', '<span class="wc-bw">112 GB/s;</span> <span class="wc-cap">2–3 GB per chip</span>', 'no'],
+      tag: 'vendor spec; model; distance = estimate', tagCls: 'vendor',
+    };
+  }
+})();
+
+/* ---- Added with s3_3 "The price is capacity, and silicon": THE WAFER STRIP (wafer area per GB; returns in 4.5 and
+ * 6.2). Own block (appended); absolute coordinates, no transform attribute on any returned group. ----
+ *   P.waferBars(parent, {x, y, w, max, ticks, rowH, barH, title, titleX, unit, rows: [{label, value, text, color, tag,
+ *   tagCls}]}): P.bars (same API, same axis, from zero) whose bars are strips of silicon: each bar is filled with a
+ *   die grid in its family colour (pattern), so the length reads as "wafer area per GB". Use it with a reference row
+ *   (standard DRAM = 1, grey) drawn: bars normalised to a named reference are allowed only with the reference bar on
+ *   screen (AGENTS.md story rules). Row labels take the family colour. Returns the P.bars api plus pattern(color) ->
+ *   the url(...) fill for that colour (for a legend swatch or a placeholder). */
+(function () {
+  const P = window.P, el = P.el, col = P.col;
+  const made = new Map();
+  function dieGrid(svg, c) {
+    const hex = col(c), key = hex + '|' + (svg.id || '');
+    if (made.has(key) && svg.contains(made.get(key).node)) return made.get(key).url;
+    let defs = svg.querySelector('defs');
+    if (!defs) defs = el('defs', {}, svg);
+    const id = 'wafergrid-' + hex.replace(/[^0-9a-z]/gi, '') + '-' + made.size;
+    const pt = el('pattern', { id, width: 14, height: 14, patternUnits: 'userSpaceOnUse' }, defs);
+    el('rect', { x: 0, y: 0, width: 14, height: 14, fill: hex }, pt);
+    el('path', { d: 'M0,0.75 H14 M0.75,0 V14', stroke: '#ffffff', 'stroke-width': 1.5, opacity: 0.55 }, pt);
+    const url = `url(#${id})`;
+    made.set(key, { node: pt, url });
+    return url;
+  }
+  P.waferBars = function (parent, o) {
+    const host = typeof parent === 'string' ? document.querySelector(parent) : parent;
+    const svg = host.ownerSVGElement || host;
+    const rows = o.rows.map((r) => Object.assign({}, r, { color: dieGrid(svg, r.color || '--grey'), labelColor: r.labelColor || r.color || '--ink' }));
+    const api = P.bars(host, Object.assign({}, o, { rows }));
+    api.rows.forEach((R) => { R.bar.setAttribute('rx', 2); });
+    api.pattern = (c) => dieGrid(svg, c);
     return api;
   };
 })();

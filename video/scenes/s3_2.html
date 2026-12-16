@@ -48,7 +48,7 @@ window.build = function (tl) {
   const WX = 440, WW = 640;                           // waveform window
   const EX = 1112, EW = 230;                          // eye box
   const FX = 1366;                                    // swing-per-decision read-out
-  const BX = 1500, BW = 230;                          // symbol-rate bars (NRZ = 1 at BW)
+  const BX = 1540, BW = 220;                          // symbol-rate bars (NRZ = 1 at BW)
   const HY = 300;                                     // column headers
 
   const BITS = [1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 1];
@@ -65,7 +65,7 @@ window.build = function (tl) {
   const hBits = P.labelTag(s, NX, HY, 'bits / symbol', 'model', { tag: 'model', color: '--muted', weight: 600 });
   const hWave = P.label(s, WX, HY, 'one wire: same bits, same time', { color: '--muted', weight: 600 });
   const hEye = P.labelTag(s, EX, HY, 'swing per decision', 'model', { tag: 'model', color: '--muted', weight: 600 });
-  const hRate = P.labelTag(s, BX, HY, 'symbol rate vs NRZ', 'model', { tag: 'model', color: '--muted', weight: 600 });
+  const hRate = P.labelTag(s, BX, HY, 'symbol rate', 'model', { tag: 'model', color: '--muted', weight: 600 });
 
   /* ---------------- one row ---------------- */
   const TAU = 7;                                      // edge time constant in px of the window: the same wire for all
@@ -78,6 +78,7 @@ window.build = function (tl) {
     R.bps = P.label(R.g, NX, Y + 118, S.bps, { size: 40, weight: 600, mono: true, color: k === 'pam3' ? gd : ink });
     // waveform window
     const wg = P.g(R.g, { class: 'wave' });
+    R.wg = wg;
     R.box = el('rect', { x: WX, y: Y, width: WW, height: RH, rx: 6, fill: '#ffffff', stroke: col('--grid'), 'stroke-width': 2 }, wg);
     const clipId = 'clip-' + k;
     el('rect', { x: WX, y: Y, width: WW, height: RH }, el('clipPath', { id: clipId }, el('defs', {}, wg)));
@@ -111,7 +112,7 @@ window.build = function (tl) {
     // symbol-rate bar
     R.bar = el('rect', { x: BX, y: Y + RH / 2 - 24, width: BW * S.rate, height: 48, fill: k === 'pam3' ? gd : grey }, R.g);
     R.bar.style.transformBox = 'fill-box'; R.bar.style.transformOrigin = '0% 50%';
-    R.rate = P.label(R.g, BX + BW * S.rate + 16, Y + RH / 2 + 14, S.rateTxt, { size: 40, weight: 700, color: k === 'pam3' ? gd : ink });
+    R.rate = P.label(R.g, BX + BW * S.rate + 22, Y + RH / 2 + 14, S.rateTxt, { size: 40, weight: 700, color: k === 'pam3' ? gd : ink });
     row[k] = R;
   });
   // rate axis: zero line and the NRZ reference (dashed) through all rows
@@ -133,7 +134,7 @@ window.build = function (tl) {
     pam3: () => WW / 8,
     pam4: () => WW / 6,
   };
-  const sweep = { nrz: [T('c0+0.4'), 3.0], pam4: [T('c3+0.6'), 2.6], pam3: [T('c5+6.8'), 2.6] };
+  const sweep = { nrz: [T('c0+0.4'), 3.0], pam4: [T('c3+0.6'), 2.6], pam3: [T('c5+7.4'), 2.6] };
   const wave = (R, ts, xEnd) => {              // first-order response, same time constant on every row
     const n = R.S.sym.length;
     let d = '', y = R.lv(R.S.sym[0]), lastY = y;
@@ -169,9 +170,8 @@ window.build = function (tl) {
 
   /* ---------------- c0-c2: NRZ ---------------- */
   const R0 = row.nrz, R4 = row.pam4, R3 = row.pam3;
-  // everything of a row starts hidden; parts appear on their cue
-  const hideAll = (R) => [R.name, R.bps, R.box, R.eye.g, R.frac, R.bar, R.rate];
-  fadeIn(R0.box, 'c0+0.1', 0.4);
+  fadeIn(R0.wg, 'c0+0.1', 0.4);
+  tl.add(hWave, { preset: 'fadeIn', at: 'c0+0.1', dur: 0.5 });
   tl.add([R0.name], { preset: 'fadeRight', at: 'c1+0.6', dur: 0.5 });
   fadeIn(lvNames, 'c1+1.6', 0.4);
   tl.add(hBits, { preset: 'fadeIn', at: 'c1+2.8', dur: 0.5 });
@@ -203,11 +203,11 @@ window.build = function (tl) {
 
   /* ---------------- c3-c4: PAM4 ---------------- */
   tl.add(R4.name, { preset: 'fadeRight', at: 'c3+0.1', dur: 0.5 });
-  fadeIn(R4.box, 'c3+0.2', 0.4);
+  fadeIn(R4.wg, 'c3+0.2', 0.4);
   R4.bps.style.transformBox = 'fill-box'; R4.bps.style.transformOrigin = '50% 50%';
   tl.add(R4.bps, { preset: 'pop', at: 'c3+2.0', dur: 0.4, ease: 'back' });
   const g6x = P.labelTag(s, NX, 214, 'GDDR6X (one maker, not a JEDEC standard, 2020): PAM4', 'vendor spec', { tag: 'vendor', weight: 600 });
-  span(g6x, 'c3+1.0', 'c5+0.0');
+  span(g6x, 'c3+1.0', 'c4+0.1');
   // NRZ band moves to the PAM4 row: a PAM4 symbol is twice as long
   fadeIn(R4.band, 'c3+3.2', 0.4);
   // symbol rate: NRZ (reference) and PAM4 (half)
@@ -218,40 +218,40 @@ window.build = function (tl) {
   tl.add(R4.bar, { preset: 'growX', at: 'c3+4.6', dur: 0.7 });
   fadeIn(R4.rate, 'c3+5.2', 0.3);
   // same swing: brackets left of both eyes, then the PAM4 eye and its third
-  const swing = P.g(s);
-  [R0, R4].forEach((R) => {
+  const swing = P.g(s);                                // PAM3's bracket (c6); NRZ's and PAM4's live in their rows (dimmed at c8)
+  const swingNP = [R0, R4].map((R) => {
     const x = EX - 18, y0 = R.Y + RH * 0.12, y1 = R.Y + RH * 0.88;
-    el('path', { d: `M${x + 10},${y0} H${x} V${y1} H${x + 10}`, fill: 'none', stroke: ink, 'stroke-width': 4 }, swing);
+    return el('path', { d: `M${x + 10},${y0} H${x} V${y1} H${x + 10}`, fill: 'none', stroke: ink, 'stroke-width': 4 }, R.g);
   });
-  fadeIn(swing, 'c4+0.3', 0.5);
+  fadeIn(swingNP, 'c4+0.3', 0.5);
   const sameSw = P.label(s, NX, 214, 'same total swing on the wire', { weight: 600 });
-  span(sameSw, 'c4+0.3', 'c4+6.2');
+  span(sameSw, 'c4+0.4', 'c5+0.0');
   fadeIn(R4.eye.box, 'c4+1.0', 0.4);
   tl.add(R4.eye.traces, { preset: 'fadeIn', at: 'c4+1.1', dur: 0.25, stagger: 0.012 });
   fadeIn(R4.eye.openings, 'c4+2.6', 0.4);
   fadeIn(R4.eye.ruler, 'c4+3.2', 0.4);
   tl.add(R4.frac, { preset: 'fadeIn', at: 'c4+3.6', dur: 0.4 });
-  tl.add(R4.frac, { kf: [{ fill: ink }, { fill: col('--red') }, { fill: ink }], at: 'c4+4.2', dur: 1.4 });
+  tl.add(R4.frac, { kf: [{ fill: ink }, { fill: col('--red') }, { fill: ink }], at: 'c4+4.2', dur: 1.4, fill: 'forwards' });
 
   /* ---------------- c5-c6: GDDR7 chooses PAM3 ---------------- */
   const j1 = P.labelTag(s, NX, 172, 'GDDR7, JESD239, March 2024', 'JEDEC via press', { tag: 'jedec', weight: 700 });
   const j2 = P.label(s, NX, 218, 'PAM3 (NRZ mode kept for low rates), 3 bits per 2 symbols', { weight: 600 });
-  const j3 = P.label(s, NX, 260, 'JEDEC = the memory industry’s standards body', { color: '--muted' });
+  const j3 = P.label(s, 980, 172, 'JEDEC = the memory industry’s standards body', { color: '--muted' });
   tl.add(j1, { preset: 'fadeUp', at: 'c5+0.4', dur: 0.5 });
   tl.add(j2, { preset: 'fadeUp', at: 'c5+1.4', dur: 0.5 });
   tl.add(j3, { preset: 'fadeIn', at: 'c5+3.4', dur: 0.5 });
   fadeOut([j3], 'c5+9.0');
   fadeOut([j1, j2], 'c6+3.4');
-  tl.add(R3.name, { preset: 'fadeRight', at: 'c5+6.4', dur: 0.5 });
-  fadeIn(R3.box, 'c5+6.5', 0.4);
+  tl.add(R3.name, { preset: 'fadeRight', at: 'c5+7.0', dur: 0.5 });
+  fadeIn(R3.wg, 'c5+7.1', 0.4);
   R3.bps.style.transformBox = 'fill-box'; R3.bps.style.transformOrigin = '50% 50%';
-  tl.add(R3.bps, { preset: 'pop', at: 'c5+9.6', dur: 0.4, ease: 'back' });
-  tl.add(R3.brk, { preset: 'fadeIn', at: 'c5+9.8', dur: 0.4 });
+  tl.add(R3.bps, { preset: 'pop', at: 'c5+10.2', dur: 0.4, ease: 'back' });
+  tl.add(R3.brk, { preset: 'fadeIn', at: 'c5+10.4', dur: 0.4 });
   const nine = P.g(R3.g);
   P.label(nine, NX, R3.Y + 156, '2 symbols: 9 states', { size: 30, color: gd, weight: 600 });
   P.label(nine, NX, R3.Y + 192, 'carry 3 bits', { size: 30, color: gd, weight: 600 });
-  tl.add(nine, { preset: 'fadeIn', at: 'c5+10.6', dur: 0.5 });
-  fadeIn(R3.band, 'c5+12.0', 0.4);
+  tl.add(nine, { preset: 'fadeIn', at: 'c5+11.2', dur: 0.5 });
+  fadeIn(R3.band, 'c5+12.6', 0.4);
   // c6: the PAM3 eye, half the swing per decision
   const swing3 = el('path', { d: `M${EX - 8},${R3.Y + RH * 0.12} H${EX - 18} V${R3.Y + RH * 0.88} H${EX - 8}`, fill: 'none', stroke: ink, 'stroke-width': 4 }, swing);
   fadeIn(swing3, 'c6+0.1', 0.4);
@@ -261,14 +261,14 @@ window.build = function (tl) {
   fadeIn(R3.eye.ruler, 'c6+1.2', 0.4);
   R3.frac.style.transformBox = 'fill-box'; R3.frac.style.transformOrigin = '50% 50%';
   tl.add(R3.frac, { preset: 'pop', at: 'c6+1.5', dur: 0.5, ease: 'back' });
-  tl.add(R4.frac, { kf: [{ fill: ink }, { fill: col('--red') }, { fill: ink }], at: 'c6+2.4', dur: 1.2 });
+  tl.add(R4.frac, { kf: [{ fill: ink }, { fill: col('--red') }, { fill: ink }], at: 'c6+2.4', dur: 1.2, fill: 'forwards' });
 
   /* ---------------- c7: the cost, symbol rate ---------------- */
   const cost1 = P.label(s, NX, 214, 'the price: PAM3’s symbols are faster than PAM4’s', { weight: 600 });
   span(cost1, 'c7+0.3', 'c7+4.2');
   tl.add(R3.bar, { preset: 'growX', at: 'c7+1.6', dur: 0.8 });
   fadeIn(R3.rate, 'c7+2.3', 0.3);
-  tl.add([R0.band, R3.band, R4.band], { kf: [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], at: 'c7+3.0', dur: 1.0 });
+  tl.add([R0.band, R3.band, R4.band], { kf: [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], at: 'c7+3.0', dur: 1.0, fill: 'forwards' });
   const cost2 = P.labelTag(s, NX, 214, 'a third faster than PAM4’s, a third slower than NRZ’s', 'model', { tag: 'model', weight: 600 });
   span(cost2, 'c7+4.4', 'c8+0.2');
 
@@ -277,14 +277,11 @@ window.build = function (tl) {
   tl.fn(0, 1e6, (p, t) => { const n = NOISE * smooth((t - tN) / 1.6); [R0, R3, R4].forEach((R) => R.eye.set(n)); });
   const nz = P.labelTag(s, NX, 214, 'add the same noise and reflections to every eye', 'schematic', { tag: 'est', weight: 600 });
   span(nz, 'c8+0.4', 'c8+5.0');
-  const frame3 = el('rect', { x: EX - 30, y: R3.Y - 10, width: EW + 340, height: RH + 20, rx: 10, fill: 'none', stroke: gd, 'stroke-width': 5 }, s);
+  const frame3 = el('rect', { x: EX - 30, y: R3.Y - 10, width: FX + 100 - (EX - 30), height: RH + 20, rx: 10, fill: 'none', stroke: gd, 'stroke-width': 5 }, s);
   tl.add(frame3, { preset: 'fadeIn', at: 'c8+4.2', dur: 0.5 });
   tl.add([R0.g, R4.g], { kf: [{ opacity: 1 }, { opacity: 0.45 }], at: 'c8+4.2', dur: 0.6, fill: 'forwards' });
   tl.add('#head', { preset: 'fadeUp', at: 'c8+5.2', dur: 0.6 });
 
-  // initial hidden state for things revealed by fadeIn above
-  [R4.bps, R3.bps].forEach(() => {});
-  void hideAll;
 };
 </script>
 </body></html>

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>s3_1 One chip per wire</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>
+  .src { left: 80px; right: 80px; }
+  .wcard .r28 { display: inline-block; }
+</style>
+</head>
+<body><div class="stage" id="stage">
+  <div class="kicker" id="kick">One chip per wire</div>
+  <svg id="s" class="fig" style="left:0;top:0" width="1920" height="1080"></svg>
+  <div class="src" id="src">Sources: NVIDIA RTX Blackwell whitepaper; Micron TN-ED-03; JEDEC GDDR7 release</div>
+  <div id="progress"></div>
+</div>
+<script src="../lib/anim.js"></script>
+<script src="../lib/parts.js"></script>
+<script>
+/* Scene 3.1 "One chip per wire" (docs/script.md 3.1; storyboard row s3_1; Act 3's first scene, after scenes/act3.html).
+ * Cues (build/audio/s3_1.json):
+ *  c0 Next rung: remove the sharing                         (THE LADDER as 1.4 leaves it; focus moves up to the
+ *                                                              private-wire rung)
+ *  c1 one chip per data wire, soldered beside the processor, no connector
+ *                                                            (P.dropBus shared wire: 4 chips per wire, reflections;
+ *                                                              chips and the second slot go, the chip becomes a soldered
+ *                                                              package (P.pkgSide), the connector goes; the eye opens)
+ *  c2 that is graphics memory, GDDR                          (the package and wire turn orange; the lid opens: one die)
+ *  c3 no slots, stubs or second rank: 28 Gb/s per bit of bus width against 6.4 for DDR5
+ *                                                            (THE WIRE CARD: 2.7's dashed "graphics card" column
+ *                                                              becomes GDDR7; rows filled as spoken; bits on one wire
+ *                                                              of each, same slowed clock: 28 vs 6.4)
+ *  c4 transceivers at both ends spend power: pre-shape each pulse, cancel the echo
+ *                                                            (one wire, a transceiver at each end, power, the sent
+ *                                                              pulse pre-shaped, the echo cancelled; checksum line)
+ *  c5 one 32-bit chip: 112 GB/s                               (top view: the graphics processor, one chip with its 32
+ *                                                              data wires; the formula)
+ *  c6 sixteen chips ring the processor: 512 bits              (P.gddrRing fills; bus-width count 32 -> 512)
+ *  c7 together about 1,800 GB/s                               (bars from zero: 1,792 vs the server socket's 614)
+ * Label slot top left (x 110, baselines 200 / 244). */
+window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 4.35, 12.95, 16.55, 29.7, 38.75, 45.15, 52.5];
+window.DUR = window.DUR || 57.55;
+
+window.build = function (tl) {
+  const T = tl.T, s = document.getElementById('s'), stage = document.getElementById('stage'), col = P.col, el = P.el;
+  const ink = col('--ink'), ddr = col('--ddr'), gddr = col('--gddr'), amber = col('--amber'), muted = col('--muted');
+  const grey = col('--grey'), red = col('--red');
+  const fadeIn = (sel, at, dur) => tl.add(sel, { preset: 'fadeIn', at, dur: dur || 0.5 });
+  const fadeOut = (sel, at, dur) => tl.add(sel, { preset: 'fadeOut', at, dur: dur || 0.4, fill: 'forwards' });
+  const fadeTo = (sel, at, from, to, dur) => tl.add(sel, { kf: [{ opacity: from }, { opacity: to }], at, dur: dur || 0.5, fill: 'forwards' });
+  const slotIn = (g, at) => tl.add(g, { preset: 'fadeUp', at, dur: 0.5 });
+  const SX = 110, SL1 = 200, SL2 = 244;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ramp = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+  const ease = (u) => u * u * (3 - 2 * u);
+
+  tl.add('#kick', { preset: 'fadeIn', at: 0, dur: 0.4 });
+  tl.add('#src', { preset: 'fadeIn', at: 0, dur: 0.4 });
+
+  /* ================= Phase 0 (c0): the ladder, next rung ================= */
+  const Z = P.g(s, { id: 'ph0' });
+  const L = P.ladder(Z, { x: 520, w: 240, y: 800, step: 190, glyphX: 150, labelX: 800, rungs: P.ladder.STD }).instant();
+  const rD = L.get('ddr'), rP = L.get('priv'), rH = L.get('hbm');
+  rP.g.setAttribute('opacity', 0.3); rH.g.setAttribute('opacity', 0.3); rD.halo.setAttribute('opacity', 0.14);
+  tl.add(Z, { preset: 'fadeIn', at: 0, dur: 0.4 });
+  fadeTo(rD.g, 'c0+1.1', 1, 0.3, 0.5);
+  fadeTo(rP.g, 'c0+1.1', 0.3, 1, 0.5);
+  fadeTo(rD.halo, 'c0+1.1', 0.14, 0, 0.5);
+  fadeTo(rP.halo, 'c0+1.1', 0, 0.14, 0.5);
+  // the step up: an arrow on the right of the labels, from the bottom rung to the next
+  const up = P.g(Z);
+  const ax = 1300;
+  const upLine = el('path', { d: `M${ax},${L.yOf(0) - 10} V${L.yOf(1) + 30}`, stroke: gddr, 'stroke-width': 5, fill: 'none' }, up);
+  const upHead = el('path', { d: `M${ax - 16},${L.yOf(1) + 34} L${ax},${L.yOf(1) + 6} L${ax + 16},${L.yOf(1) + 34}`, stroke: gddr, 'stroke-width': 5, fill: 'none', 'stroke-linejoin': 'round' }, up);
+  tl.draw(upLine, { at: 'c0+0.9', dur: 0.5 });
+  fadeIn(upHead, 'c0+1.35', 0.2);
+  L.flow(tl, 'priv', 'c0+1.4', T('c1+0.2') - T('c0+1.4'));
+  const l0 = P.g(Z);
+  P.label(l0, SX, SL1, 'next rung: remove the sharing', { weight: 700, color: gddr });
+  slotIn(l0, 'c0+0.4');
+  fadeOut(Z, 'c1-0.25', 0.4);
+
+  /* ================= Phase A (c1-c2): the shared wire becomes a private one ================= */
+  const A = P.g(s, { id: 'phA' });
+  const WY = 820, X0 = 330;
+  const board = el('rect', { x: 100, y: 826, width: 1220, height: 26, rx: 4, fill: '#2f6b4a' }, A);
+  const DB = P.dropBus(A, { x0: X0, y: WY, slots: [880, 1140], top: 430, chipY: 520, chipW: 44, chipH: 140, speed: 600, amp: 46 });
+  DB.run(tl, [{ at: 'c1+0.15' }, { at: 'c1+0.85' }]);
+  const fx = DB.g.querySelector('.dbfx');
+  fadeOut(fx, 'c1+2.0', 0.4);
+  tl.add(A, { preset: 'fadeIn', at: 'c1-0.1', dur: 0.5 });
+  const S0 = DB.slots[0], S1 = DB.slots[1];
+  // the soldered package (blue first; orange from c2), its wire landing on one ball, a via up to the die
+  const PCX = 620, BALLX = 562;
+  const pkB = P.g(A), pkO = P.g(A);
+  const pB = P.pkgSide(pkB, 'gddr7', PCX, 613, { color: '--ddr' });
+  const pO = P.pkgSide(pkO, 'gddr7', PCX, 613);
+  const viaB = el('path', { d: `M${BALLX},${WY - 6} V${pB.dieBox(0).y + pB.dieBox(0).h}`, stroke: ddr, 'stroke-width': 5, fill: 'none' }, pkB);
+  const viaO = el('path', { d: `M${BALLX},${WY - 6} V${pO.dieBox(0).y + pO.dieBox(0).h}`, stroke: gddr, 'stroke-width': 5, fill: 'none' }, pkO);
+  pB.inner.appendChild(viaB); pO.inner.appendChild(viaO);
+  tl.add(pkB, { kf: [{ opacity: 0, transform: 'translateX(220px)' }, { opacity: 1, transform: 'translateX(0px)' }], at: 'c1+4.1', dur: 0.9, ease: 'inout' });
+  // wire length: 1140 -> 880 (one chip) -> the package ball (no connector); one writer
+  const wire = DB.wire;
+  tl.fn(0, 1e6, (p, t) => {
+    const u1 = ease(ramp(t, T('c1+2.1'), T('c1+2.8'))), u2 = ease(ramp(t, T('c1+6.4'), T('c1+7.0')));
+    wire.setAttribute('x2', 1140 - 260 * u1 - (880 - BALLX) * u2);
+  });
+  const wireO = el('line', { x1: X0, y1: WY, x2: BALLX, y2: WY, stroke: gddr, 'stroke-width': 6, 'stroke-linecap': 'round' }, A);
+  // "exactly one chip": the second module and the back chip (second rank) go
+  fadeOut([S1.g, S0.chips[1]], 'c1+2.1', 0.6);
+  // "solder it next to the processor": the module (board, chip, stub) goes; the package arrives beside the processor
+  fadeOut([S0.pcb, S0.chips[0], S0.stub], 'c1+4.0', 0.5);
+  // "remove the connector"
+  tl.add(S0.conn, { kf: [{ opacity: 1, transform: 'translateY(0px)' }, { opacity: 0, transform: 'translateY(-40px)' }], at: 'c1+6.35', dur: 0.6, fill: 'forwards' });
+  // labels
+  const la1 = P.g(A), la2 = P.g(A), la3 = P.g(A), la4 = P.g(A);
+  P.label(la1, SX, SL1, 'shared wire: 4 chips on each data wire', { weight: 700, color: ddr });
+  P.label(la2, SX, SL1, 'one chip on each data wire', { weight: 700, color: ink });
+  const t3 = P.label(la3, SX, SL2, 'soldered beside the processor,', { weight: 600 });
+  P.label(la4, SX + t3.getComputedTextLength() + 8, SL2, 'no connector', { weight: 600 });
+  slotIn(la1, 'c1+0.3'); fadeOut(la1, 'c1+2.0');
+  slotIn(la2, 'c1+2.2');
+  slotIn(la3, 'c1+4.2');
+  slotIn(la4, 'c1+6.45');
+  fadeOut([la2, la3, la4], 'c2+0.1');
+  // the eye at the chip: schematic, no numbers (opening grows as stubs, ranks and the connector go)
+  const eyeG = P.g(A);
+  const eye = P.marginEye(eyeG, 1420, 470, { w: 360, h: 220, title: 'eye at the chip (schematic)', mv: 40 });
+  eye.readout.setAttribute('opacity', 0);
+  fadeIn(eyeG, 'c1+0.6');
+  tl.fn(0, 1e6, (p, t) => {
+    const v = 40 + 45 * ease(ramp(t, T('c1+2.2'), T('c1+3.0'))) + 40 * ease(ramp(t, T('c1+4.3'), T('c1+5.0'))) + 50 * ease(ramp(t, T('c1+6.5'), T('c1+7.4')));
+    eye.set(v);
+  });
+  const eyeNote = P.g(A);
+  P.label(eyeNote, 1600, 760, 'no stubs, no reflections', { anchor: 'middle', weight: 600 });
+  fadeIn(eyeNote, 'c1+7.2');
+  // bits on the private wire: amber pulses, no reflections (one writer)
+  const pulseG = P.g(A);
+  const NP = 3, pulses = Array.from({ length: NP }, () => el('path', { d: '', fill: 'none', stroke: amber, 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, pulseG));
+  const tPu0 = T('c1+7.1'), tPu1 = T('c3-0.3'), PER = 0.75, SPD = 300, SIG = 20, AMP = 40;
+  tl.fn(0, 1e6, (p, t) => {
+    pulses.forEach((pa, i) => {
+      let d = '';
+      if (t >= tPu0 && t <= tPu1 + 1) {
+        const k = Math.floor((t - tPu0) / PER) - i * 1, t0 = tPu0 + (Math.floor((t - tPu0) / PER) - i) * PER;
+        if (k >= 0 && t0 <= tPu1) {
+          const xc = X0 + SPD * (t - t0);
+          const lo = Math.max(X0, xc - 3 * SIG), hi = Math.min(BALLX, xc + 3 * SIG);
+          for (let xx = lo; xx <= hi + 0.01; xx += 4) d += (d ? ' L' : 'M') + xx.toFixed(1) + ',' + (WY - AMP * Math.exp(-Math.pow((xx - xc) / SIG, 2))).toFixed(1);
+        }
+      }
+      pa.setAttribute('d', d);
+    });
+  });
+
+  // c2: that is graphics memory, GDDR
+  fadeIn([pkO, wireO], 'c2+0.6', 0.6);
+  tl.add(eye.g.querySelectorAll('.trace'), { kf: [{ stroke: ddr }, { stroke: gddr }], at: 'c2+0.6', dur: 0.6 });
+  fadeOut(pkB, 'c2+1.3', 0.3);
+  pO.open(tl, 'c2+1.6', 0.9);
+  const lg1 = P.g(A);
+  P.label(lg1, SX, SL1, 'GDDR: graphics memory', { weight: 700, color: gddr, size: 40 });
+  slotIn(lg1, 'c2+0.7');
+  const cap = P.g(A);
+  P.label(cap, PCX, 905, 'GDDR7 chip: one die', { anchor: 'middle', weight: 600, color: gddr });
+  fadeIn(cap, 'c2+2.2');
+  fadeOut(A, 'c3-0.25', 0.4);
+
+  /* ================= Phase B (c3): the wire card ================= */
+  const PH = { key: 'gpu', slot: 1, name: 'graphics card', sub: 'next: Act 3', color: '--gddr', dashed: true,
+    cells: ['', '<span style="color:var(--gddr);font-weight:700">1 chip per wire?</span>', '', '', '<span style="color:var(--gddr);font-weight:700">GB/s first,<br>GB second</span>', ''] };
+  const G7 = Object.assign({}, P.wireCard.GDDR7, { tag: 'vendor spec; distance = estimate' });
+  const card = P.wireCard(stage, { x: 80, y: 140, cols: [P.wireCard.DDR5, PH, G7] });
+  stage.insertBefore(card.el, document.getElementById('src'));
+  tl.add(card.el, { preset: 'fadeIn', at: 'c3-0.1', dur: 0.4 });
+  card.cols.gddr7.vals[3].style.visibility = 'hidden';      // I/O supply and GB/s and GB: 3.3 fills them
+  card.cols.gddr7.vals[4].style.visibility = 'hidden';
+  card.retire(tl, 'gpu', 'c3+0.45');
+  card.enter(tl, 'gddr7', 'c3+0.45');
+  card.fillRow(tl, 'gddr7', 5, 'c3+0.6');            // no slots: not serviceable
+  card.mark(tl, 'ddr5', 5, 'c3+0.6', { color: '--red-l', until: 'c3+3.2' });
+  card.fillRow(tl, 'gddr7', 2, 'c3+1.3');            // no stubs: board trace only
+  card.mark(tl, 'ddr5', 2, 'c3+1.3', { color: '--red-l', until: 'c3+3.2' });
+  card.fillRow(tl, 'gddr7', 1, 'c3+2.0');            // no second rank
+  card.mark(tl, 'ddr5', 1, 'c3+2.0', { color: '--red-l', until: 'c3+3.2' });
+  card.mark(tl, 'gddr7', 1, 'c3+2.0', { until: 'c3+3.2' });
+  card.fillRow(tl, 'gddr7', 0, 'c3+3.3');
+  const r28 = card.val('gddr7', 0).querySelector('.r28');
+  tl.count(r28, { from: 0, to: 28, dec: 0, at: 'c3+3.7', dur: 1.2, post: ' Gb/s' });
+  card.mark(tl, 'gddr7', 0, 'c3+3.7');
+  card.mark(tl, 'ddr5', 0, 'c3+9.2');
+  card.fillTag(tl, 'gddr7', 'c3+10.6');
+  // bits on one data wire of each, the same slowed clock (dot spacing ∝ 1 / rate): 6.4 vs 28 Gb/s
+  const LY = 905, lane = (slot) => [80 + card.slotX(slot) + 22, 80 + card.slotX(slot) + 618];
+  const ln = P.g(s, { id: 'lanes' });
+  const laneG = [0, 1].map((k) => P.g(ln));
+  [[0, ddr], [1, gddr]].forEach(([k, c]) => { const [a, b] = lane(k); el('line', { x1: a, y1: LY, x2: b, y2: LY, stroke: c, 'stroke-width': 5, 'stroke-linecap': 'round' }, laneG[k]); });
+  const laneLab = P.g(ln);
+  P.label(laneLab, 80, LY - 4, 'one data bit', { weight: 600, color: muted });
+  P.label(laneLab, 80, LY + 36, 'of the bus, slowed', { weight: 600, color: muted });
+  const VPX = 110, GAP_D = 74;                       // px/s on screen; DDR5 dot spacing (px)
+  const lanesDots = [[0, 6.4, ddr], [1, 28, gddr]].map(([k, rate, c]) => {
+    const sp = GAP_D * 6.4 / rate, [a, b] = lane(k), n = Math.ceil((b - a) / sp) + 1;
+    return { a, b, sp, dots: Array.from({ length: n }, () => el('circle', { r: 6, cy: LY, cx: a, fill: amber, opacity: 0 }, laneG[k])) };
+  });
+  tl.fn(0, 1e6, (p, t) => {
+    lanesDots.forEach((Ld) => {
+      const off = (t * VPX) % Ld.sp;
+      Ld.dots.forEach((d, i) => {
+        const x = Ld.a + off + i * Ld.sp;
+        d.setAttribute('cx', x); d.setAttribute('opacity', x <= Ld.b ? 1 : 0);
+      });
+    });
+  });
+  fadeIn(laneG[1], 'c3+3.8');
+  fadeIn(laneLab, 'c3+7.0');
+  fadeIn(laneG[0], 'c3+9.2');
+  tl.add([card.el, ln], { preset: 'fadeOut', at: 'c4-0.25', dur: 0.4, fill: 'forwards' });
+
+  /* ================= Phase C (c4): transceivers at both ends ================= */
+  const C = P.g(s, { id: 'phC' });
+  const CY = 770;
+  const proc = el('rect', { x: 110, y: CY - 90, width: 330, height: 180, rx: 10, fill: '#3b4252' }, C);
+  P.label(C, 190, CY + 12, 'processor', { anchor: 'middle', color: '#ffffff', weight: 600 });
+  const chipR = el('rect', { x: 1480, y: CY - 90, width: 330, height: 180, rx: 10, fill: '#2b2f36', stroke: gddr, 'stroke-width': 5 }, C);
+  P.label(C, 1730, CY + 12, 'GDDR7', { anchor: 'middle', color: '#ffffff', weight: 600 });
+  const wireC = el('line', { x1: 440, y1: CY, x2: 1480, y2: CY, stroke: gddr, 'stroke-width': 6 }, C);
+  const trx = [[300, 'L'], [1490, 'R']].map(([x]) => el('rect', { x, y: CY - 60, width: 130, height: 120, rx: 8, fill: '#ffffff', stroke: gddr, 'stroke-width': 5 }, C));
+  const trxLab = P.g(C);
+  P.label(trxLab, 365, CY + 135, 'transceiver', { anchor: 'middle', weight: 600, color: gddr });
+  P.label(trxLab, 1555, CY + 135, 'transceiver', { anchor: 'middle', weight: 600, color: gddr });
+  // the transceiver glyph: a driver triangle and a receiver triangle
+  [[365, 1], [1555, -1]].forEach(([cx, m]) => {     // driver (filled) points at the wire, receiver (open) away from it
+    el('path', { d: `M${cx - 40 * m},${CY - 40} L${cx + 8 * m},${CY - 20} L${cx - 40 * m},${CY} Z`, fill: gddr }, C);
+    el('path', { d: `M${cx + 40 * m},${CY + 4} L${cx - 8 * m},${CY + 24} L${cx + 40 * m},${CY + 44} Z`, fill: 'none', stroke: gddr, 'stroke-width': 4 }, C);
+  });
+  tl.add(C, { preset: 'fadeIn', at: 'c4-0.05', dur: 0.5 });
+  const cw = P.g(C);
+  el('line', { x1: 440, y1: CY, x2: 1480, y2: CY, stroke: 'none' }, cw);
+  P.flow(tl, cw, { at: 'c4+0.3', dur: T('c5') - T('c4+0.3'), rate: 6, speed: 0.6, r: 7, color: '--amber' });
+  tl.add(trx, { kf: [{ strokeWidth: 5 }, { strokeWidth: 12 }, { strokeWidth: 5 }], at: 'c4+0.5', dur: 0.8 });
+  fadeIn(trxLab, 'c4+0.6');
+  // power into each transceiver
+  const pw = P.g(C);
+  [365, 1555].forEach((cx) => {
+    el('path', { d: `M${cx - 6},${CY - 190} L${cx - 22},${CY - 140} L${cx - 2},${CY - 140} L${cx - 14},${CY - 96} L${cx + 22},${CY - 154} L${cx + 2},${CY - 154} L${cx + 14},${CY - 190} Z`, fill: amber, stroke: ink, 'stroke-width': 2 }, pw);
+    P.label(pw, cx + 40, CY - 130, 'power', { weight: 700, color: ink });
+  });
+  tl.add(pw, { preset: 'fadeDown', at: 'c4+1.9', dur: 0.5 });
+  const lc1 = P.labelTag(C, SX, SL1, 'equalisation at both ends', 'vendor spec; host side estimate', { tag: 'vendor', weight: 700, color: gddr });
+  slotIn(lc1, 'c4+0.9');
+  const lc2 = P.labelTag(C, SX, SL2, 'checksum and replay on each burst', 'vendor spec', { tag: 'vendor', weight: 600 });
+  slotIn(lc2, 'c4+3.2');
+  // panel 1 (transmitter): the sent bits, pre-shaped (each change of level overshoots; repeated bits held lower)
+  const UI = 54, bitsTx = [0, 1, 1, 1, 0, 1, 0, 0, 1, 1];
+  const pan1 = P.g(C), PX1 = 140, PY1 = 330, PW = 620, PHh = 220;
+  el('rect', { x: PX1, y: PY1, width: PW, height: PHh, rx: 8, fill: '#ffffff', stroke: col('--grid'), 'stroke-width': 2 }, pan1);
+  P.label(pan1, PX1, PY1 - 16, 'sent: each pulse pre-shaped', { weight: 600 });
+  const mid1 = PY1 + PHh / 2, A1 = 62;
+  let dPlain = '', dEq = '';
+  bitsTx.forEach((b, i) => {
+    const x = PX1 + 40 + i * UI, lvl = b ? 1 : -1, chg = i === 0 || bitsTx[i - 1] !== b;
+    const yP = mid1 - lvl * A1 * 0.7, yE = mid1 - lvl * A1 * (chg ? 1.25 : 0.7);
+    dPlain += (i ? ' L' : 'M') + `${x},${yP} L${x + UI},${yP}`;
+    dEq += (i ? ' L' : 'M') + `${x},${yE} L${x + UI},${yE}`;
+  });
+  el('path', { d: dPlain, fill: 'none', stroke: grey, 'stroke-width': 3, 'stroke-dasharray': '8 6' }, pan1);
+  const eqPath = el('path', { d: dEq, fill: 'none', stroke: gddr, 'stroke-width': 5, 'stroke-linejoin': 'round' }, pan1);
+  tl.add(pan1, { preset: 'fadeUp', at: 'c4+4.4', dur: 0.5 });
+  tl.draw(eqPath, { at: 'c4+4.7', dur: 1.2, ease: 'lin' });
+  // panel 2 (receiver): one pulse smeared over the next bits (its echo, red), cancelled bit by bit
+  const pan2 = P.g(C), PX2 = 1160;
+  el('rect', { x: PX2, y: PY1, width: PW, height: PHh, rx: 8, fill: '#ffffff', stroke: col('--grid'), 'stroke-width': 2 }, pan2);
+  P.label(pan2, PX2, PY1 - 16, 'received: echo of earlier bits cancelled', { weight: 600 });
+  const base2 = PY1 + PHh - 40, H2 = 140, x2c = PX2 + 140, sig2 = 24, U = 84;   // U = one bit time on the panel
+  el('line', { x1: PX2 + 30, y1: base2, x2: PX2 + PW - 30, y2: base2, stroke: col('--grid'), 'stroke-width': 2 }, pan2);
+  const mainP = el('path', { d: '', fill: 'none', stroke: ink, 'stroke-width': 5 }, pan2);
+  const echoP = el('path', { d: '', fill: 'none', stroke: red, 'stroke-width': 5 }, pan2);
+  // sampling instants of this bit and the next five: ticks under the base line, red dots = the echo each later bit sees
+  const smp = [];
+  for (let j = 0; j <= 5; j++) {
+    el('line', { x1: x2c + j * U, y1: base2 + 10, x2: x2c + j * U, y2: base2 + 26, stroke: muted, 'stroke-width': 3 }, pan2);
+    if (j) smp.push(el('circle', { cx: x2c + j * U, cy: base2, r: 8, fill: red }, pan2));
+  }
+  const tEc0 = T('c4+7.2'), tEc1 = T('c4+8.4');
+  const f = (x) => H2 * Math.exp(-Math.pow((x - x2c) / sig2, 2));
+  const tail = (x) => x <= x2c ? 0 : H2 * 0.45 * Math.exp(-(x - x2c - 0.3 * U) / (1.3 * U)) * ease(clamp((x - x2c) / (0.7 * U), 0, 1));
+  tl.fn(0, 1e6, (p, t) => {
+    const k = 1 - ease(ramp(t, tEc0, tEc1));
+    let dm = '', de = '';
+    for (let x = PX2 + 40; x <= PX2 + PW - 30; x += 4) {
+      const yv = base2 - f(x) - k * tail(x);
+      if (x <= x2c + U * 0.5) dm += (dm ? ' L' : 'M') + x + ',' + yv.toFixed(1);
+      if (x >= x2c + U * 0.5 - 4) de += (de ? ' L' : 'M') + x + ',' + yv.toFixed(1);
+    }
+    mainP.setAttribute('d', dm); echoP.setAttribute('d', de);
+    smp.forEach((c, j) => c.setAttribute('cy', base2 - k * tail(x2c + (j + 1) * U) - f(x2c + (j + 1) * U)));
+  });
+  tl.add(pan2, { preset: 'fadeUp', at: 'c4+6.0', dur: 0.5 });
+  fadeOut(C, 'c5-0.2', 0.4);
+
+  /* ================= Phase D (c5-c7): one chip, then the ring of sixteen ================= */
+  const D = P.g(s, { id: 'phD' });
+  const R = P.gddrRing(D, 440, 640, {});
+  // only the first chip at c5; the rest pop in at c6, one by one
+  R.chips.forEach((c) => c.g.setAttribute('opacity', 0));
+  tl.add(R.proc, { preset: 'fadeIn', at: 'c5-0.1', dur: 0.5 });
+  const first = R.chips[1];
+  tl.add(first.g, { kf: [{ opacity: 0 }, { opacity: 1 }], at: 'c5+0.2', dur: 0.5, fill: 'forwards' });
+  const ring1 = el('rect', { x: first.x - 10, y: first.y - 10, width: first.w + 20, height: first.y1 - first.y + 20, rx: 8, fill: 'none', stroke: amber, 'stroke-width': 5, opacity: 0 }, D);
+  tl.add(ring1, { kf: [{ opacity: 0 }, { opacity: 1 }], at: 'c5+0.4', dur: 0.4, fill: 'forwards' });
+  fadeOut(ring1, 'c6+0.4');
+  const cLab = P.g(D);
+  P.label(cLab, first.cx + 50, first.y - 30, '32 data bits', { weight: 600, color: gddr });
+  fadeIn(cLab, 'c5+0.6');
+  fadeOut(cLab, 'c6+0.4');
+  const order = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+  order.forEach((i, k) => tl.add(R.chips[i].g, { kf: [{ opacity: 0 }, { opacity: 1 }], at: T('c6+0.5') + k * 0.2, dur: 0.3, fill: 'forwards' }));
+  R.flow(tl, 'c5+0.7', 1e6);
+  // the formula (c5)
+  const FX = 860;
+  const f1 = P.g(D), f2 = P.g(D), f3 = P.g(D), f4 = P.g(D);
+  P.label(f1, FX, 420, 'one 32-bit chip:', { weight: 700, color: gddr, size: 40 });
+  const m1 = P.label(f2, FX, 500, '32 × 28 ÷ 8', { mono: true, size: 48, weight: 600, color: ink });
+  const eqX = FX + m1.getComputedTextLength() + 26;
+  const m2 = P.label(f3, eqX, 500, '=', { mono: true, size: 48, weight: 600, color: ink });
+  const v112 = P.label(f3, eqX + m2.getComputedTextLength() + 26, 500, '112', { mono: true, size: 48, weight: 700, color: gddr });
+  P.label(f3, eqX + m2.getComputedTextLength() + 26 + v112.getComputedTextLength() + 22, 500, 'GB/s', { mono: true, size: 48, weight: 600, color: ink });
+  const fTag = P.tag(f4, FX, 570, 'model', { cls: 'model' });
+  P.label(f4, FX + fTag.w + 14, 570, 'data wires × Gb/s per wire ÷ 8', { color: muted });
+  slotIn(f1, 'c5+0.2');
+  fadeIn(f2, 'c5+1.0');
+  fadeIn(f3, 'c5+2.6');
+  tl.count(v112, { from: 0, to: 112, dec: 0, at: 'c5+2.6', dur: 1.0 });
+  fadeIn(f4, 'c5+3.4');
+  // the bus width (c6)
+  const bw = P.g(D);
+  P.label(bw, FX, 690, 'bus width', { color: muted, weight: 600 });
+  const bwN = P.label(bw, FX, 760, '32 bits', { mono: true, size: 48, weight: 700, color: gddr });
+  P.label(bw, FX, 810, '16 chips × 32 bits', { color: ink, weight: 600 });
+  fadeIn(bw, 'c6+0.4');
+  tl.fn(0, 1e6, (p, t) => {
+    const k = t < T('c6+0.5') ? 1 : Math.min(16, 1 + Math.floor((t - T('c6+0.5')) / 0.2 + 0.5));
+    bwN.textContent = (32 * k) + ' bits';
+  });
+  const bwG = bw.querySelectorAll('text')[2];
+  bwG.setAttribute('opacity', 0);
+  fadeIn(bwG, 'c6+4.4');
+  // c7: together ~1,800 GB/s, beside the server socket
+  fadeOut([f1, f2, f3, f4, bw], 'c7-0.1', 0.4);
+  const bars = P.bars(D, { x: 1250, y: 470, w: 330, max: 2000, ticks: [0, 1000, 2000], rowH: 110, barH: 56,
+    title: 'peak bandwidth, GB/s', titleX: 860,
+    rows: [{ label: '16 GDDR7 chips', value: 1792, text: '1,792', color: gddr, tag: 'vendor spec', tagCls: 'vendor' },
+      { label: 'DDR5 server socket', value: 614, text: '614', color: ddr, tag: 'model', tagCls: 'model' }] });
+  const axisEls = [bars.grid, bars.g.querySelector('.barstitle'), ...bars.rows.map((r) => r.lab)];
+  axisEls.forEach((e2) => e2.setAttribute('opacity', 0));
+  fadeIn(axisEls, 'c7+0.2');
+  bars.grow(tl, 0, 'c7+0.9', 1.1);
+  bars.grow(tl, 1, 'c7+1.9', 0.8);
+  const sub = P.g(D);
+  P.label(sub, 860, bars.axisY + 100, 'socket: 12 memory channels × 51.2 GB/s', { color: muted });
+  fadeIn(sub, 'c7+2.6');
+};
+</script>
+</body></html>

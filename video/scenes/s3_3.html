@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>s3_3 The price is capacity, and silicon</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>
+  .src { left: 60px; right: 30px; letter-spacing: -0.3px; white-space: nowrap; }
+  .wcard .wc-val .tag { font-size: 30px; padding: 2px 12px; margin-left: 6px; }
+</style>
+</head>
+<body><div class="stage" id="stage">
+  <div class="kicker" id="kick">The price is capacity, and silicon</div>
+  <svg id="s" class="fig" style="left:0;top:0" width="1920" height="1080"></svg>
+  <div class="src" id="src">Sources: Micron TN-ED-03 (clamshell); NVIDIA RTX Blackwell PRO whitepaper; TrendForce via press</div>
+  <div id="progress"></div>
+</div>
+<script src="../lib/anim.js"></script>
+<script src="../lib/parts.js"></script>
+<script>
+/* Scene 3.3 "The price is capacity, and silicon" (docs/script.md 3.3; storyboard row s3_3). Cues (build/audio/s3_3.json):
+ *  c0 the private wire pays in capacity                          (graphics board: processor ringed by 16 GDDR7 chips)
+ *  c1 one chip per wire: the bus width caps the number of chips  (each chip claims 32 data bits; count to 512; a 17th
+ *     chip has no data bits left)
+ *  c2 clamshell: two chips, front and back, share command wires and split the data wires (the board flips to its back;
+ *     pairs; side view: 32 data wires split 16 + 16, command wires to both chips)
+ *  c3 capacity doubles; bandwidth does not                        (table: 3 → 6 GB, 112 → 112 GB/s per 32 data bits)
+ *  c4 today's largest chips: a 512-bit bus tops out at 96 GB      (3 GB on every chip; capacity bar 48 + 48, wall at 96)
+ *  c5 a 32 GB graphics card cannot hold the model                 (THE JOB: does not fit)
+ *  c6 the largest workstation card can: at most about 25 tokens/s (96 GB fits; counter to 25 beside 8.7 and 23)
+ *  c7 GDDR also costs silicon: about 1.7× the wafer per GB        (THE WAFER STRIP: standard DRAM 1, GDDR7 1.7, HBM later)
+ *  c8 the wire card: one chip, twice a server module's GB/s, a few GB, soldered (GDDR7 column fills beside DDR5)
+ * Layout: label slot top left (baselines 200 / 244); part A (c0-c4): board x 100-900, y 280-780; right panel
+ * x 1000-1840. Part B (c5-c6): the job at y 420. Part C (c7): wafer strip. Part D (c8): the wire card at (80, 140). */
+window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 3.75, 9.0, 15.8, 19.6, 26.75, 32.15, 38.55, 48.5];
+window.DUR = window.DUR || 58.1;
+window.DUR = Math.max(window.DUR, 59.6);          // short silent hold on the finished card
+
+window.build = function (tl) {
+  const T = tl.T, s = document.getElementById('s'), stage = document.getElementById('stage'), col = P.col, el = P.el;
+  const ink = col('--ink'), gddr = col('--gddr'), gddrL = col('--gddr-l'), grey = col('--grey'), muted = col('--muted');
+  const red = col('--red'), white = '#ffffff', CHIP = '#2b2f36';
+  const fadeIn = (sel, at, dur) => tl.add(sel, { preset: 'fadeIn', at, dur: dur || 0.5 });
+  const fadeOut = (sel, at, dur) => tl.add(sel, { preset: 'fadeOut', at, dur: dur || 0.4, fill: 'forwards' });
+  const fadeTo = (sel, at, from, to, dur) => tl.add(sel, { kf: [{ opacity: from }, { opacity: to }], at, dur: dur || 0.5, fill: 'forwards' });
+  const SLOT_X = 110, SL1 = 200, SL2 = 244;
+  /** One line in the label slot: in (fadeUp) at `at`, out at `out`. */
+  const slot = (y, text, tagText, tagCls, at, out, o) => {
+    o = o || {};
+    const g = P.g(s);
+    if (tagText) P.labelTag(g, SLOT_X, y, text, tagText, { tag: tagCls, weight: o.weight || 600, color: o.color || '--ink' });
+    else P.label(g, SLOT_X, y, text, { weight: o.weight || 600, color: o.color || '--ink' });
+    tl.add(g, { preset: 'fadeUp', at, dur: 0.6 });
+    if (out) fadeOut(g, out, 0.4);
+    return g;
+  };
+  const box = (g, origin) => { g.style.transformBox = 'fill-box'; g.style.transformOrigin = origin || '50% 50%'; return g; };
+
+  tl.add('#kick', { preset: 'fadeIn', at: 0, dur: 0.4 });
+  tl.add('#src', { preset: 'fadeIn', at: 0, dur: 0.4 });
+
+  /* ================= Part A (c0-c4): the board, the cap, clamshell ================= */
+  const A = P.g(s, { id: 'partA' });
+  const flipG = P.g(A, { id: 'flip' });                       // carries the board flip (one writer: scaleX)
+  flipG.style.transformBox = 'view-box'; flipG.style.transformOrigin = '500px 530px';
+  const front = P.g(flipG, { id: 'front' }), back = P.g(flipG, { id: 'back' });
+  const BX0 = 100, BX1 = 900, BY0 = 280, BY1 = 780;
+  [front, back].forEach((f) => el('rect', { x: BX0, y: BY0, width: BX1 - BX0, height: BY1 - BY0, rx: 14, fill: '#2f6b4a' }, f));
+  // processor
+  const PX0 = 380, PX1 = 620, PY0 = 440, PY1 = 620;
+  const procG = P.g(front);
+  el('rect', { x: PX0, y: PY0, width: PX1 - PX0, height: PY1 - PY0, rx: 10, fill: '#3b4252' }, procG);
+  P.label(procG, 500, 541, 'processor', { anchor: 'middle', color: white, weight: 600 });
+  // sixteen chip sites: six on top, six below, two each side; each with a bundle of traces to the processor edge
+  const sites = [];
+  const TX = [225, 335, 445, 555, 665, 775], EX = [410, 446, 482, 518, 554, 590], D = [-9, -3, 3, 9];
+  TX.forEach((cx, i) => sites.push({ x: cx - 45, y: 310, w: 90, h: 68, trace: D.map((d) => `M${cx + d},378 V395 L${EX[i] + d},425 V${PY0}`) }));
+  [[478, 500], [582, 560]].forEach(([cy, ey]) => sites.push({ x: 786, y: cy - 45, w: 86, h: 90, trace: D.map((d) => `M786,${cy + d} H745 L670,${ey + d} H${PX1}`) }));
+  TX.slice().reverse().forEach((cx, k) => { const i = 5 - k; sites.push({ x: cx - 45, y: 682, w: 90, h: 68, trace: D.map((d) => `M${cx + d},682 V665 L${EX[i] + d},635 V${PY1}`) }); });
+  [[582, 560], [478, 500]].forEach(([cy, ey]) => sites.push({ x: 128, y: cy - 45, w: 86, h: 90, trace: D.map((d) => `M214,${cy + d} H255 L330,${ey + d} H${PX0}`) }));
+  const traceG = P.g(front), shadowG = P.g(front), chipG = P.g(front), capG = P.g(front);
+  const chips = sites.map((st) => {
+    const tr = st.trace.map((d) => el('path', { d, fill: 'none', stroke: gddrL, 'stroke-width': 3, 'stroke-linejoin': 'round' }, traceG));
+    const sh = el('rect', { x: st.x + 12, y: st.y - 12, width: st.w, height: st.h, rx: 6, fill: '#4a4f58', stroke: gddr, 'stroke-width': 3, 'stroke-dasharray': '7 5' }, shadowG);
+    const g = P.g(chipG);
+    el('rect', { x: st.x, y: st.y, width: st.w, height: st.h, rx: 6, fill: CHIP, stroke: gddr, 'stroke-width': 4 }, g);
+    el('circle', { cx: st.x + 11, cy: st.y + 11, r: 4, fill: '#6b6f78' }, g);
+    const cap = P.label(capG, st.x + st.w / 2, st.y + st.h / 2 + 11, '3 GB', { anchor: 'middle', color: white, weight: 700 });
+    return { st, tr, sh, g, cap };
+  });
+  // back of the board: the same sixteen sites, the processor's place dashed
+  el('rect', { x: PX0, y: PY0, width: PX1 - PX0, height: PY1 - PY0, rx: 10, fill: 'none', stroke: '#9fc2ad', 'stroke-width': 3, 'stroke-dasharray': '12 8' }, back);
+  P.label(back, 500, 548, 'back', { anchor: 'middle', color: '#ffffff', weight: 700, size: 44 });
+  sites.forEach((st) => {
+    el('rect', { x: st.x, y: st.y, width: st.w, height: st.h, rx: 6, fill: CHIP, stroke: gddr, 'stroke-width': 4 }, back);
+    el('circle', { cx: st.x + st.w - 11, cy: st.y + 11, r: 4, fill: '#6b6f78' }, back);
+  });
+
+  // c0: the board builds
+  fadeIn([front.firstChild, procG], 'c0+0.1', 0.6);
+  chips.forEach((c, i) => tl.add(box(c.g), { preset: 'pop', at: T('c0+0.5') + i * 0.07, dur: 0.4, ease: 'back' }));
+  tl.draw(chips.flatMap((c) => c.tr), { at: 'c0+1.4', dur: 0.8 });
+  slot(SL1, 'the price of a private wire: capacity', null, null, 'c0+0.3', 'c1+0.1', { weight: 700, color: '--gddr' });
+
+  // c1: each chip claims 32 data bits; the count reaches 512; no room for a 17th chip
+  slot(SL1, 'one chip on every 32 data bits of the bus', null, null, 'c1+0.4', 'c2+0.2', { weight: 700, color: '--gddr' });
+  const C1 = T('c1+0.9'), STEP = 0.17;
+  chips.forEach((c, i) => tl.add(c.tr, { kf: [{ stroke: gddrL, strokeWidth: 3 }, { stroke: gddr, strokeWidth: 4 }], at: C1 + i * STEP, dur: 0.25 }));
+  const R = P.g(A, { id: 'cnt' });
+  P.label(R, 1000, 420, 'data bits of the bus in use', { color: '--muted', weight: 600 });
+  const big = P.label(R, 1140, 506, '0', { size: 76, weight: 700, mono: true, color: '--gddr', anchor: 'end' });
+  const of512 = P.label(R, 1162, 506, 'of 512', { size: 40, weight: 600, color: '--muted' });
+  tl.fn(0, 1e6, (p, t) => {
+    const k = Math.max(0, Math.min(16, Math.floor((t - C1) / STEP + 1)));
+    big.textContent = String(32 * k);
+  });
+  fadeIn(R, 'c1+0.6');
+  const fm = P.g(A);
+  P.labelTag(fm, 1000, 570, '16 chips × 32 bits = 512-bit bus', 'vendor spec', { tag: 'vendor', weight: 600 });
+  tl.add(fm, { preset: 'fadeUp', at: C1 + 16 * STEP + 0.1, dur: 0.5 });
+  const g17 = P.g(A);
+  el('rect', { x: 1000, y: 640, width: 90, height: 68, rx: 6, fill: 'none', stroke: grey, 'stroke-width': 3, 'stroke-dasharray': '9 7' }, g17);
+  P.label(g17, 1045, 690, '✗', { anchor: 'middle', size: 44, weight: 700, color: '--red' });
+  P.label(g17, 1112, 685, 'a 17th chip: no data bits left', { weight: 600, color: '--red' });
+  tl.add(g17, { preset: 'fadeLeft', at: 'c1+4.3', dur: 0.5 });
+  fadeOut([R, fm, g17], 'c2+0.1', 0.4);
+
+  // c2: clamshell. The board flips to its back (16 more chip sites), flips back; every site now holds a pair.
+  slot(SL1, 'clamshell: a second chip on the back of the board', null, null, 'c2+0.4', 'c3+0.1', { weight: 700, color: '--gddr' });
+  const F1 = T('c2+0.3'), F2 = T('c2+2.3'), FD = 0.8;
+  tl.fn(0, 1e6, (p, t) => {
+    let sx = 1, showBack = false;
+    if (t >= F1 && t < F1 + FD) { const u = (t - F1) / FD; sx = Math.abs(Math.cos(Math.PI * u)); showBack = u >= 0.5; }
+    else if (t >= F1 + FD && t < F2) showBack = true;
+    else if (t >= F2 && t < F2 + FD) { const u = (t - F2) / FD; sx = Math.abs(Math.cos(Math.PI * u)); showBack = u < 0.5; }
+    flipG.style.transform = `scaleX(${sx.toFixed(4)})`;
+    front.setAttribute('opacity', showBack ? 0 : 1); back.setAttribute('opacity', showBack ? 1 : 0);
+    shadowG.setAttribute('opacity', t >= F2 + FD / 2 ? 1 : 0);
+  });
+
+  // side view (right panel): processor, board cross-section, front chip above, back chip below
+  const SV = P.g(A, { id: 'side' });
+  const SX0 = 1000, SX1 = 1830, SY0 = 470, SY1 = 540, SYM = (SY0 + SY1) / 2;
+  el('rect', { x: SX0, y: SY0, width: SX1 - SX0, height: SY1 - SY0, rx: 6, fill: '#d5e7dc', stroke: '#2f6b4a', 'stroke-width': 3 }, SV);
+  const sproc = P.g(SV);
+  el('rect', { x: SX0, y: 392, width: 160, height: SY0 - 392, rx: 8, fill: '#3b4252' }, sproc);
+  P.label(sproc, SX0 + 80, 442, 'processor', { anchor: 'middle', color: white, weight: 600 });
+  const topChip = P.g(SV), botWrap = P.g(SV), botChip = P.g(botWrap);
+  const pTop = P.pkgSide(topChip, 'gddr7', 1640, SY0 - 43 - 80, { w: 220, h: 80 }).openNow();
+  botChip.setAttribute('transform', `translate(0,${2 * SYM}) scale(1,-1)`);
+  P.pkgSide(botChip, 'gddr7', 1640, SY0 - 43 - 80, { w: 220, h: 80 }).openNow();
+  const sideLab = P.g(SV);
+  P.label(sideLab, 1762, 400, 'front', { weight: 700, color: '--gddr' });
+  P.label(sideLab, 1762, 622, 'back', { weight: 700, color: '--gddr' });
+  // wires inside the board: data to the front chip (one layer), command to both (middle), data to the back chip
+  const yDF = 486, yC = SYM, yDB = 524;
+  const dF = el('path', { d: `M1070,${SY0} V${yDF} H1600 V${SY0}`, fill: 'none', stroke: gddr, 'stroke-width': 10, 'stroke-linejoin': 'round' }, SV);
+  const cmd = el('path', { d: `M1100,${SY0} V${yC} H1670`, fill: 'none', stroke: ink, 'stroke-width': 4 }, SV);
+  const cmdVia = el('line', { x1: 1670, y1: SY0, x2: 1670, y2: SY1, stroke: ink, 'stroke-width': 4 }, SV);
+  const dB = el('path', { d: `M1130,${SY0} V${yDB} H1620 V${SY1}`, fill: 'none', stroke: gddr, 'stroke-width': 5, 'stroke-linejoin': 'round' }, SV);
+  tl.add([SV.firstChild, sproc, topChip], { preset: 'fadeIn', at: 'c2+2.6', dur: 0.5 });
+  tl.add(botWrap, { preset: 'fadeIn', at: 'c2+3.3', dur: 0.5 });
+  fadeIn(sideLab.children[0], 'c2+2.9'); fadeIn(sideLab.children[1], 'c2+3.4');
+  tl.draw(dF, { at: 'c2+2.8', dur: 0.6 });
+  tl.add(dF, { kf: [{ strokeWidth: 10 }, { strokeWidth: 5 }], at: 'c2+5.3', dur: 0.4 });   // half the data wires leave for the back chip
+  tl.draw([cmd], { at: 'c2+4.1', dur: 0.6 });
+  tl.add(cmdVia, { preset: 'fadeIn', at: 'c2+4.6', dur: 0.3 });
+  tl.draw(dB, { at: 'c2+5.4', dur: 0.6 });
+  // legend under the side view
+  const lg1 = P.g(SV), lg2 = P.g(SV), lg3 = P.g(SV);
+  const swatch = (g, y, c, w) => el('line', { x1: SX0, y1: y - 10, x2: SX0 + 44, y2: y - 10, stroke: c, 'stroke-width': w }, g);
+  swatch(lg1, 610, gddr, 10); P.label(lg1, SX0 + 58, 610, '32 data wires', { weight: 600, color: '--gddr' });
+  swatch(lg2, 660, ink, 4); P.label(lg2, SX0 + 58, 660, 'command wires: shared by both', { weight: 600 });
+  swatch(lg3, 610, gddr, 5); P.label(lg3, SX0 + 58, 610, 'data: 16 wires to each chip', { weight: 600, color: '--gddr' });
+  fadeIn(lg1, 'c2+3.0'); fadeOut(lg1, 'c2+5.2', 0.3);
+  fadeIn(lg2, 'c2+4.3');
+  tl.add(lg3, { preset: 'fadeUp', at: 'c2+5.5', dur: 0.5 });
+
+  // c3: capacity doubles; bandwidth does not (per 32 data bits of the bus)
+  slot(SL1, 'capacity doubles; bandwidth does not', null, null, 'c3+0.2', 'c4+0.1', { weight: 700, color: '--gddr' });
+  const cap3 = P.g(SV);
+  P.label(cap3, 1762, 440, '3 GB', { weight: 700 });
+  P.label(cap3, 1762, 662, '3 GB', { weight: 700 });
+  fadeIn(cap3, 'c3+0.4');
+  const tb = P.g(SV, { id: 'tbl' });
+  const TC1 = 1440, TC2 = 1690, TY = 740;
+  P.tag(tb, SX0, TY, 'vendor spec; model', { cls: 'vendor' });
+  P.label(tb, TC1, TY, 'one chip', { anchor: 'middle', weight: 600, color: '--muted' });
+  P.label(tb, TC2, TY, 'clamshell', { anchor: 'middle', weight: 600, color: '--muted' });
+  el('line', { x1: SX0, y1: TY + 16, x2: 1830, y2: TY + 16, stroke: col('--grid'), 'stroke-width': 2 }, tb);
+  const rGB = P.g(tb), rBW = P.g(tb);
+  P.label(rGB, SX0, TY + 62, 'GB per 32 data bits', { weight: 600 });
+  P.label(rGB, TC1, TY + 64, '3', { anchor: 'middle', size: 40, weight: 700, mono: true });
+  const gb6 = P.label(rGB, TC2, TY + 64, '6', { anchor: 'middle', size: 40, weight: 700, mono: true, color: '--gddr' });
+  P.label(rBW, SX0, TY + 118, 'GB/s per 32 data bits', { weight: 600 });
+  P.label(rBW, TC1, TY + 120, '112', { anchor: 'middle', size: 40, weight: 700, mono: true });
+  P.label(rBW, TC2, TY + 120, '112', { anchor: 'middle', size: 40, weight: 700, mono: true });
+  fadeOut([lg2, lg3], 'c3+0.1', 0.3);
+  fadeIn([tb.children[0], tb.children[1], tb.children[2], tb.children[3]], 'c3+0.4');
+  tl.add(rGB, { preset: 'fadeUp', at: 'c3+0.6', dur: 0.5 });
+  tl.add(box(gb6), { preset: 'pulse', at: 'c3+1.2', dur: 0.6, fill: 'none' });
+  tl.add(rBW, { preset: 'fadeUp', at: 'c3+1.9', dur: 0.5 });
+  fadeOut(SV, 'c4+0.1', 0.5);
+
+  // c4: today's largest chips, 3 GB; the capacity bar fills front then back and stops at 96 GB
+  slot(SL1, "today's largest chips: 3 GB each", 'vendor spec', 'vendor', 'c4+0.4', 'c5+0.0', { weight: 700, color: '--gddr' });
+  slot(SL2, 'capacity = 16 × 2 (clamshell) × 3 GB = 96 GB', 'model', 'model', 'c4+5.0', 'c5+0.0');
+  chips.forEach((c, i) => tl.add(box(c.cap), { preset: 'pop', at: T('c4+0.7') + i * 0.05, dur: 0.35, ease: 'back' }));
+  const CB = P.g(A, { id: 'capbar' });
+  const KX = 1000, KW = 720, KY = 460, KH = 70, kx = (v) => KX + KW * v / 100;
+  P.label(CB, KX, KY - 30, 'GB on one 512-bit bus', { size: 32, weight: 700 });
+  el('rect', { x: KX, y: KY, width: kx(96) - KX, height: KH, fill: col('--grey-l'), rx: 4 }, CB);
+  [0, 32, 64, 96].forEach((v) => {
+    el('line', { x1: kx(v), y1: KY + KH, x2: kx(v), y2: KY + KH + 10, stroke: muted, 'stroke-width': 2 }, CB);
+    P.label(CB, kx(v), KY + KH + 44, String(v), { anchor: 'middle', mono: true, color: '--muted' });
+  });
+  el('line', { x1: KX, y1: KY - 8, x2: KX, y2: KY + KH + 8, stroke: ink, 'stroke-width': 3 }, CB);
+  const segF = P.g(CB), segB = P.g(CB);
+  el('rect', { x: KX, y: KY, width: kx(48) - KX, height: KH, fill: gddr }, segF);
+  P.label(segF, KX + 18, KY + KH / 2 + 11, 'front: 16 × 3 GB', { color: white, weight: 600 });
+  el('rect', { x: kx(48), y: KY, width: kx(96) - kx(48), height: KH, fill: gddrL, stroke: gddr, 'stroke-width': 3, 'stroke-dasharray': '9 6' }, segB);
+  P.label(segB, kx(48) + 18, KY + KH / 2 + 11, 'back: 16 × 3 GB', { color: '--ink', weight: 600 });
+  segF.style.transformBox = 'view-box'; segF.style.transformOrigin = `${KX}px 0px`;
+  segB.style.transformBox = 'view-box'; segB.style.transformOrigin = `${kx(48)}px 0px`;
+  const wall = P.g(CB);
+  el('line', { x1: kx(96), y1: KY - 22, x2: kx(96), y2: KY + KH + 22, stroke: ink, 'stroke-width': 7 }, wall);
+  P.label(wall, kx(96) + 16, KY + KH / 2 + 13, '96 GB', { weight: 700, size: 36, color: '--gddr' });
+  fadeIn(CB.children[0], 'c4+1.8'); tl.add(Array.from(CB.children).slice(1, 11), { preset: 'fadeIn', at: 'c4+1.9', dur: 0.4 });
+  tl.add(segF, { preset: 'growX', at: 'c4+2.4', dur: 0.9, ease: 'inout' });
+  tl.add(segB, { preset: 'growX', at: 'c4+3.5', dur: 0.9, ease: 'inout' });
+  tl.add(wall, { preset: 'fadeIn', at: 'c4+4.5', dur: 0.4 });
+  const wallNote = P.g(CB);
+  P.label(wallNote, kx(96), KY + KH + 100, 'no data bits left for more chips', { anchor: 'end', weight: 600, color: '--muted' });
+  fadeIn(wallNote, 'c4+5.8');
+  fadeOut(A, 'c5+0.0', 0.5);
+
+  /* ================= Part B (c5-c6): THE JOB ================= */
+  const JB = P.g(s, { id: 'job' });
+  const J = P.job(JB, 110, 500, { counter: { w: 600, max: 30, ticks: [0, 10, 20, 30], color: '--gddr' } });
+  J.counter.ref(P.JOB_REF.v, P.JOB_REF.label, { anchor: 'end' });
+  const r23 = J.counter.ref(23.2, 'MRDIMM socket 23', { anchor: 'start', color: '#b3b2aa' });
+  r23.querySelector('text').setAttribute('fill', muted);
+  const ticksNote = P.label(JB, J.counter.track.x, J.counter.track.y + 136, '(all ticks: rated bandwidth)', { color: '--muted', weight: 600 });
+  tl.add(JB, { preset: 'fadeIn', at: 'c5+0.4', dur: 0.5 });
+  fadeIn(ticksNote, 'c6+4.6');
+  tl.add(J.fits.g.querySelector('.jover'), { kf: [{ opacity: 0.45 }, { opacity: 0.95 }, { opacity: 0.45 }, { opacity: 0.95 }, { opacity: 0.45 }], at: 'c5+3.0', dur: 1.4, ease: 'lin', fill: 'none' });
+  slot(SL1, 'on our job: a 32 GB graphics card', 'vendor spec', 'vendor', 'c5+0.5', 'c6+0.2', { weight: 700, color: '--gddr' });
+  slot(SL1, 'RTX PRO 6000: 96 GB, 1,792 GB/s', 'vendor spec', 'vendor', 'c6+0.4', 'c7+0.1', { weight: 700, color: '--gddr' });
+  slot(SL2, '1,792 GB/s ÷ 70.6 GB → at most 25 tokens/s', 'model', 'model', 'c6+3.2', 'c7+0.1');
+  const tCap0 = T('c5+1.5'), tGrow = T('c6+0.8'), GROW = 1.2, tUp = T('c6+2.4'), UPD = 1.8, V = 25.4;
+  const capOf = (t) => (t < tCap0 ? null : t < tGrow ? 32 : 32 + (96 - 32) * (1 - Math.pow(1 - Math.min(1, (t - tGrow) / GROW), 3)));
+  const vOf = (t) => (t < tUp ? 0 : V * (1 - Math.pow(1 - Math.min(1, (t - tUp) / UPD), 3)));
+  const RATE0 = 1 / (2.4 * 8.7);                         // one pass per 2.4 s at 8.7 tokens/s, as in 2.1 and 2.6
+  let lastLab = null, tagged = null;
+  tl.fn(0, 1e6, (p, t) => {
+    const c = capOf(t);
+    J.fits.set(c);
+    const lab = c === null ? '' : c < 96 - 1e-6 && t < tGrow + GROW ? (t < tGrow ? '32 GB' : '') : '96 GB';
+    if (lab !== lastLab) { J.fits.capLabel(lab, lab ? 'vendor spec' : null, 'vendor'); lastLab = lab; }
+    const v = vOf(t);
+    if (t < tUp) J.counter.set(0).text(c === null ? '' : '—'); else J.counter.set(v);
+    const want = t >= tUp + UPD;
+    if (want !== tagged) { J.counter.tag(want ? 'model' : null); tagged = want; }
+    if (t < tUp) { J.sweep(null); return; }
+    let ph = 0; const dt = 0.02;
+    for (let u = tUp; u < t; u += dt) ph += vOf(u) * RATE0 * Math.min(dt, t - u);
+    J.sweep(ph % 1);
+  });
+  fadeOut(JB, 'c7+0.0', 0.5);
+
+  /* ================= Part C (c7): THE WAFER STRIP ================= */
+  const WC = P.g(s, { id: 'wafer' });
+  slot(SL1, 'GDDR also costs silicon', null, null, 'c7+0.4', 'c8+0.1', { weight: 700, color: '--gddr' });
+  const WB = P.waferBars(WC, { x: 520, y: 430, w: 760, max: 2, ticks: [0, 1, 2], rowH: 100, barH: 60,
+    title: 'wafer area per GB (standard DRAM = 1)', titleX: 110,
+    rows: [{ label: 'standard DRAM', value: 1, text: '1', color: '--grey', labelColor: '--ink' },
+      { label: 'GDDR7', value: 1.7, text: '≈ 1.7', color: '--gddr', tag: 'analyst estimate via press', tagCls: 'est' }] });
+  tl.add(WB.grid, { preset: 'fadeIn', at: 'c7+1.0', dur: 0.5 });
+  tl.add(WB.g.querySelector('.barstitle'), { preset: 'fadeIn', at: 'c7+1.0', dur: 0.5 });
+  tl.add(WB.rows[0].lab, { preset: 'fadeIn', at: 'c7+1.6', dur: 0.4 });
+  WB.grow(tl, 0, 'c7+1.8', 0.9);
+  tl.add(WB.rows[1].lab, { preset: 'fadeIn', at: 'c7+4.0', dur: 0.4 });
+  WB.grow(tl, 1, 'c7+4.3', 1.3);
+  const noB = P.label(WC, 520, WB.axisY + 100, '(one report; it gives no breakdown)', { weight: 600, color: '--muted' });
+  fadeIn(noB, 'c7+6.8');
+  const hb = P.g(WC), hY = WB.axisY + 150;
+  P.label(hb, 502, hY + 42, 'HBM', { anchor: 'end', weight: 600, color: '--grey' });
+  el('rect', { x: 520, y: hY, width: 300, height: 60, rx: 4, fill: 'none', stroke: grey, 'stroke-width': 3, 'stroke-dasharray': '10 7' }, hb);
+  P.label(hb, 540, hY + 41, 'see Act 4', { weight: 600, color: '--grey' });
+  tl.add(hb, { preset: 'fadeLeft', at: 'c7+8.0', dur: 0.5 });
+  fadeOut(WC, 'c8+0.0', 0.5);
+
+  /* ================= Part D (c8): THE WIRE CARD, GDDR7 beside the DDR5 reference ================= */
+  const GD7 = { key: 'gddr7', slot: 1, name: 'GDDR7', sub: 'graphics memory, per chip', color: '--gddr',
+    verdict: '2.2× the GB/s; a few GB',
+    cells: ['512 data bits × 28 Gb/s<br>(32 per chip)', '1 chip<br>(also in clamshell)', 'a few cm of board trace',
+      "1.2 V (one maker's<br>first parts)<span class=\"tag\">press via secondary</span>",
+      '<span class="g-bw">112 GB/s;</span> <span class="g-cap">2–3 GB per chip</span>', 'no: soldered'],
+    tag: 'vendor spec; model; distance: estimate', tagCls: 'vendor' };
+  const card = P.wireCard(stage, { x: 80, y: 140, cols: [P.wireCard.DDR5, GD7] });
+  stage.insertBefore(card.el, document.getElementById('src'));
+  // the card returns as 2.7 / 3.1 left it: labels and the DDR5 reference column, then the GDDR7 column fills
+  tl.add([card.el.querySelector('.wc-labels'), card.cols.ddr5.wrap], { preset: 'fadeIn', at: 'c8+0.2', dur: 0.5 });
+  card.enter(tl, 'gddr7', 'c8+0.6');
+  card.fill(tl, 'gddr7', 'c8+0.9', { rows: [0, 2, 3], step: 0.25, tag: false });
+  card.fillRow(tl, 'gddr7', 1, 'c8+1.6');                                    // "one chip"
+  card.mark(tl, 'gddr7', 1, 'c8+1.6', { until: 'c8+2.9' });
+  card.mark(tl, 'ddr5', 1, 'c8+1.6', { until: 'c8+2.9' });
+  const v4 = card.val('gddr7', 4), gbw = v4.querySelector('.g-bw'), gcap = v4.querySelector('.g-cap');
+  tl.add(gbw, { preset: 'fadeUp', at: 'c8+3.0', dur: 0.45 });                 // "twice a server module's bandwidth"
+  tl.count(gbw, { from: 0, to: 112, at: 'c8+3.0', dur: 0.9, post: ' GB/s;' });
+  tl.add(gcap, { preset: 'fadeUp', at: 'c8+5.0', dur: 0.45 });               // "a few gigabytes"
+  card.mark(tl, 'gddr7', 4, 'c8+3.0', { until: 'c8+6.5' });
+  card.mark(tl, 'ddr5', 4, 'c8+3.0', { color: '--ddr-l', until: 'c8+6.5' });
+  card.fillRow(tl, 'gddr7', 5, 'c8+6.6');                                    // "soldered for good"
+  card.mark(tl, 'gddr7', 5, 'c8+6.6');
+  card.mark(tl, 'ddr5', 5, 'c8+6.6', { color: '--ddr-l' });
+  card.verdict(tl, 'gddr7', 'c8+7.6');
+  card.fillTag(tl, 'gddr7', 'c8+8.1');
+};
+</script>
+</body></html>
