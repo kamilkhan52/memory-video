@@ -2,7 +2,7 @@
 
 Rules (AGENTS.md): each round uses fresh reviewers (accuracy, memory-architect adversary on Fable, no-context viewer,
 narrative/pacing for script rounds; visual for video rounds); binding triage in `rN_decisions.md`; a loop is done after
-two consecutive rounds with no blocking or major finding. Caps: 20 full rounds per loop, then change-only rounds.
+two consecutive rounds with no blocking or major finding. Caps (Kamil 2026-12-16): 10 rounds per loop; at most 3 more only for a critical (blocking) finding in a recent round.
 
 | Round | Date | Loop | Kind | Blocking | Major | Minor | Fixed | Declined (reason) |
 |---|---|---|---|---|---|---|---|---|

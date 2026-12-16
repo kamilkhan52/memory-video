@@ -117,8 +117,10 @@ engineer who does not should follow every step.
   4. **Narrative and pacing** (script rounds) / **visual** (video rounds, on rendered stills at every cue).
 - Triage into a binding `docs/reviews/rN_decisions.md`; apply; log the round in `REVIEW_LOOP.md` (date, kind,
   findings by severity, fixed, declined with reason). A loop is done after two consecutive rounds with no blocking or
-  major finding. **Caps:** at most 20 full rounds per loop; after that only change-only rounds of the edits, and at most
-  10 more full rounds. At a cap, finish and list open points in `docs/final_notes.md`.
+  major finding. **Caps (Kamil 2026-12-16):** at most **10 rounds per loop**
+  (script loop and video loop each). Up to **3 more** rounds only if absolutely needed: a blocking/critical finding
+  in round 9 or 10 that is not yet fixed and checked. Wording, style and "major" polish findings never justify extra
+  rounds. At the cap, apply the last fixes once, finish, and list open points in `docs/final_notes.md`.
 
 ## Video production
 - Framework (copied from the decode chassis video; see `video/README.md` there): scenes are HTML pages animated
