@@ -64,7 +64,8 @@ def render_scene(pw, sc, fps, draft):
     else:
         cmd += ["-f", "lavfi", "-t", str(dur), "-i", "anullsrc=r=24000:cl=mono"]
     cmd += ["-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
-            "-r", str(fps), "-vf", f"scale={W}:{H}", "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-shortest", str(out)]
+            "-r", str(fps), "-vf", f"scale={W}:{H}", "-af", "apad", "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+            "-t", f"{n / fps:.3f}", str(out)]   # audio padded with silence to the page's DUR (silent holds after the last cue)
     ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     t0 = time.time()
     for i in range(n):
