@@ -1,7 +1,8 @@
 #!/bin/bash
-# Runs ONE worker session of the memory-video project on Codex gpt-6.2-sol (Sol 6.2) only,
-# then classifies how it ended. (Kamil 2026-12-16: stopped Claude usage.)
+# Runs ONE worker session of the memory-video project on Codex gpt-6.3-astra (Astra) only,
+# then classifies how it ended. (Kamil 2026-12-16: switched to Astra; no Claude usage.)
 set -u
+trap '' HUP
 export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:/Users/kamil/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 export HOME=/Users/kamil
 REPO=/Users/kamil/memory-video
@@ -12,7 +13,7 @@ ts=$(date +%Y%m%d-%H%M%S)
 SESS=$ST/sessions.tsv; FF=$ST/consecutive_fast_fails
 start=$(date +%s)
 SESSION_CAP=${SESSION_CAP:-20400}   # 5 h 40 min; watchdog hard cap is 6 h
-MODEL=gpt-6.2-sol
+MODEL=gpt-6.3-astra
 slog="$LOGDIR/session_${ts}_codex.log"
 free_mb=$(( $(df -k "$HOME" | awk 'NR==2{print $4}') / 1024 ))
 {
@@ -29,7 +30,7 @@ prompt="$(cat "$REPO/ops/resume_prompt.md")
 $(cat "$ST/session_context.md")"
 
 cd "$REPO" || exit 1
-export CHECKPOINT_TRAILER="Co-Authored-By: Codex gpt-6.2-sol <noreply@openai.com>"
+export CHECKPOINT_TRAILER="Co-Authored-By: Codex gpt-6.3-astra <noreply@openai.com>"
 perl -e 'alarm shift; exec @ARGV' "$SESSION_CAP" \
   codex exec -m "$MODEL" --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check \
     -C "$REPO" "$prompt" > "$slog" 2>&1

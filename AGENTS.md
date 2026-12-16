@@ -108,7 +108,7 @@ engineer who does not should follow every step.
 - Long jobs run detached (Slurm or `tmux new-session -d`) and save incrementally; never block a session > ~20 min.
 
 ## Review loop (Kamil: "run a full review loop")
-- Each round uses **fresh** reviewer subagents (`gpt-6.2-sol`) with only what the audience would get plus the sources:
+- Each round uses **fresh** reviewer subagents (`gpt-6.3-astra`) with only what the audience would get plus the sources:
   1. **Accuracy:** every claim and number against `docs/script.md`, `docs/fact_sheet.md`, and the sources; flags overreach, wrong numbers, and missing tags.
   2. **Memory-architect adversary:** what an expert would object to; missing or wrong mechanisms; misleading relative scales or animations; better explanations.
   3. **No-context viewer:** a capable engineer outside memory: what was unclear, where they got lost, what they would conclude.
@@ -132,8 +132,9 @@ engineer who does not should follow every step.
 - Keep `video/build/` small: delete draft clips once a scene is final; full clips only for the final render.
 
 ## Models and sessions
-- **Codex `gpt-6.2-sol` (Sol 6.2) exclusively** (Kamil 2026-12-16: switched from Claude after quota exhaustion to stop all further Claude usage). Never invoke `claude`, Opus, Fable, or the Claude Artifact tool.
-- Parallel subagents use Codex subagents (`gpt-6.2-sol`), respecting the Mac mini compute cap (at most 4 parallel workers, niced, ≥ 20 % RAM free).
+- **Codex `gpt-6.3-astra` (Astra) exclusively** (Kamil 2026-12-16: switched to Astra and stopped all further Claude usage). Never invoke `claude`, Opus, Fable, or the Claude Artifact tool.
+- **Quality priority (Kamil 2026-12-16):** prioritize the quality of animations and general craft across the video/rendering work (choreography, smooth transitions, visual clarity, informative diagrams, tight cue alignment). **Research, studies, `docs/script.md`, and narration audio are locked and good — do NOT re-research or edit the script.** Focus strictly on the rendering/scene work: review and enhance Claude's already-built scenes/animations (`s0_1`–`s3_3`, `act1`–`act6`, `lib/parts.js`), finish `s3_1`/`s3_3`, build the remaining 14 scenes (`s3_4`–`s6_2`), run the video review loop on visuals/animations, and render `video/out/memory_video.mp4` (the brief Sol session exited at 3 s with no edits).
+- Parallel subagents use Codex subagents (`gpt-6.3-astra`), respecting the Mac mini compute cap (at most 4 parallel workers, niced, ≥ 20 % RAM free).
 - The project runs around the clock; the watchdog backs off if Codex hits a usage limit and resumes after the reset.
 - Never send email or messages, never contact vendors, authors or colleagues. No purchases.
 - The claude.ai milestone artifact (`https://claude.ai/artifact/PBCHG6cP6c9ZGaJxGV6UUX`) is frozen at milestone 2 ("script passed") while running on Codex; record progress in `Memory_Video_Status.md` and final summary/open points in `docs/final_notes.md`.

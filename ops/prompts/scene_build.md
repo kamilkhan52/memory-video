@@ -18,9 +18,11 @@ Read first:
   `~/memory-video`; cloud TTS, allowed) to make it.
 
 Build `video/scenes/<scene>.html`:
-- Follow the shot list in order, each beat timed to the cue where the narration says it. Something meaningful moves
-  every 3–4 s (a wire lights, a bar grows, a label resolves); no decorative motion; nothing that misleads (relative
-  sizes and speeds drawn honestly; bars from zero on real axes; no ratio axes).
+- Follow the shot list in order, each beat timed to the cue where the narration says it. **Prioritize animation quality
+  and craft:** choreograph smooth entrances/exits, continuous hardware/signal motion (pulses, sweeps, transitions,
+  counters, progressive reveals), and clear visual hierarchy. Something meaningful moves every 3–4 s; no abrupt or
+  stiff pops, no decorative clutter, and nothing that misleads (relative sizes and speeds drawn honestly; bars from
+  zero on real axes; no ratio axes).
 - At most ~20 readable words on screen at once: labels replace one another in a label slot.
 - Recurring components (wire card, job gauge, ladder, packages, modules, the map) must look the same in every scene:
   reuse or extend `lib/parts.js` helpers (additive only, documented in its header; do not change existing signatures

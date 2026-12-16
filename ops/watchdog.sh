@@ -1,7 +1,7 @@
 #!/bin/bash
 # Memory-video autonomy watchdog. Run by launchd every 10 minutes and at login
 # (~/Library/LaunchAgents/com.kamil.memoryvideo.watchdog.plist). One lane, one worker session at a time,
-# Codex gpt-6.2-sol (Sol 6.2) only (Kamil 2026-12-16: no further Claude usage).
+# Codex gpt-6.3-astra (Astra) only (Kamil 2026-12-16: switched from Claude/Sol to Astra; no Claude usage).
 # Backs off on usage limits and resumes after the reset. Stops starting sessions when ops/state/DONE exists
 # or the Mac has < 3 GB disk free.
 # Kill switch: touch ~/memory-video/ops/state/PAUSE   (remove it to resume; or put "resume_at=<epoch>" in it).
@@ -67,7 +67,7 @@ fi
 codex_until=$(cat "$ST/codex_backoff_until" 2>/dev/null || echo 0)
 [ "$now" -lt "$codex_until" ] && { log "Codex usage limit; waiting until $(date -r "$codex_until" '+%F %T')"; exit 0; }
 
-log "starting worker (codex gpt-6.2-sol)"
+log "starting worker (codex gpt-6.3-astra)"
 nohup /bin/bash "$REPO/ops/run_worker.sh" >> "$LOG" 2>&1 < /dev/null &
 echo $! > "$ST/worker.pid"; echo "$now" > "$ST/worker.started"
 exit 0
