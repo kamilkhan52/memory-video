@@ -235,6 +235,31 @@
       return g;
     },
 
+    /** A DRAM array (mat) seen from above: rows × cols cell dots, a wordline per row, a bitline per column and a
+     *  sense-amplifier strip under it. Returns {g, row(i) -> cells of row i (circles), wl(i) -> wordline, sa -> strip
+     *  rects (one per column), bl(j) -> bitline}. Highlight a row by animating its wordline and cells. */
+    array(parent, x, y, o) {
+      o = o || {};
+      const R = o.rows || 8, C = o.cols || 16, p = o.pitch || 34, c = col(o.color || '--cell');
+      const g = el('g', { transform: `translate(${x},${y})`, id: o.id, class: o.cls }, parent);
+      const W = C * p, H = R * p;
+      const bls = [], wls = [], cells = [], sa = [];
+      for (let j = 0; j < C; j++) bls.push(el('line', { x1: p / 2 + j * p, y1: 0, x2: p / 2 + j * p, y2: H + 14,
+        stroke: c, 'stroke-width': 1.5, opacity: 0.35, class: 'bl' }, g));
+      for (let i = 0; i < R; i++) {
+        wls.push(el('line', { x1: -10, y1: p / 2 + i * p, x2: W + 10, y2: p / 2 + i * p, stroke: c, 'stroke-width': 2,
+          opacity: 0.35, class: 'wl', 'data-i': i }, g));
+        const rowc = [];
+        for (let j = 0; j < C; j++) rowc.push(el('circle', { cx: p / 2 + j * p, cy: p / 2 + i * p, r: p * 0.2, fill: c,
+          opacity: 0.55, class: 'cellDot', 'data-i': i, 'data-j': j }, g));
+        cells.push(rowc);
+      }
+      for (let j = 0; j < C; j++) sa.push(el('rect', { x: j * p + 3, y: H + 14, width: p - 6, height: 30, rx: 3,
+        fill: '#ffffff', stroke: c, 'stroke-width': 2, class: 'sa', 'data-j': j }, g));
+      if (o.label) P.label(g, W / 2, H + 84, o.label, { anchor: 'middle', size: 30, color: '--muted' });
+      return { g, row: (i) => cells[i], wl: (i) => wls[i], bl: (j) => bls[j], sa, W, H };
+    },
+
     /** "tokens per second, at most" counter with a reference tick (the 12-channel DDR5 socket). Returns {g, set(v)}.
      *  Horizontal bar from 0 to max on a linear scale. */
     gauge(parent, x, y, o) {

@@ -15,7 +15,10 @@
 window.DUR = 6;
 window.build = function (tl) {
   const s = '#s';
-  P.cell(s, 160, 330, 1.2);
+  const A = P.array(s, 120, 250, {rows: 6, cols: 8, pitch: 30, label: 'one bank'});
+  tl.add(A.wl(2), {kf: [{stroke: '#14213D', opacity: .35, strokeWidth: 2}, {stroke: '#E9A23B', opacity: 1, strokeWidth: 6}], at: 1, dur: .5});
+  tl.add(A.row(2), {kf: [{fill: '#14213D'}, {fill: '#E9A23B'}], at: 1.2, dur: .4, stagger: .03});
+  tl.add(A.sa, {kf: [{fill: '#ffffff'}, {fill: '#E9A23B'}], at: 1.8, dur: .4, stagger: .03});
   P.chip(s, 420, 300, {label: 'DDR5', sub: 'x8', color: '--ddr'});
   P.chip(s, 640, 300, {label: 'GDDR7', sub: 'x32', color: '--gddr', w: 180});
   P.stack(s, 900, 280, {dies: 12, base: true, tsv: 6, label: 'HBM3E stack', w: 260, dieH: 12, gap: 5});
