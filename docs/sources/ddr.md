@@ -182,7 +182,11 @@ DRAM-only-configuration: 8TB total memory. 32 x 256GB DDR5 DIMMs".
 https://www.servethehome.com/intel-to-add-support-for-gen-2-mrdimms-and-faster-ddr5-rdimms-to-xeon-6-platform/ — full text.
 Quotes: "raising the limit from the chips' current cap of DDR5-6400" to DDR5-8000 for "select Xeon 6 6700P SKUs"; "solely for
 1DPC operation"; 2DPC presumed at "the platform's current limit of DDR5-5200"; Xeon 6900P Gen2 MRDIMM "in Q1 2027" "without
-support for higher frequencies".
+support for higher frequencies". Re-read 2026-12-15 (TV check §1), full text: "Starting as soon as this August, Intel is
+going to be enabling support for DDR5-8000 RDIMMs for select Xeon 6 6700P SKUs"; "the faster memory speeds are solely for
+1DPC operation."; "Intel's blog post makes no mention of 2DPC operation (which is far harder on the memory controller), so
+presumably that it staying at the platform's current limit of DDR5-5200."; "the gap between 1DPC and 2DPC is about to get
+much, much wider." The "presumably" concerns only whether 2DPC stays at 5200 after the update; 5200 is the current limit.
 
 **S-DDR-26** Wccftech, "Intel Xeon 6 Leaps To 8000 MT/s Memory Now, But The Real Payoff Waits For 8800 MT/s MRDIMM In 2027",
 2026-07-20. https://wccftech.com/intel-xeon-6-leaps-to-8000-mt-s-memory-now-but-the-real-payoff-waits-for-8800-mt-s-mrdimm-in-2027/
@@ -192,7 +196,7 @@ MRDIMMs ... 8800 MT/s speeds on the Xeon 6900P ... by Q1 2027"; roadmap "12,800 
 
 **S-DDR-27** Search snippets on Xeon 6 memory (2024–2025): "6900P series Xeon 6 processors ... feature 12 memory channels at
 up to 6400MT/s with DDR5 memory or up to 8800MT/s with MCR DIMMs" (Phoronix/heise result); Intel community thread "6400
-MT/s (1DPC) / 5200 MT/s (2DPC)". Search snippet only.
+MT/s (1DPC) / 5200 MT/s (2DPC)". Search snippet only. Agrees with S-DDR-25 (full text) for the Xeon 6 6700P.
 
 **S-DDR-28** StorageReview, "AMD EPYC Venice SP7 Review", 2026-11-10.
 https://www.storagereview.com/review/amd-epyc-venice-sp7-review — full text. Quotes: "sixteen memory channels at one DIMM
@@ -277,7 +281,9 @@ different DDR5 memory channel at 7.5mm height".
 CSODIMM and CAMM" (standards.globalspec.com/std/14604293/jesd82-531); JEDEC 2024-10-15 release on raw cards with clock
 drivers: "JESD323" (CUDIMM) and "JESD324" (CSODIMM) "published earlier this year", CKD raises "DIMM data rates from 6400 Mbps
 to 7200 Mbps in the initial version" and "targets up to 9200 Mbps" (BusinessWire 20241015781979); Kingston: "beginning with
-the introduction of 6400MT/s DDR5, a Client Clock Driver (CKD) component must be added". Search snippet only.
+the introduction of 6400MT/s DDR5, a Client Clock Driver (CKD) component must be added". Search snippet only. On
+2026-12-15 (TV check §2) the globalspec, JEDEC and Kingston pages returned 403: the standard numbers stay snippet-only.
+The 6400 MT/s threshold and the mechanism are now sourced in full text by S-DDR-51 and S-DDR-52 (Rambus).
 
 **S-DDR-41** DRAMeXchange home page (TrendForce), read 2026-12-15. https://www.dramexchange.com/ — full text (curl).
 Quotes: "DRAM Spot Price | Last Update: Dec.16 2026 11:00 (GMT+8) ... DDR5 16Gb (2Gx8) 4800/5600 | 66.00 | 37.00 | ... |
@@ -322,6 +328,32 @@ MRDIMMs reach "8800MT/s transfer rates up from 6400MT/s" by reading two ranks at
 **S-DDR-49** Lead only, not re-verified: decode-chassis `data/tech_envelope.yaml` cites Micron "DDR5 SDRAM Core" data sheet
 (avnet.com, 2024) "Table 183: Refresh Granularity tRFC1 and tRFC2 ... 410 ns ... 24Gb and 32Gb" as a search snippet. The
 avnet URL returned HTTP 400 on 2026-12-15. Used only with tag `[estimate]` until a full-text source is found.
+TV check 2026-12-15 (§3): still unconfirmed (micron.com copy also rejected). The only full-text place the 410 ns appears
+is the simulator preset, Ramulator 2 `python/ramulator/dram/ddr5.py` (decode-chassis copy), `_resolve_nRFC`: "# DDR5
+tRFC1 (all-bank refresh) from JEDEC"; "elif density <= 32768: tRFC_ns = 410" (a tool encoding, not a datasheet).
+
+**S-DDR-50** Intel, product specifications, "Intel Xeon 6788P Processor (336M Cache, 2.00 GHz)" (a Xeon 6 6700P SKU).
+http://www.intel.com/content/www/us/en/products/sku/241837/intel-xeon-6788p-processor-336m-cache-2-00-ghz/specifications.html
+— accessed 2026-12-15, full text. Quotes: "Memory Types: DDR5(6400MT/s)"; "Maximum Memory Speed: 6400 MT/s". The page
+does not list 1DPC/2DPC speeds.
+
+**S-DDR-51** Rambus, "DDR5 Client Clock Driver" product page (no page date).
+https://www.rambus.com/memory-interface-chips/ddr5-client-dimm-chipset/ddr5-ckd/ — accessed 2026-12-15, full text.
+Quotes: "Client DIMMs at 6400 MT/s and above employ a CKD as part of their standard architecture to manage jitter and
+close timing"; "The Rambus DDR5 CKD buffers the clock between the host controller and the DRAMs on DDR5 CUDIMMs and
+CSODIMMs."; "Supports data rates to 9600 MT/s (CKD2) or 7200 MT/s (CKD1)."
+
+**S-DDR-52** Rambus, "DDR5 Client DIMM Chipset" page (no page date).
+https://www.rambus.com/memory-interface-chips/ddr5-client-dimm-chipset/ — accessed 2026-12-15, full text. Quotes: the CKD
+"retimes and distributes the clock sent from the processor to the DRAM devices on the DIMM"; it "enables DDR5 client
+DIMMs (CUDIMMs, CQDIMMs, and CSODIMMs) to operate at up to 9600 MT/s". Neither Rambus page lists CAMM2 as a CKD
+application.
+
+**S-DDR-53** Micron, "8Gb: x4, x8, x16 DDR4 SDRAM", Rev. L 9/17.
+https://classes.engineering.wustl.edu/cse362/images/0/0c/8Gb_DDR4_SDRAM.pdf — accessed 2026-12-15, full text (11.7 MB
+PDF, downloaded with curl, text extracted, file deleted). Quotes: Table 51 "tREFI and tRFC Parameters", columns 2Gb / 4Gb
+/ 8Gb / 16Gb: "tRFC1 160 260 350 550 ns"; "tRFC2 110 160 260 350 ns"; "tRFC4 90 110 160 260 ns". A generic table across
+densities that restates the JEDEC values (compare S-DDR-03, the shipping 16 Gb part: 350 ns).
 
 ---------------------------------------------------------------------------------------------------------------------
 
@@ -633,8 +665,11 @@ extra latency and refresh complexity; monolithic 32 Gb beats 3DS 16 Gb on densit
    2.35× compares DDR6-14400 to DDR5-9200 (S-DDR-09); JEDEC ">50 %" at introduction (S-DDR-11). Use JEDEC's and give units:
    73.6 → 153.6 GB/s per module (DDR5-9200 vs DDR6-12800) `[model]`.
 7. **DDR6 module length 74 vs 73 mm.** STH uses both (S-DDR-09); HWBusters and Tom's say 74 mm (S-DDR-10, S-DDR-12). Use 74.
-8. **DDR4 16 Gb tRFC: 350 vs 550 ns.** Micron's 16 Gb DDR4 datasheet: 350 ns (S-DDR-03). A wiki snippet says ~550 ns for 16 Gb
-   (unsourced; JEDEC JESD79-4 table value for 16 Gb not checked). Use Micron's 350 ns with the device named.
+8. **DDR4 16 Gb tRFC: 350 vs 550 ns.** Resolved by the TV check of 2026-12-15 (§3); both values are in full-text Micron
+   datasheets. 550 ns is the generic (JEDEC-table) 16 Gb value: Micron 8 Gb DDR4 datasheet, Rev. L, Table 51, "tRFC1 160
+   260 350 550 ns" (S-DDR-53). 350 ns is Micron's own shipping 16 Gb die: 16 Gb DDR4 datasheet, Rev. H, Table 52, "tRFC1
+   160 260 350 350 ns" (S-DDR-03). Neither is wrong. If a DDR4 16 Gb figure is ever shown, say "350 ns for one maker's
+   16 Gb part (the standard table allows 550 ns)". The script uses only DDR5 figures.
 9. **"remaining 12 banks" under REFsb.** Micron WP says 12 banks stay available on a 16 Gb x4/x8 (S-DDR-02); the datasheet's 32
    banks / 8 groups (S-DDR-01) imply 24 remain when one bank per group (8) refreshes. Probably a figure from a 16-bank
    example; use the arithmetic from the datasheet (8 of 32 blocked).

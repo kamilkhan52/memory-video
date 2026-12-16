@@ -44,11 +44,14 @@ Access levels: **full text** = page fetched and read; **reprint** = full text of
   https://www.businesswire.com/news/home/20251211280454/en/, search snippet only.)
 - **S-HBM-05** IgorsLab, "JEDEC standardizes SPHBM4: HBM4 bandwidth without silicon interposer",
   https://www.igorslab.de/en/jedec-standardizes-sphbm4-hbm4-bandwidth-without-silicon-interposer/ (2026-07). Access:
-  search snippet only (403 on fetch). Quote: "bump pitches greater than 90 µm and channel reaches up to 20 mm"; "the
-  price for this is a significantly more complex base die".
+  search snippet only (403 on fetch; 403 again on 2026-12-15). Quote: "bump pitches greater than 90 µm and channel
+  reaches up to 20 mm"; "the price for this is a significantly more complex base die". Not shown: neither the reprinted
+  JEDEC release (S-HBM-04) nor S-HBM-06 gives a numeric reach or pitch.
 - **S-HBM-06** XenoSpectrum, "SPHBM4 ..." https://xenospectrum.com/en/sphbm4-jedec-hbm4-standard-ai-memory-packaging/
   (2026-07-08). Access: full text. Quote: "Each SPHBM4 channel has a 16-bit DDR data bus" ... "four times faster than
-  the corresponding HBM4 channel's 64-bit data bus".
+  the corresponding HBM4 channel's 64-bit data bus". Re-read 2026-12-15 (TV check §6): the standard is "now
+  published" as JESD330-4; no reach or pitch figure; no product: the market can judge only "until actual products from
+  each company appear".
 - **S-HBM-07** K. Donnelly (Eliyan), "HBM4 and SPHBM4: Scaling Memory Bandwidth for AI and HPC", Electronic Design,
   https://www.electronicdesign.com/technologies/embedded/article/55358355/eliyan-hbm4-vs-sphbm4-breaking-the-ai-memory-wall-with-next-gen-high-bandwidth-memory
   (2026-02-18). Access: full text (author is from an interface-IP vendor). Quotes: "limiting the number of stacks to
@@ -122,7 +125,9 @@ Access levels: **full text** = page fetched and read; **reprint** = full text of
   (2026-01-13), https://semiengineering.com/hbm4-sticks-with-microbumps-postponing-hybrid-bonding/. Access: full text.
   Content: JEDEC had capped stack height at 720 µm, "not enough for 16 layers", revised to 775 µm; die thickness
   "currently at 30 to 50μm"; microbump pitch historically ~40 µm; hybrid bonding "merely a postponement, not a
-  cancellation"; HBM5 expected 4,096-bit interface; HBM4 expected to cut energy per bit 30-40 %; "Yield will be the
+  cancellation"; quote (re-read 2026-12-15): "Microbump pitch historically has been in the range of 40µm, but with HBM4,
+  that pitch will be moving closer to 10µm" (mostly about the die-to-die bumps in the stack); HBM5 expected 4,096-bit
+  interface; HBM4 expected to cut energy per bit 30-40 %; "Yield will be the
   biggest problem" (UMC); one unrecoverable die defect can ruin a stack.
 - **S-HBM-17** TrendForce, "JEDEC Finalizes HBM4 Standard, Potentially Easing Pressure on Hybrid Bonding Adoption"
   (2025-04-21), https://www.trendforce.com/news/2025/04/21/news-jedec-finalizes-hbm4-standard-potentially-easing-pressure-on-hybrid-bonding-adoption/.
@@ -215,7 +220,8 @@ Access levels: **full text** = page fetched and read; **reprint** = full text of
 - **S-HBM-35** Fujitsu Sci. Tech. J. paper on Shinko's 2.1D organic interposer package,
   https://www.fujitsu.com/jp/documents/about/resources/publications/magazine/backnumber/vol68-1/paper04.pdf. Access:
   search snippet only (Japanese). Snippet content: HBM "bump pitch is 55 µm, and about 2,000 wires must be drawn out",
-  requiring "Line/Space of 2/2 µm".
+  requiring "Line/Space of 2/2 µm". On 2026-12-15 (TV check §6) the URL redirected to https://global.fujitsu/ja-JP:
+  the document is gone, so these figures stay snippet-only and are not shown.
 - **S-HBM-36** ECTC 2023 paper on MR-MUF vs TC-NCF thermal performance (SK hynix authors),
   https://conferences.computer.org/ectc/pdfs/ECTC2023-1NkkviSxgDnmPjptC1ysqm/349800a878/349800a878.pdf. Access: search
   snippet only. Snippet: "Using MR-MUF method, the maximum junction temperature of memory chips was reduced by 14℃
@@ -235,6 +241,14 @@ Access levels: **full text** = page fetched and read; **reprint** = full text of
   (https://www.micron.com/products/memory/hbm/hbm3e) was rejected on 2026-12-15; values via S-HBM-27 (Micron
   2023-07-26: 9.2+ Gb/s, 24 GB 8-high, 1.2 TB/s) and S-HBM-31 ("up to 30% lower power consumption" compared with
   competing devices, Micron's claim). Access: secondary.
+- **S-HBM-40** Samsung Semiconductor, HBM3E "Shinebolt" product page,
+  https://semiconductor.samsung.com/dram/hbm/hbm3e-shinebolt/ (accessed 2026-12-15). Access: full text (the page carries
+  the notice "As of July 31, 2025, this page is no longer available", but it was still served). Quote: "Its 12-layer
+  stack offers up to 1,180GB/s bandwidth at 9.2Gbps".
+- **S-HBM-41** SK hynix newsroom, "SK hynix Begins Volume Production of the World's First 12-Layer HBM3E" (2024-09-26),
+  https://news.skhynix.com/sk-hynix-begins-volume-production-of-the-world-first-12-layer-hbm3e/ (accessed 2026-12-15).
+  Access: full text. Quotes: "increased the speed of memory operations to 9.6 Gbps"; "the world's first 12-layer HBM3E
+  product with 36GB". 9.6 × 1,024 ÷ 8 = 1,229 GB/s per stack [model].
 
 ## Facts by type
 
@@ -294,7 +308,8 @@ Derived numbers (marked *derived*) are arithmetic on the cited values: bandwidth
 
 ### HBM3E (no separate JEDEC document found)
 - Vendor parts: Micron (announced 2023-07-26) >9.2 Gb/s, 24 GB 8-high, 1.2 TB/s [vendor spec via S-HBM-27]; SK hynix
-  9.6 Gb/s 36 GB 12-high (mass production Sept 2024; decode-chassis lead, not re-opened); Samsung "Shinebolt" up to 9.8
+  9.6 Gb/s 36 GB 12-high (mass production Sept 2024) [vendor spec, S-HBM-41, full text 2026-12-15]; Samsung 12-high
+  "up to 1,180GB/s bandwidth at 9.2Gbps" [vendor spec, S-HBM-40, full text 2026-12-15]; Samsung "Shinebolt" up to 9.8
   Gb/s [vendor spec via S-HBM-27]. Samsung ISSCC data: HBM3E die 11 x 11 mm on 1a, 4 bank groups x 4 banks per
   pseudo-channel, 10.0 Gb/s measured max, 1.3 TB/s, VDDQ 1.1 V, base die in DRAM process [paper via S-HBM-14].
 - 12-high x 24 Gb = 36 GB; 8-high x 24 Gb = 24 GB. Micron's B300 stacks: 12 x 24 Gb D1β dies on a logic base die,
