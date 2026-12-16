@@ -5,7 +5,7 @@ changed to fit the measured margins. Values marked [estimate] are engineering ju
 given; the band runs sample uniformly inside [low, high].
 Source ids: S-DDR-03 (Micron 16Gb DDR4 datasheet, Tables 92 and 135, Table 38), S-DDR-04 (SK hynix 16Gb DDR5
 datasheet, Table 283 and Rx tables), S-GD-06 (Micron TN-ED-03 GDDR6), S-HBM-02 (JEDEC HBM3 release),
-S-HBM-35 (2/2 um line/space, snippet), S-ST03-01 (Hollis et al., Signal Integrity Journal 2019 = S-GD-08).
+S-HBM-35 (2/2 um line/space, snippet), S-GD-08 (Hollis et al., Signal Integrity Journal 2019; die-pad 0.5 pF, 48/60 ohm, PDA method).
 """
 import math
 
@@ -60,12 +60,12 @@ DDR5 = {
 GDDR = {
     "vddq":        (1.35, 1.35, 1.35, "[vendor spec]", "POD135 (S-GD-06)"),
     "ron":         (40.0, 40.0, 48.0, "[vendor spec]", "driver/ODT 60/40 or 48/40 ohm (S-GD-06)"),
-    "rtt":         (60.0, 48.0, 60.0, "[vendor spec]", "ODT 60 or 48 ohm (S-GD-06; S-ST03-01)"),
-    "c_pad_pF":    (0.5, 0.4, 0.7, "[paper]", "0.5 pF die pad at each end (S-ST03-01); bracket +-"),
+    "rtt":         (60.0, 48.0, 60.0, "[vendor spec]", "ODT 60 or 48 ohm (S-GD-06; S-GD-08)"),
+    "c_pad_pF":    (0.5, 0.4, 0.7, "[paper]", "0.5 pF die pad at each end (S-GD-08); bracket +-"),
     "len_gpu_pkg_mm": (15.0, 10.0, 20.0, "[estimate]", "GPU package route to the ball"),
     "len_pcb_mm":  (25.0, 15.0, 40.0, "[estimate]", "GPU ball to DRAM ball; chips ring the package edge at a few cm"),
     "z0":          (42.0, 38.0, 48.0, "[estimate]", "board/package trace impedance"),
-    "via_stub_mm": (0.3, 0.1, 1.2, "[estimate]", "residual via stub: back-drilled (~0.1-0.3) to not back-drilled (~1+); S-ST03-01 shows the stub matters"),
+    "via_stub_mm": (0.3, 0.1, 1.2, "[estimate]", "residual via stub: back-drilled (~0.1-0.3) to not back-drilled (~1+); S-GD-08 shows the stub matters"),
     "c_via_pF":    (0.2, 0.1, 0.3, "[estimate]", "via barrel/pad"),
     "len_dram_pkg_mm": (4.0, 3.0, 6.0, "[estimate]", "DRAM package route"),
     "rise_ps":     (15.0, 10.0, 22.0, "[estimate]", "DRAM output edge for 16-20 Gb/s"),
