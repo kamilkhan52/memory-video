@@ -20,7 +20,7 @@ DDR5 modules in GB/s (by design: a CXL expander puts DDR5 behind a link of simil
 | Laptop SoC, on-package LPDDR5X (M4 Max) | 128 | 546 | 0.23 | vendor spec S-LP-28; vendor spec S-LP-28 |
 | Desktop/workstation SoC, LPDDR5X 512-bit (M3 Ultra) | 512 | 819 | 0.63 | press S-LP-30; vendor spec S-LP-29 |
 | PC APU, LPDDR5X 256-bit (Strix Halo) | 128 | 256 | 0.50 | vendor spec S-LP-31; vendor spec S-LP-31 |
-| Server CPU, LPDDR5X (Grace) | 480 | 512 | 0.94 | vendor spec S-LP-22; vendor spec S-LP-22 |
+| Server CPU, LPDDR5X (Grace) | 480 | 384 at 480 GB (512 at 120/240 GB) | 1.25 (corrected 2026-12-16, script draft 7, accuracy r6 n8: S-LP-22 "Up to 384 GB/s for 480GB"; the first pass paired 480 GB with the 120/240 GB figure, 512 GB/s = 0.94 s) | vendor spec S-LP-22; vendor spec S-LP-22 |
 | Server CPU, SOCAMM2 (Vera) | 1536 | 1229 (≤ 768 GB); 1,000 at 1–1.5 TB | 1.5 (corrected 2026-12-16: S-LP-20 "Up to 1 TB/s (1 TB, 1.5 TB LPDDR5X)"; the first pass paired 1.5 TB with 1.2 TB/s) | vendor spec S-LP-20; vendor spec S-LP-20 |
 | Server socket, 12 ch DDR5 (EPYC 9005) | 6144 | 614 | 10.01 | vendor spec S-DDR-20; vendor spec S-DDR-23 |
 | Server socket, 16 ch MRDIMM (EPYC 9006) | 4096 | 1638.4 | 2.50 | vendor spec S-DDR-22; vendor spec S-DDR-21 |
@@ -55,5 +55,8 @@ capacity (EPYC 9005: 6 TB with 2 DIMMs per channel at reduced speed; check the D
 announced, not shipping; HBF is a vendor target (planned, samples 2027).
 
 ## Open items
+- `results/s06_map/systems.csv` is the generated first pass and still pairs Grace 480 GB with 512 GB/s (0.94 s) and
+  Vera 1,536 GB with 1,229 GB/s (1.25 s); the table above carries the corrections (2026-12-16). Rerun `map.py` with the
+  corrected pairs before the chart is drawn from the CSV.
 - Prices ($/GB and $/(GB/s), two dates): verify the crosscut price sources in full text, then add.
 - Server socket capacity at the bandwidth shown (1 DPC) vs maximum (2 DPC): use the 1 DPC pair on screen.

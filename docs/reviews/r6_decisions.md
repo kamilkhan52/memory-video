@@ -187,3 +187,13 @@ Act 6
 - Nits n1–n5, n7 exactly as the report gives them; n6 (1.2): "And in every family we can check, graphics included, a
   bank waits about forty-five to sixty nanoseconds before its next row."; n8: correct the Grace row in
   `docs/studies/s06_map.md` (480 GB at 384 GB/s = 1.25 s) and its results table if it has one.
+
+## Addendum (triage owner, after the reviser, 2026-12-16)
+The reviser applied everything and landed at 4,277 words (127 over). TTS calibration (132 wpm incl. pauses) puts
+4,210 words at ≈ 31.9 min, so the **budget ceiling becomes 4,210** and the following candidate cuts from `r6_applied.md`
+are applied (each keeps its content on screen; no cost line): 2.2 equalisation line and "With three, under sixty."; 3.5
+server-LPDDR line; 4.2 shortened ("Either a whole slab under both, an interposer, or small silicon bridges under the
+wires."); 4.6 last line shortened ("Take fewer, faster, longer wires all the way, and memory leaves the processor's
+board."); 5.2 SRAM read-energy line; 6.1 rack line merged into the opener ("One public AI rack uses several rungs of the
+ladder at once."). Kept: 4.4 "twentieth" cue (I2 major text); 2.5 viewer m7 (defines the burst). Result: **4,203 words,
+255 cues, ≈ 31.8 min**. For draft 8 the budget is 4,100–4,210.

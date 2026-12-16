@@ -10,6 +10,19 @@
  *   P.flow(tl, group, {at, dur, rate, color, r, dir}) -> bits (dots) running along every wire of a bus
  *   P.card(parent, {x, y, rows, cols, ref})  -> the wire card (HTML table); P.cardCol(card, i) selects column i cells
  *   P.label(parent, x, y, text, {size, color, anchor, weight, mono}) -> SVG text
+ *   P.module, P.package2p5, P.array, P.eye, P.map, P.gauge          -> see their doc comments below
+ * Added with the pilot scene s1_2 (absolute coordinates, safe with every anim.js preset):
+ *   P.tag(parent, x, y, text, {cls})                         -> SVG provenance pill (cls vendor|jedec|paper|press|model|sim|measured|est); .w = width
+ *   P.labelTag(parent, x, y, text, tagText, {tag, size, color, weight, mono, anchor}) -> label + pill on one baseline
+ *   P.stopwatch(parent, cx, cy, {r, max, minor, major, unit, color, label}) -> {g, set(v), ghost(v|null)}
+ *   P.dial(parent, cx, cy, {r, min, max, ticks, fmt, unit, title, color, value}) -> {g, set(v), readout}
+ *   P.bars(parent, {x, y, w, max, ticks, unit, rowH, barH, title, titleX, rows:[{label, value, text, color, tag, tagCls}]})
+ *                                                            -> {g, rows, grow(tl, i, at, dur), show(i), xOf(v), axisY}
+ *   P.senseArray(parent, x, y, {cols, pitch, blW, blH, cell, rows, bits}) -> {g, wl, cells, bls, sw, sa, setBit(j,v), setCell(j,v), ratio, ...}
+ *
+ * Caution: a CSS transform (every anim.js preset except fadeIn/fadeOut/dim/wipe*) REPLACES an SVG transform
+ * attribute. Groups placed with transform="translate(...)" (P.cell, P.chip, P.stack, P.module, ...) must be animated
+ * with opacity-only presets, or wrapped in a plain <g> that carries the animation.
  *
  * Colours: CSS variables of lib/video.css (--ddr, --lp, --gddr, --hbmc, --cxl, --sram, --cell, --grey).
  */
@@ -349,6 +362,254 @@
       P.label(g, 0, -20, o.title || 'tokens per second, at most', { size: 30, color: '--muted' });
       return { g, set(v) { bar.setAttribute('width', Math.max(0, w * Math.min(v, max) / max)); val.textContent = v.toFixed(o.dec || 0); } };
     },
+
+    /* ---- Added for s1_2 (pilot scene). All of them place their parts with absolute coordinates (no transform
+     * attribute on the returned group), so any lib/anim.js preset, including the transform presets, is safe on them. */
+
+    /** Provenance pill in SVG, the twin of the HTML `.tag` classes: x, y = left end and text baseline.
+     *  o.cls: vendor | jedec | paper | press | model | sim | measured | est (colours as in video.css). Returns the
+     *  group; group.w = its width in px. */
+    tag(parent, x, y, text, o) {
+      o = o || {};
+      const C = TAGC[o.cls] || TAGC.vendor;
+      const g = el('g', { class: 'ptag ' + (o.cls || 'vendor'), id: o.id }, parent);
+      const bg = el('rect', { x, y: y - 31, height: 42, rx: 21, fill: C[0] }, g);
+      const t = P.label(g, x + 14, y, text, { size: 30, weight: 600, color: C[1] });
+      const w = t.getComputedTextLength() + 28;
+      bg.setAttribute('width', w);
+      g.w = w;
+      return g;
+    },
+
+    /** A label followed by its provenance pill, on one baseline. o: size, color, weight, mono, anchor (start | middle |
+     *  end, for the label + pill together), tag (pill class), gap. Returns the group; group.w = total width. */
+    labelTag(parent, x, y, text, tagText, o) {
+      o = o || {};
+      const g = el('g', { class: o.cls || 'labeltag', id: o.id }, parent);
+      const t = P.label(g, x, y, text, { size: o.size || 30, color: o.color || '--ink', weight: o.weight || 500, mono: o.mono });
+      const tw = t.getComputedTextLength(), gap = o.gap === undefined ? 14 : o.gap;
+      const pill = P.tag(g, x + tw + gap, y, tagText, { cls: o.tag });
+      const W = tw + gap + pill.w;
+      const shift = o.anchor === 'end' ? -W : o.anchor === 'middle' ? -W / 2 : 0;
+      if (shift) {
+        t.setAttribute('x', x + shift);
+        pill.querySelector('rect').setAttribute('x', x + shift + tw + gap);
+        pill.querySelector('text').setAttribute('x', x + shift + tw + gap + 14);
+      }
+      g.w = W;
+      return g;
+    },
+
+    /** Stopwatch with a real scale: face from 0 to o.max (one turn), minor ticks every o.minor, numbered every o.major,
+     *  a hand and a light swept sector from 0 to the value; optional ghost hand (dashed) for the top of a range.
+     *  Numbers sit outside the rim (allow r + 60 px around the centre); the label sits r + 100 below the centre.
+ *  o: r, max, minor, major, unit, color, label (under the face). Returns {g, set(v), ghost(v | null)}. */
+    stopwatch(parent, cx, cy, o) {
+      o = o || {};
+      const r = o.r || 120, max = o.max || 20, minor = o.minor || 1, major = o.major || 5, c = col(o.color || '--ddr');
+      const g = el('g', { id: o.id, class: o.cls || 'stopwatch' }, parent);
+      const ang = (v) => (v / max) * 2 * Math.PI - Math.PI / 2;           // 0 at 12 o'clock, clockwise
+      const pt = (v, rr) => [cx + rr * Math.cos(ang(v)), cy + rr * Math.sin(ang(v))];
+      const sector = (v0, v1, rr) => {
+        if (v1 <= v0) return '';
+        if (v1 - v0 >= max) v1 = v0 + max - 1e-6;
+        const [x0, y0] = pt(v0, rr), [x1, y1] = pt(v1, rr), big = (v1 - v0) > max / 2 ? 1 : 0;
+        return `M${cx},${cy} L${x0},${y0} A${rr},${rr} 0 ${big} 1 ${x1},${y1} Z`;
+      };
+      [max / 8, max * 7 / 8].forEach((v) => {                              // two pushers (1:30 and 10:30)
+        const [x0, y0] = pt(v, r - 2), [x1, y1] = pt(v, r + 20);
+        el('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: col('--ink'), 'stroke-width': 18 }, g);
+      });
+      el('circle', { cx, cy, r, fill: '#ffffff', stroke: col('--ink'), 'stroke-width': 6 }, g);
+      const sec = el('path', { d: '', fill: c, opacity: 0.16, class: 'swsector' }, g);
+      const gsec = el('path', { d: '', fill: c, opacity: 0.08, class: 'swghostsector' }, g);
+      for (let v = 0; v < max - 1e-9; v += minor) {
+        const isMaj = Math.abs(v / major - Math.round(v / major)) < 1e-6;
+        const [x0, y0] = pt(v, r - 6), [x1, y1] = pt(v, r - (isMaj ? 26 : 16));
+        el('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: col('--ink'), 'stroke-width': isMaj ? 4 : 2 }, g);
+        if (isMaj) {
+          const [tx, ty] = pt(v, r + 36);                                  // numbers outside the rim: the hand never covers them
+          P.label(g, tx, ty + 11, String(v), { anchor: 'middle', size: 30, mono: true, color: '--muted' });
+        }
+      }
+      if (o.unit) { const [ux, uy] = pt(max * 0.375, r * 0.5); P.label(g, ux, uy + 10, o.unit, { anchor: 'middle', size: 30, color: '--muted' }); }  // at 4:30, away from the rest positions
+      const gh = el('line', { x1: cx, y1: cy, x2: cx, y2: cy - r + 20, stroke: c, 'stroke-width': 5, 'stroke-dasharray': '10 7',
+        'stroke-linecap': 'round', opacity: 0, class: 'swghost' }, g);
+      const hand = el('line', { x1: cx, y1: cy, x2: cx, y2: cy - r + 20, stroke: c, 'stroke-width': 7, 'stroke-linecap': 'round', class: 'swhand' }, g);
+      el('circle', { cx, cy, r: 11, fill: c }, g);
+      if (o.label) P.label(g, cx, cy + r + 100, o.label, { anchor: 'middle', size: 34, weight: 700, color: c });
+      let cur = 0;
+      const api = {
+        g, hand,
+        set(v) {
+          cur = v;
+          const [x, y] = pt(v, r - 20); hand.setAttribute('x2', x); hand.setAttribute('y2', y);
+          sec.setAttribute('d', sector(0, v, r - 4));
+        },
+        ghost(v) {
+          if (v === null || v === undefined || v <= cur) { gh.setAttribute('opacity', 0); gsec.setAttribute('d', ''); return; }
+          const [x, y] = pt(v, r - 20); gh.setAttribute('x2', x); gh.setAttribute('y2', y); gh.setAttribute('opacity', 0.9);
+          gsec.setAttribute('d', sector(cur, v, r - 4));
+        },
+      };
+      api.set(0);
+      return api;
+    },
+
+    /** Semicircular dial (a rate or level gauge) with a real scale from o.min to o.max (left to right), labelled ticks
+     *  o.ticks, a needle and a value arc, and a read-out under the pivot (o.fmt(v) + ' ' + o.unit). o.title above.
+     *  Returns {g, set(v), readout}. */
+    dial(parent, cx, cy, o) {
+      o = o || {};
+      const r = o.r || 200, min = o.min || 0, max = o.max || 100, c = col(o.color || '--ddr');
+      const fmt = o.fmt || ((v) => Math.round(v).toLocaleString('en-US'));
+      const g = el('g', { id: o.id, class: o.cls || 'dial' }, parent);
+      const ang = (v) => Math.PI + Math.PI * (v - min) / (max - min);
+      const pt = (v, rr) => [cx + rr * Math.cos(ang(v)), cy + rr * Math.sin(ang(v))];
+      const arc = (v0, v1, rr) => { const [x0, y0] = pt(v0, rr), [x1, y1] = pt(v1, rr); return `M${x0},${y0} A${rr},${rr} 0 0 1 ${x1},${y1}`; };
+      el('path', { d: arc(min, max, r), fill: 'none', stroke: col('--grey-l'), 'stroke-width': 22 }, g);
+      const va = el('path', { d: '', fill: 'none', stroke: c, 'stroke-width': 22, class: 'dialarc' }, g);
+      (o.ticks || []).forEach((v) => {
+        const [x0, y0] = pt(v, r + 14), [x1, y1] = pt(v, r - 14);
+        el('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: col('--ink'), 'stroke-width': 3 }, g);
+        const [tx, ty] = pt(v, r + 34);
+        const a = Math.cos(ang(v));
+        P.label(g, tx, ty + 10, fmt(v), { anchor: a < -0.3 ? 'end' : a > 0.3 ? 'start' : 'middle', size: 30, mono: true, color: '--muted' });
+      });
+      const nd = el('line', { x1: cx, y1: cy, x2: cx - r + 30, y2: cy, stroke: col('--ink'), 'stroke-width': 7, 'stroke-linecap': 'round', class: 'dialneedle' }, g);
+      el('circle', { cx, cy, r: 13, fill: col('--ink') }, g);
+      const ro = P.label(g, cx, cy + 62, '', { anchor: 'middle', size: 38, weight: 600, mono: true, color: c });
+      if (o.title) P.label(g, cx, cy - r - 70, o.title, { anchor: 'middle', size: 30, color: '--muted' });
+      const api = {
+        g, readout: ro,
+        set(v) {
+          const vv = Math.max(min, Math.min(max, v));
+          const [x, y] = pt(vv, r - 30); nd.setAttribute('x2', x); nd.setAttribute('y2', y);
+          va.setAttribute('d', vv > min ? arc(min, vv, r) : '');
+          ro.textContent = fmt(v) + (o.unit ? ' ' + o.unit : '');
+        },
+      };
+      api.set(o.value === undefined ? min : o.value);
+      return api;
+    },
+
+    /** Horizontal bar chart from zero on a real linear axis. x = the zero line, y = top of the first row, w = width of
+     *  the axis (0 to o.max). Row labels right-aligned left of the zero line; value (Plex Mono) and provenance pill
+     *  right of each bar. o: max, ticks, unit, rowH, barH, title, titleX, rows: [{label, value, text, color, tag,
+     *  tagCls}]. Bars start at width 0: call api.grow(tl, i, at, dur) to grow row i (its value counts up, its pill
+     *  fades in at the end), or api.show(i) to draw it complete. Returns {g, rows, grow, show, xOf, axisY}. */
+    bars(parent, o) {
+      const x = o.x, y = o.y, w = o.w, max = o.max, rowH = o.rowH || 64, barH = o.barH || 38;
+      const n = o.rows.length, axisY = y + n * rowH + 6, xOf = (v) => x + w * v / max;
+      const g = el('g', { id: o.id, class: o.cls || 'bars' }, parent);
+      const grid = el('g', { class: 'barsaxis' }, g);
+      (o.ticks || []).forEach((v) => {
+        el('line', { x1: xOf(v), y1: y - 8, x2: xOf(v), y2: axisY, stroke: col(v === 0 ? '--ink' : '--grid'), 'stroke-width': v === 0 ? 3 : 2 }, grid);
+        P.label(grid, xOf(v), axisY + 38, String(v), { anchor: 'middle', size: 30, mono: true, color: '--muted' });
+      });
+      el('line', { x1: x, y1: axisY, x2: x + w, y2: axisY, stroke: col('--ink'), 'stroke-width': 2 }, grid);
+      if (o.unit) P.label(grid, x + w + 30, axisY + 38, o.unit, { size: 30, color: '--muted' });
+      if (o.title) P.label(g, o.titleX === undefined ? x : o.titleX, y - 30, o.title, { size: 32, weight: 600, color: '--ink', cls: 'barstitle' });
+      const rows = o.rows.map((r, i) => {
+        const cy = y + i * rowH + rowH / 2, c = col(r.color || '--ddr');
+        const rg = el('g', { class: 'barrow', 'data-i': i }, g);
+        const lab = P.label(rg, x - 18, cy + 11, r.label, { anchor: 'end', size: 30, weight: 600, color: r.labelColor || r.color || '--ink' });
+        const bar = el('rect', { x, y: cy - barH / 2, width: 0, height: barH, rx: 4, fill: c, class: 'bar' }, rg);
+        const val = P.label(rg, x + 12, cy + 11, '', { size: 30, weight: 600, mono: true, color: '--ink' });
+        val.setAttribute('opacity', 0);
+        const txt = r.text === undefined ? String(r.value) : r.text;
+        // the pill sits after the final value text: measure it once
+        val.textContent = txt;
+        const vEnd = xOf(r.value) + 12 + val.getComputedTextLength();
+        val.textContent = '';
+        const tagG = r.tag ? P.tag(rg, vEnd + 14, cy + 11, r.tag, { cls: r.tagCls }) : null;
+        if (tagG) tagG.setAttribute('opacity', 0);
+        return { g: rg, lab, bar, val, tagG, value: r.value, text: txt, cy };
+      });
+      const dec = (s) => { const m = /\.(\d+)/.exec(s); return m ? m[1].length : 0; };
+      const paint = (R, p) => {
+        const e = 1 - Math.pow(1 - p, 3), v = R.value * e;
+        R.bar.setAttribute('width', w * v / max);
+        R.val.setAttribute('x', xOf(v) + 12);
+        R.val.setAttribute('opacity', p > 0 ? 1 : 0);
+        const pre = (/^[^\d]*/.exec(R.text) || [''])[0];
+        R.val.textContent = p >= 1 ? R.text : pre + v.toFixed(dec(R.text));
+      };
+      const api = {
+        g, rows, xOf, axisY, grid,
+        grow(tl, i, at, dur) {
+          const R = rows[i]; dur = dur === undefined ? 0.9 : dur;
+          tl.fn(at, dur, (p) => paint(R, p));
+          if (R.tagG) tl.add(R.tagG, { preset: 'fadeIn', at: tl.T(at) + dur, dur: 0.4 });
+          return api;
+        },
+        show(i) { paint(rows[i], 1); if (rows[i].tagG) rows[i].tagG.setAttribute('opacity', 1); return api; },
+      };
+      return api;
+    },
+
+    /** Sensing array (the bitline drawing of 1.2, reused for the open row in 1.3): `cols` bitlines drawn as fat bars
+     *  (area = capacitance) with a charge level inside, one active row of cells (small boxes, charge level inside)
+     *  joined to the bitlines by access switches under a wordline, faint further rows along each bitline, and a strip
+     *  of sense amplifiers under the bitlines. Absolute coordinates; x, y = top-left of the first bitline.
+     *  o: cols, pitch, blW, blH, cell (box size), rows (faint rows), bits ([1,0,...] stored in the active row).
+     *  Returns {g, wl, cells:[{box, fill}], bls:[{g, rect, fill, thin}], sw:[line], sa:[rect], others, setBit(j, v),
+     *  setCell(j, v), ratio (bitline ÷ cell drawn area), x0, x1, y0, y1, rowY, saY}. Levels v in 0..1. */
+    senseArray(parent, x, y, o) {
+      o = o || {};
+      const C = o.cols || 8, pitch = o.pitch || 110, bw = o.blW || 44, bh = o.blH || 460, cs = o.cell || 36;
+      const ink = col('--cell'), amb = col('--amber');
+      const bits = o.bits || Array.from({ length: C }, (_, j) => (j % 3 === 1 ? 0 : 1));
+      const g = el('g', { id: o.id, class: o.cls || 'sensearray' }, parent);
+      const rowY = y + 16, swL = 22;                                  // centre line of the active row (wordline 30 px above it, over the bitline tops)
+      const others = el('g', { class: 'sa-others', opacity: 0.22 }, g);
+      const nOther = o.rows === undefined ? 4 : o.rows;
+      const wls = el('g', { class: 'sa-wls' }, g);
+      for (let k = 1; k <= nOther; k++) {
+        const ry = rowY + k * ((bh - 70) / nOther);
+        el('line', { x1: x - 30, y1: ry - 30, x2: x + (C - 1) * pitch + bw + swL + cs + 30, y2: ry - 30, stroke: ink, 'stroke-width': 2 }, others);
+        for (let j = 0; j < C; j++) {
+          const bx = x + j * pitch;
+          el('rect', { x: bx + bw + swL, y: ry - cs / 2, width: cs, height: cs, fill: 'none', stroke: ink, 'stroke-width': 3 }, others);
+          el('line', { x1: bx + bw, y1: ry, x2: bx + bw + swL * 0.6, y2: ry - 12, stroke: ink, 'stroke-width': 3 }, others);
+        }
+      }
+      const wl = el('line', { x1: x - 40, y1: rowY - 30, x2: x + (C - 1) * pitch + bw + swL + cs + 40, y2: rowY - 30,
+        stroke: ink, 'stroke-width': 4, class: 'sa-wl' }, wls);
+      const bls = [], cells = [], sw = [], sa = [];
+      const saY = y + bh + 14;
+      for (let j = 0; j < C; j++) {
+        const bx = x + j * pitch;
+        const thin = el('line', { x1: bx + bw / 2, y1: y, x2: bx + bw / 2, y2: y + bh, stroke: ink, 'stroke-width': 3, class: 'sa-thin' }, g);
+        const bg = el('g', { class: 'sa-bl' }, g);
+        const fill = el('rect', { x: bx + 3, y: y + bh / 2, width: bw - 6, height: bh / 2 - 3, fill: amb, opacity: 0.75, class: 'sa-blfill' }, bg);
+        const rect = el('rect', { x: bx, y, width: bw, height: bh, rx: 6, fill: 'none', stroke: ink, 'stroke-width': 3 }, bg);
+        bls.push({ g: bg, rect, fill, thin });
+        // access switch: pivots at the bitline edge; open = tilted up, closed = level (animate its rotation)
+        const s = el('line', { x1: bx + bw, y1: rowY, x2: bx + bw + swL + 2, y2: rowY, stroke: ink, 'stroke-width': 4,
+          'stroke-linecap': 'round', class: 'sa-sw' }, g);
+        s.style.transformBox = 'view-box'; s.style.transformOrigin = `${bx + bw}px ${rowY}px`; s.style.transform = 'rotate(-35deg)';
+        sw.push(s);
+        el('line', { x1: bx + bw + swL * 0.55, y1: rowY - 30, x2: bx + bw + swL * 0.55, y2: rowY - 14, stroke: ink, 'stroke-width': 3, class: 'sa-gate' }, wls);
+        const box = el('rect', { x: bx + bw + swL, y: rowY - cs / 2, width: cs, height: cs, fill: '#ffffff', stroke: ink, 'stroke-width': 4, class: 'sa-cell' }, g);
+        const cf = el('rect', { x: bx + bw + swL + 3, y: rowY - cs / 2 + 3, width: cs - 6, height: cs - 6, fill: amb, class: 'sa-cellfill' }, g);
+        cells.push({ box, fill: cf, bit: bits[j] });
+        sa.push(el('rect', { x: bx + bw / 2 - 32, y: saY, width: 64, height: 46, rx: 6, fill: '#ffffff', stroke: ink, 'stroke-width': 3, class: 'sa-amp' }, g));
+      }
+      const api = {
+        g, wl, cells, bls, sw, sa, others, bits, rowY, saY,
+        x0: x - 40, x1: x + (C - 1) * pitch + bw + swL + cs + 40, y0: rowY - 30, y1: saY + 46, wlY: rowY - 30,
+        ratio: (bw * bh) / (cs * cs),
+        setBit(j, v) { const f = bls[j].fill, hh = (bh - 6) * Math.max(0, Math.min(1, v)); f.setAttribute('y', y + bh - 3 - hh); f.setAttribute('height', hh); },
+        setCell(j, v) { const f = cells[j].fill, hh = (cs - 6) * Math.max(0, Math.min(1, v)); f.setAttribute('y', rowY + cs / 2 - 3 - hh); f.setAttribute('height', hh); },
+      };
+      bits.forEach((b, j) => { api.setBit(j, 0.5); api.setCell(j, b); });
+      return api;
+    },
+  };
+  const TAGC = {
+    vendor: ['#e6e5df', '#4a4a45'], jedec: ['#e6e5df', '#4a4a45'], paper: ['#e6e5df', '#4a4a45'], press: ['#e6e5df', '#4a4a45'],
+    model: ['#cfe0f5', '#1d4f8f'], sim: ['#e2ddf8', '#4a3cae'], measured: ['#d3ecdd', '#1f6a40'], est: ['#ecebe5', '#5b5a54'],
   };
 
   // Wire-card styles (kept here so every scene gets the same card)

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>s1_2 Opening a row</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>
+  .headline span { display: inline-block; }
+  .src { left: 80px; right: 80px; }
+</style>
+</head>
+<body><div class="stage">
+  <div class="kicker" id="kick">Opening a row</div>
+  <div class="headline" id="head"><span id="h1">Same kind of cell,</span> <span id="h2">rows that open at about the same speed</span></div>
+  <svg id="s" class="fig" style="left:0;top:0" width="1920" height="1080"></svg>
+  <div class="src" id="src">Sources: Micron DDR4, DDR5 and LPDDR4X datasheets; O'Connor et al., MICRO 2017; Lin et al., USENIX Security 2025 (GDDR6)</div>
+  <div id="progress"></div>
+</div>
+<script src="../lib/anim.js"></script>
+<script src="../lib/parts.js"></script>
+<script>
+/* Scene 1.2 "Opening a row" (docs/script.md 1.2; storyboard row s1_2). Narration cues (build/audio/s1_2.json):
+ *  c0 the chip opens its row (~8,000 cells)   c1 each cell meets its bitline (far more capacitance)
+ *  c2 small slow swing; sense amps amplify and write back   c3 a bank = one array with its sense amps; a chip has many
+ *  c4 DDR4 opens a row in ~14 ns              c5 DDR5, pins twice as fast: 14-16 ns
+ *  c6 every family: 45-60 ns before the next row (tRC)    c7 "Same kind of cell, rows that open at about the same speed"
+ * Phases: A (c0-c3) sensing array + bitline-voltage trace -> bank tiles on a die; B (c4-c6) stopwatches, pin-rate dial,
+ * tRCD bars; C (c6-end) tRC bars, closing headline. Everything is drawn in one SVG (#s) with absolute coordinates. */
+window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 10.0, 16.8, 25.35, 31.75, 39.75, 46.1, 54.95];
+window.DUR = window.DUR || 61.3;
+
+window.build = function (tl) {
+  const T = tl.T, s = document.getElementById('s'), col = P.col, el = P.el;
+  const ink = col('--cell'), amber = col('--amber');
+  const fadeIn = (sel, at, dur) => tl.add(sel, { preset: 'fadeIn', at, dur: dur || 0.5 });
+  const fadeOut = (sel, at, dur) => tl.add(sel, { preset: 'fadeOut', at, dur: dur || 0.4, fill: 'forwards' });
+  // an element that appears at `a` and leaves at `b` (fill 'forwards' on the exit so it does not hide the entry)
+  const span = (sel, a, b, preset) => { tl.add(sel, { preset: preset || 'fadeIn', at: a, dur: 0.5 }); fadeOut(sel, b); };
+
+  tl.add('#kick', { preset: 'fadeIn', at: 0, dur: 0.4 });
+  tl.add('#src', { preset: 'fadeIn', at: 0, dur: 0.4 });
+
+  /* ---------------- Phase A: the sensing array ---------------- */
+  const bits = [1, 0, 1, 1, 0, 1, 0, 1];
+  const phA = P.g(s, { id: 'phA' });       // centred during c0, slides left at c1 to make room for the voltage trace
+  const arrG = P.g(phA, { id: 'arrG' });
+  arrG.style.transformBox = 'view-box'; arrG.style.transformOrigin = '0px 0px';
+  const A = P.senseArray(arrG, 250, 300, { cols: 8, pitch: 110, blW: 44, blH: 440, cell: 36, rows: 4, bits });
+  const delta = 0.5 / (1 + A.ratio);      // charge sharing on the drawn areas: cell box vs bitline bar
+
+  // build-in (c0): faint rows, then the active row, thin bitlines and the sense-amplifier strip
+  tl.add(A.others, { kf: [{ opacity: 0 }, { opacity: 0.22 }], at: 'c0', dur: 0.8 });
+  tl.add(A.wl.parentNode, { preset: 'fadeIn', at: 'c0+0.2', dur: 0.6 });
+  tl.draw(A.bls.map((b) => b.thin), { at: 'c0+0.3', dur: 0.9, stagger: 0.04 });
+  tl.add(A.cells.map((c) => c.box), { preset: 'fadeIn', at: 'c0+0.6', dur: 0.4, stagger: 0.06 });
+  tl.add(A.cells.map((c) => c.fill), { preset: 'fadeIn', at: 'c0+0.6', dur: 0.4, stagger: 0.06 });
+  tl.add(A.sw, { preset: 'fadeIn', at: 'c0+0.8', dur: 0.4, stagger: 0.04 });
+  tl.add(A.sa, { preset: 'fadeIn', at: 'c0+1.2', dur: 0.4, stagger: 0.04 });
+  // the row opens: its wordline turns on (thick), a bracket marks the row
+  tl.add(A.wl, { kf: [{ strokeWidth: 4 }, { strokeWidth: 11 }], at: 'c0+3.0', dur: 0.5 });
+  const brk = el('path', { d: `M210,268 V256 H1162 V268`, fill: 'none', stroke: ink, 'stroke-width': 3 }, phA);
+  tl.draw(brk, { at: 'c0+3.3', dur: 0.7 });
+  const ell = P.g(phA);
+  P.label(ell, 196, 298, '⋯', { anchor: 'end', size: 40, color: '--muted' });
+  P.label(ell, 1176, 298, '⋯', { size: 40, color: '--muted' });
+  // label slot (top): row size
+  const rowLab = P.g(phA);
+  P.labelTag(rowLab, 250, 196, 'row: 1 KB = 8,192 cells', 'vendor spec', { tag: 'vendor', weight: 600 });
+  P.label(rowLab, 250, 236, '(DDR5 chips with 4 or 8 data wires)', { color: '--muted' });
+  tl.add(rowLab, { preset: 'fadeUp', at: 'c0+4.8', dur: 0.6 });
+  fadeIn(ell, 'c0+6.4', 0.6);
+  fadeOut(ell, 'c1+0.6', 0.3);
+  fadeOut(rowLab, 'c1+3.6');
+  fadeOut([brk], 'c1+3.6');
+  phA.style.transformBox = 'view-box'; phA.style.transformOrigin = '0px 0px';
+  tl.add(phA, { kf: [{ transform: 'translateX(290px)' }, { transform: 'translateX(0px)' }], at: 'c1+0.1', dur: 0.9, ease: 'inout' });
+
+  // c1: the bitlines are long wires with far more capacitance: thin lines swell into wide bars, precharged halfway
+  A.bls.forEach((b) => { b.g.style.transformBox = 'fill-box'; b.g.style.transformOrigin = '50% 50%'; });
+  tl.add(A.bls.map((b) => b.g), { kf: [{ transform: 'scaleX(0.07)', opacity: 0 }, { transform: 'scaleX(1)', opacity: 1 }],
+    at: 'c1+0.2', dur: 0.9, stagger: 0.05 });
+  fadeOut(A.bls.map((b) => b.thin), 'c1+0.9', 0.3);
+  const blLab = P.g(phA);
+  P.label(blLab, 232, 560, 'bitline', { anchor: 'end', weight: 600 });
+  el('path', { d: 'M236,548 H262', stroke: ink, 'stroke-width': 3 }, blLab);
+  tl.add(blLab, { preset: 'fadeRight', at: 'c1+2.0', dur: 0.5 });
+  // the switches close: each cell now shares its charge with its bitline
+  tl.add(A.sw, { kf: [{ transform: 'rotate(-35deg)' }, { transform: 'rotate(0deg)' }], at: 'c1+1.0', dur: 0.4, stagger: 0.03 });
+  const capLab = P.labelTag(s, 250, 220, 'bitline capacitance ≫ cell capacitance', 'estimate', { tag: 'est', weight: 600 });
+  tl.add(capLab, { preset: 'fadeUp', at: 'c1+4.0', dur: 0.6 });
+  fadeOut(capLab, 'c2+6.6');
+
+  // charge sharing, sensing, write-back: one state function of t for every bitline, cell, amplifier and the trace
+  const tSw = T('c1+1.0'), tau = 3.0, tA = T('c2+5.6'), snap = 0.35, tR0 = tA + 0.45, tR1 = tA + 1.6;
+  const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  const Vbl = (b, t) => {                      // bitline level, 0..1
+    const sgn = b ? 1 : -1;
+    if (t < tSw) return 0.5;
+    const pre = 0.5 + sgn * delta * (1 - Math.exp(-(Math.min(t, tA) - tSw) / tau));
+    if (t < tA) return pre;
+    return pre + ((b ? 1 : 0) - pre) * smooth((t - tA) / snap);
+  };
+  const Vcell = (b, t) => {                    // cell level: shares down to the bitline level, then is restored
+    if (t < tSw) return b;
+    const f = 1 - Math.exp(-(Math.min(t, tA) - tSw) / tau), shared = b + ((0.5 + (b ? 1 : -1) * delta) - b) * f;
+    if (t < tR0) return shared;
+    return shared + (b - shared) * smooth((t - tR0) / (tR1 - tR0));
+  };
+  const saOn = (t) => smooth((t - tA + 0.1) / 0.25);
+  // trace panel: bitline voltage against time for one column holding 1 and one holding 0
+  const TR = { x0: 1340, x1: 1630, yF: 360, yE: 760, t0: tSw, t1: T('c2+7.8') };
+  const vy = (v) => TR.yE - v * (TR.yE - TR.yF);
+  const tp = P.g(s, { id: 'trace' });
+  P.label(tp, 1236, 300, 'bitline voltage', { weight: 600 });
+  [[1, 'full'], [0.5, 'half'], [0, 'zero']].forEach(([v, t]) => {
+    el('line', { x1: TR.x0 - 10, y1: vy(v), x2: TR.x1, y2: vy(v), stroke: col('--grid'), 'stroke-width': 2, 'stroke-dasharray': v === 0.5 ? '' : '8 8' }, tp);
+    P.label(tp, TR.x0 - 22, vy(v) + 10, t, { anchor: 'end', color: '--muted' });
+  });
+  el('line', { x1: TR.x0 - 10, y1: TR.yF - 20, x2: TR.x0 - 10, y2: TR.yE + 20, stroke: ink, 'stroke-width': 3 }, tp);
+  P.label(tp, TR.x1, TR.yE + 62, 'time →', { anchor: 'end', color: '--muted' });
+  el('line', { x1: TR.x0 - 10, y1: TR.yE + 20, x2: TR.x1, y2: TR.yE + 20, stroke: ink, 'stroke-width': 3 }, tp);
+  const p1 = el('path', { d: '', fill: 'none', stroke: amber, 'stroke-width': 6, 'stroke-linejoin': 'round' }, tp);
+  const p0 = el('path', { d: '', fill: 'none', stroke: ink, 'stroke-width': 6, 'stroke-linejoin': 'round' }, tp);
+  const pen1 = el('circle', { r: 8, fill: amber }, tp), pen0 = el('circle', { r: 8, fill: ink }, tp);
+  const held = P.g(tp);
+  P.label(held, TR.x1 + 22, TR.yF + 10, 'cell held 1', { color: amber, weight: 600 });
+  P.label(held, TR.x1 + 22, TR.yE + 10, 'cell held 0', { weight: 600 });
+  const swingLab = P.label(s, 1350, 515, 'small, slow swing', { color: '--muted', weight: 600 });
+  fadeIn(tp, 'c1+0.8', 0.5);
+  span(swingLab, 'c2+1.4', 'c2+5.4');
+  fadeIn(held, tA + 0.3, 0.4);
+  fadeOut([tp], 'c3-0.4');
+
+  const saLab = P.label(s, 686, 860, 'sense amplifiers', { anchor: 'middle', weight: 600 });
+  tl.add(saLab, { preset: 'fadeUp', at: 'c2+3.0', dur: 0.5 });
+  tl.add(A.sa, { kf: [{ strokeWidth: 3 }, { strokeWidth: 6 }, { strokeWidth: 3 }], at: 'c2+3.0', dur: 0.8 });
+  const wbLab = P.label(s, 250, 220, 'row written back', { weight: 600 });
+  tl.add(wbLab, { preset: 'fadeUp', at: 'c2+6.9', dur: 0.5 });
+  fadeOut([wbLab, saLab, blLab], 'c3-0.4');
+
+  tl.fn(0, 1e6, (p, t) => {
+    bits.forEach((b, j) => {
+      A.setBit(j, Vbl(b, t)); A.setCell(j, Vcell(b, t));
+      const on = saOn(t);
+      A.sa[j].setAttribute('fill', on > 0.5 ? ink : '#ffffff');
+    });
+    const tt = Math.min(t, TR.t1);
+    const xt = (u) => TR.x0 + (TR.x1 - TR.x0) * (u - TR.t0) / (TR.t1 - TR.t0);
+    let d1 = '', d0 = '';
+    if (tt > TR.t0) {
+      const n = Math.ceil((tt - TR.t0) / 0.03);
+      for (let k = 0; k <= n; k++) {
+        const u = TR.t0 + (tt - TR.t0) * k / n, X = xt(u).toFixed(1);
+        d1 += (k ? 'L' : 'M') + X + ',' + vy(Vbl(1, u)).toFixed(1);
+        d0 += (k ? 'L' : 'M') + X + ',' + vy(Vbl(0, u)).toFixed(1);
+      }
+    }
+    p1.setAttribute('d', d1); p0.setAttribute('d', d0);
+    const live = t > TR.t0 && t < TR.t1 + 0.6;
+    [[pen1, 1], [pen0, 0]].forEach(([c, b]) => {
+      c.setAttribute('opacity', live ? 1 : 0);
+      c.setAttribute('cx', xt(Math.max(TR.t0, tt))); c.setAttribute('cy', vy(Vbl(b, tt)));
+    });
+  });
+
+  /* c3: one bank = this array with its sense amplifiers; a chip has many (DDR5: 32) */
+  const tile = { w: 130, h: 95, gx: 16, gy: 16, x0: 384, y0: 354 };
+  const die = P.g(s, { id: 'die' });
+  el('rect', { x: tile.x0 - 24, y: tile.y0 - 24, width: 8 * tile.w + 7 * tile.gx + 48, height: 4 * tile.h + 3 * tile.gy + 48,
+    rx: 10, fill: '#f1f0ea', stroke: ink, 'stroke-width': 4 }, die);
+  const tiles = [];
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) {
+    const x = tile.x0 + c * (tile.w + tile.gx), y = tile.y0 + r * (tile.h + tile.gy);
+    const g = P.g(die, { class: 'tile' });
+    g.style.transformBox = 'fill-box'; g.style.transformOrigin = '50% 50%';
+    el('rect', { x, y, width: tile.w, height: tile.h, rx: 4, fill: '#ffffff', stroke: ink, 'stroke-width': 3 }, g);
+    for (let k = 0; k < 7; k++) el('rect', { x: x + 10 + k * 16, y: y + 8, width: 7, height: tile.h - 30, fill: ink, opacity: 0.28 }, g);
+    el('rect', { x: x + 6, y: y + tile.h - 16, width: tile.w - 12, height: 10, rx: 2, fill: ink }, g);
+    if (r === 0 && c === 0) el('line', { x1: x + 4, y1: y + 12, x2: x + tile.w - 4, y2: y + 12, stroke: ink, 'stroke-width': 6 }, g);
+    tiles.push(g);
+  }
+  const sc = tile.w / 872, tx = tile.x0 - sc * 250, ty = tile.y0 + (tile.h - sc * 514) / 2 - sc * 286;
+  tl.add(arrG, { kf: [{ transform: 'translate(0px,0px) scale(1)' }, { transform: `translate(${tx}px,${ty}px) scale(${sc})` }],
+    at: 'c3+0.1', dur: 1.3, ease: 'inout' });
+  fadeOut(arrG, 'c3+1.3', 0.3);
+  tl.add(die.firstChild, { preset: 'fadeIn', at: 'c3+1.0', dur: 0.5 });
+  tl.add(tiles[0], { preset: 'fadeIn', at: 'c3+1.25', dur: 0.3 });
+  tl.add(tiles.slice(1), { preset: 'pop', at: 'c3+1.5', dur: 0.35, stagger: 0.035, ease: 'back' });
+  const bankLab = P.g(s);
+  P.label(bankLab, 960, 240, 'bank = one array with its own sense amplifiers; a chip has many', { weight: 600, anchor: 'middle' });
+  tl.add(bankLab, { preset: 'fadeUp', at: 'c3+0.5', dur: 0.6 });
+  const chipLab = P.labelTag(s, 960, 880, 'DDR5 chip with 4 or 8 data wires: 32 banks', 'vendor spec', { tag: 'vendor', weight: 600, anchor: 'middle' });
+  tl.add(chipLab, { preset: 'fadeUp', at: 'c3+3.0', dur: 0.6 });
+  fadeOut([die, bankLab, chipLab], 'c4-0.3', 0.5);
+
+  /* ---------------- Phase B: stopwatches, pin-rate dial, tRCD bars ---------------- */
+  const NS_PER_S = 7;                 // both stopwatches run at the same slowed-down rate: 7 ns of chip time per second
+  const sw4 = P.stopwatch(s, 290, 330, { r: 120, max: 20, minor: 1, major: 5, unit: 'ns', color: '--ddr', label: 'DDR4-3200' });
+  const sw5 = P.stopwatch(s, 720, 330, { r: 120, max: 20, minor: 1, major: 5, unit: 'ns', color: '--ddr', label: 'DDR5-6400' });
+  tl.add(sw4.g, { preset: 'fadeUp', at: 'c4+0.2', dur: 0.6 });
+  tl.add(sw5.g, { preset: 'fadeUp', at: 'c5+0.1', dur: 0.6 });
+  const s4a = T('c4+3.5'), s4v = 13.75, s5a = T('c5+2.2'), s5v = 14.4, s5g = 16.0;
+  tl.fn(0, 1e6, (p, t) => {
+    sw4.set(Math.max(0, Math.min(s4v, (t - s4a) * NS_PER_S)));
+    const v5 = Math.max(0, (t - s5a) * NS_PER_S);
+    sw5.set(Math.min(s5v, v5));
+    sw5.ghost(v5 > s5v ? Math.min(s5g, v5) : null);
+  });
+
+  const dial = P.dial(s, 1250, 440, { r: 180, min: 0, max: 8000, ticks: [0, 2000, 4000, 6000, 8000], unit: 'MT/s',
+    title: 'pin rate', color: '--ddr' });
+  const dTag = P.tag(dial.g, 1250 + 130, 502, 'vendor spec', { cls: 'vendor' });
+  tl.add(dial.g, { preset: 'fadeIn', at: 'c4+1.4', dur: 0.5 });
+  const d2a = T('c5+1.0');
+  tl.fn(0, 1e6, (p, t) => {
+    const a = 3200, b = 3200 * smooth((t - d2a) / 1.4);       // shown at 3,200 (DDR4); swings to 6,400 with DDR5
+    dial.set(Math.round((a + b) / 100) * 100);
+  });
+  const gloss = P.label(s, 1250, 580, 'MT/s = million transfers per second per wire', { anchor: 'middle', color: '--muted' });
+  tl.add(gloss, { preset: 'fadeUp', at: 'c5+1.6', dur: 0.5 });
+  fadeOut([dial.g, gloss], 'c5+4.8', 0.5);
+
+  const rcd = P.bars(s, { x: 540, y: 655, w: 700, max: 20, ticks: [0, 5, 10, 15, 20], unit: 'ns', rowH: 52, barH: 34,
+    title: 'time to open a row (tRCD)', titleX: 110,
+    rows: [
+      { label: 'DDR4-3200', value: 13.75, color: '--ddr', tag: 'vendor spec', tagCls: 'vendor' },
+      { label: 'DDR5-6400, faster grade', value: 14.4, color: '--ddr', tag: 'JEDEC bin via simulator preset', tagCls: 'sim' },
+      { label: 'DDR5-6400, slower grade', value: 16.0, text: '16.0', color: '--ddr', tag: 'vendor spec', tagCls: 'vendor' },
+      { label: 'LPDDR4X', value: 18, color: '--lp', tag: 'vendor spec', tagCls: 'vendor' },
+      { label: 'HBM2', value: 16, color: '--hbmc', tag: 'paper', tagCls: 'paper' },
+    ] });
+  tl.add(rcd.g.querySelector('.barsaxis'), { preset: 'fadeIn', at: 'c4+2.8', dur: 0.5 });
+  tl.add(rcd.g.querySelector('.barstitle'), { preset: 'fadeIn', at: 'c4+2.8', dur: 0.5 });
+  tl.add(rcd.rows.map((r) => r.lab), { preset: 'fadeIn', at: 'c4+2.9', dur: 0.4 });
+  rcd.grow(tl, 0, s4a + s4v / NS_PER_S + 0.1, 0.8);
+  rcd.grow(tl, 1, s5a + s5v / NS_PER_S + 0.1, 0.8);
+  rcd.grow(tl, 2, s5a + s5g / NS_PER_S + 0.2, 0.8);
+  rcd.grow(tl, 3, 'c5+5.0', 0.8);
+  rcd.grow(tl, 4, 'c5+5.3', 0.8);
+  fadeOut([sw4.g, sw5.g, rcd.g], 'c6+1.6', 0.5);
+
+  /* ---------------- Phase C: tRC bars, closing line ---------------- */
+  const rc = P.bars(s, { x: 400, y: 380, w: 900, max: 60, ticks: [0, 15, 30, 45, 60], unit: 'ns', rowH: 84, barH: 46,
+    title: 'time before a bank opens its next row (tRC)', titleX: 110,
+    rows: [
+      { label: 'DDR4', value: 45.75, color: '--ddr', tag: 'model on vendor spec', tagCls: 'model' },
+      { label: 'DDR5', value: 48, color: '--ddr', tag: 'model on vendor spec', tagCls: 'model' },
+      { label: 'LPDDR4X', value: 60, color: '--lp', tag: 'model on vendor spec', tagCls: 'model' },
+      { label: 'GDDR6', value: 45, text: '≈ 45', color: '--gddr', tag: 'paper', tagCls: 'paper' },
+      { label: 'HBM2', value: 45, color: '--hbmc', tag: 'paper', tagCls: 'paper' },
+    ] });
+  // shaded 45-60 ns band behind the bars (aligned with the axis ticks; no extra number)
+  const band = el('g', { opacity: 0 }, rc.g);
+  el('rect', { x: rc.xOf(45), y: 370, width: rc.xOf(60) - rc.xOf(45), height: rc.axisY - 370, fill: '#f2f1ea' }, band);
+  [45, 60].forEach((v) => el('line', { x1: rc.xOf(v), y1: 370, x2: rc.xOf(v), y2: rc.axisY, stroke: col('--grey'), 'stroke-width': 3, 'stroke-dasharray': '10 8' }, band));
+  rc.g.insertBefore(band, rc.g.firstChild);
+  tl.add(rc.g.querySelector('.barsaxis'), { preset: 'fadeIn', at: 'c6+2.1', dur: 0.5 });
+  tl.add(rc.g.querySelector('.barstitle'), { preset: 'fadeUp', at: 'c6+2.1', dur: 0.5 });
+  tl.add(rc.rows.map((r) => r.lab), { preset: 'fadeIn', at: 'c6+2.3', dur: 0.4, stagger: 0.1 });
+  [0, 1, 2, 3, 4].forEach((i) => rc.grow(tl, i, T('c6+2.5') + i * 0.3, 1.0));
+  tl.add(rc.rows[3].lab, { kf: [{ fontSize: '30px' }, { fontSize: '36px' }, { fontSize: '30px' }], at: 'c6+4.1', dur: 0.8 });
+  tl.add(band, { kf: [{ opacity: 0 }, { opacity: 1 }], at: 'c6+5.2', dur: 0.6 });
+
+  tl.add('#h1', { preset: 'fadeUp', at: 'c7+0.1', dur: 0.6 });
+  tl.add('#h2', { preset: 'fadeUp', at: 'c7+1.6', dur: 0.6 });
+};
+</script>
+</body></html>
