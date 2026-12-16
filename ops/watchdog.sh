@@ -1,8 +1,9 @@
 #!/bin/bash
 # Memory-video autonomy watchdog. Run by launchd every 10 minutes and at login
-# (~/Library/LaunchAgents/com.kamil.memoryvideo.watchdog.plist). One lane, one worker session at a time, Claude only,
-# around the clock (Kamil 2026-12-15). Backs off on usage limits (shared with the decode chassis project) and resumes
-# after the reset. Stops starting sessions when ops/state/DONE exists or the Mac has < 3 GB disk free.
+# (~/Library/LaunchAgents/com.kamil.memoryvideo.watchdog.plist). One lane, one worker session at a time,
+# Codex gpt-6.2-sol (Sol 6.2) only (Kamil 2026-12-16: no further Claude usage).
+# Backs off on usage limits and resumes after the reset. Stops starting sessions when ops/state/DONE exists
+# or the Mac has < 3 GB disk free.
 # Kill switch: touch ~/memory-video/ops/state/PAUSE   (remove it to resume; or put "resume_at=<epoch>" in it).
 set -u
 export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:/Users/kamil/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
@@ -52,7 +53,7 @@ worker_alive() {
 }
 worker_alive && exit 0
 
-# disk guard (the Mac's disk is nearly full)
+# disk guard (keep >= 3 GB free on the Mac)
 free_kb=$(df -k "$HOME" | awk 'NR==2{print $4}')
 if [ "$free_kb" -lt 3145728 ]; then log "disk guard: only $((free_kb/1024)) MB free; not starting a session"; exit 0; fi
 
@@ -62,14 +63,11 @@ if [ "$fails" -gt 0 ]; then
   wait_s=$(( 600 * (1 << (fails > 4 ? 4 : fails - 1)) ))
   [ $(( now - last_end )) -lt $wait_s ] && { log "backing off after $fails fast failures"; exit 0; }
 fi
-claude_until=$(cat "$ST/claude_backoff_until" 2>/dev/null || echo 0)
-if [ -f "$ST/claude_auth_broken" ] && [ $(( now - $(stat -f %m "$ST/claude_auth_broken") )) -gt 21600 ]; then
-  rm -f /Users/kamil/memory-video/ops/state/claude_auth_broken; log "retrying Claude after auth-broken period"
-fi
-[ -f "$ST/claude_auth_broken" ] && { log "Claude sign-in broken; waiting"; exit 0; }
-[ "$now" -lt "$claude_until" ] && { log "Claude usage limit; waiting until $(date -r "$claude_until" '+%F %T')"; exit 0; }
 
-log "starting worker"
+codex_until=$(cat "$ST/codex_backoff_until" 2>/dev/null || echo 0)
+[ "$now" -lt "$codex_until" ] && { log "Codex usage limit; waiting until $(date -r "$codex_until" '+%F %T')"; exit 0; }
+
+log "starting worker (codex gpt-6.2-sol)"
 nohup /bin/bash "$REPO/ops/run_worker.sh" >> "$LOG" 2>&1 < /dev/null &
 echo $! > "$ST/worker.pid"; echo "$now" > "$ST/worker.started"
 exit 0

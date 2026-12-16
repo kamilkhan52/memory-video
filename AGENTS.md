@@ -108,16 +108,12 @@ engineer who does not should follow every step.
 - Long jobs run detached (Slurm or `tmux new-session -d`) and save incrementally; never block a session > ~20 min.
 
 ## Review loop (Kamil: "run a full review loop")
-- Each round uses **fresh** reviewer agents (never reuse one) with only what the audience would get plus the sources:
-  1. **Accuracy:** every claim and number against the fact sheet and the sources; flags overreach and missing tags.
-  2. **Memory-architect adversary** (Fable 5.2): what an expert would object to; missing or wrong mechanisms; better
-     explanations.
-  3. **No-context viewer:** a capable engineer outside memory: what was unclear, where they got lost, what they would
-     conclude.
-  4. **Narrative and pacing** (script rounds) / **visual** (video rounds, on rendered stills at every cue).
-- Triage into a binding `docs/reviews/rN_decisions.md`; apply; log the round in `REVIEW_LOOP.md` (date, kind,
-  findings by severity, fixed, declined with reason). A loop is done after two consecutive rounds with no blocking or
-  major finding. **Caps (Kamil 2026-12-16):** at most **10 rounds per loop**
+- Each round uses **fresh** reviewer subagents (`gpt-6.2-sol`) with only what the audience would get plus the sources:
+  1. **Accuracy:** every claim and number against `docs/script.md`, `docs/fact_sheet.md`, and the sources; flags overreach, wrong numbers, and missing tags.
+  2. **Memory-architect adversary:** what an expert would object to; missing or wrong mechanisms; misleading relative scales or animations; better explanations.
+  3. **No-context viewer:** a capable engineer outside memory: what was unclear, where they got lost, what they would conclude.
+  4. **Narrative and pacing** (script rounds) / **visual** (video rounds, on rendered stills `video/build/stills_<scene>/*.png` and `video/notes/<scene>.md`, see `ops/prompts/video_review.md`).
+- Triage into a binding `docs/reviews/rN_decisions.md` (or `vrN_decisions.md` for video rounds); apply; log the round in `REVIEW_LOOP.md` (date, loop, kind, findings by severity, fixed, declined with reason). A loop is done after two consecutive rounds with no blocking or major finding. **Caps (Kamil 2026-12-16):** at most **10 rounds per loop**
   (script loop and video loop each). Up to **3 more** rounds only if absolutely needed: a blocking/critical finding
   in round 9 or 10 that is not yet fixed and checked. Wording, style and "major" polish findings never justify extra
   rounds. At the cap, apply the last fixes once, finish, and list open points in `docs/final_notes.md`.
@@ -136,13 +132,8 @@ engineer who does not should follow every step.
 - Keep `video/build/` small: delete draft clips once a scene is final; full clips only for the final render.
 
 ## Models and sessions
-- Claude Opus 5.5 by default; subagents Opus 5.5. No Codex.
-- **Fable 5.2** for hard or creative work: choosing the story thread, designing a study, finding why a simulation
-  disagrees with a datasheet, the memory-architect review. Either an Agent subagent with `model: "fable"`, or write
-  `fable` into `ops/state/next_model` (the next session runs on Fable once) and say why in RESUME HERE. At most about
-  one Fable session per 12 hours; never for routine work.
-- The project runs around the clock (Kamil 2026-12-15) and shares the Claude usage limits with the decode chassis
-  project (nightly) and Kamil's own sessions; the watchdog backs off when a limit hits and resumes after the reset.
+- **Codex `gpt-6.2-sol` (Sol 6.2) exclusively** (Kamil 2026-12-16: switched from Claude after quota exhaustion to stop all further Claude usage). Never invoke `claude`, Opus, Fable, or the Claude Artifact tool.
+- Parallel subagents use Codex subagents (`gpt-6.2-sol`), respecting the Mac mini compute cap (at most 4 parallel workers, niced, ≥ 20 % RAM free).
+- The project runs around the clock; the watchdog backs off if Codex hits a usage limit and resumes after the reset.
 - Never send email or messages, never contact vendors, authors or colleagues. No purchases.
-- A milestone page for Kamil is allowed: one private Claude artifact "Memory video: script and storyboard", updated
-  at milestones (story chosen, script passed, storyboard, final). Record its URL in the Status file.
+- The claude.ai milestone artifact (`https://claude.ai/artifact/PBCHG6cP6c9ZGaJxGV6UUX`) is frozen at milestone 2 ("script passed") while running on Codex; record progress in `Memory_Video_Status.md` and final summary/open points in `docs/final_notes.md`.
