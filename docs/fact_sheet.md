@@ -8,6 +8,11 @@ spoken/shown, the value, tag, source id (resolved in `docs/sources/<family>.md`)
 
 ## Conflicts
 
+**Orchestrator notes (2026-12-15):**
+- DDR4 16 Gb tRFC1 (350 vs 550 ns): the 350 ns row was extracted from a datasheet table listing 2/4/8/16 Gb columns,
+  likely an 8 Gb part's datasheet written before 16 Gb parts shipped. To my knowledge JESD79-4 gives 550 ns for 16 Gb.
+  Do not use either value until a 16 Gb DDR4 datasheet is read. The story should use DDR5 refresh numbers anyway.
+
 Collected from the family notes (Phase 1, 2026-12-15). Each lists both values, the one used and why. Resolve or
 re-check before a number goes into the script.
 

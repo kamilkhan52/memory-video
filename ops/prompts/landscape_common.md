@@ -44,3 +44,8 @@ engineer must follow. Your job is one family of the landscape: collect sourced, 
   numbers the video needs beats an exhaustive list of SKUs.
 - Write the files incrementally (start them early, extend as you go) so partial work survives.
 - Final reply: 10–20 lines: what you covered, the 5 best story hooks, main conflicts and gaps, and file paths.
+
+## Search budget (learned 2026-12-15)
+WebSearch is capped at 200 calls per session, shared by every agent in it. Six parallel agents exhausted it in
+~15 minutes. Budget about 25 searches per agent when several run at once; prefer fetching known URLs (WebFetch has no
+such cap) and primary pages over repeated searches.
