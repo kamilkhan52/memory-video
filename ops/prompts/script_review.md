@@ -36,6 +36,6 @@ what was boring, and what you wanted to know that was not answered.
 ## 4. Narrative and pacing
 Judge the story as a 30-minute video: is there one thread from start to finish; does each act end with a pull into
 the next; does each memory type enter as an answer to a problem and leave with its cost; scene-by-scene timing
-against targets (≈145 words per minute); repetition; where the energy drops; the opening (first 60 s) and the ending
+against targets (~128 words per minute including the narration pauses); repetition; where the energy drops; the opening (first 60 s) and the ending
 (last 90 s); transitions; whether the recurring devices (the wire card, the measuring stick, seconds-to-read-all) earn
 their place. Propose concrete cuts and moves.
