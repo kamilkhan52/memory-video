@@ -1,11 +1,10 @@
 # Same cell, different wires
 
-**Script, Phase 4, draft 8 (2026-12-16), after review round 7.** Word budget 4,100–4,220 words of narration
-(`r7_decisions.md`); this draft: **4,243 words in 258 cues, about 32.1 min at 132 words per minute** including the
+**Script, Phase 4, draft 8 (2026-12-16), after review round 7.** Word budget 4,100–4,240 words of narration
+(`r7_decisions.md` and addendum); this draft: **4,233 words in 258 cues, about 32.1 min at 132 words per minute** including the
 narration pauses (calibrated from TTS on 2026-12-16: 610 words → 277 s; `video/tts.py`: 0.6 s before the first cue,
-0.35 s between cues, 1.2 s after the last cue of each scene). That is **23 words over** the ceiling after the
-decisions' full drop order (viewer m7, architect m3, viewer m11, viewer m3); candidates for the last 23 words are in
-`docs/reviews/r7_applied.md`. Per-scene counts: see the table at the end (spoken words, fact markers removed; numbers
+0.35 s between cues, 1.2 s after the last cue of each scene). The reviser's 4,243 words were trimmed by two lines (4.6, 2.4;
+`r7_decisions.md` addendum). Per-scene counts: see the table at the end (spoken words, fact markers removed; numbers
 are written as words, so the count is close to what the voice says). Changes from draft 7 follow the binding round-7
 decisions (`docs/reviews/r7_decisions.md`, J1–J4 and the accepted minors and nits); how each was applied is in
 `docs/reviews/r7_applied.md`. Round-6 changes: `docs/reviews/r6_applied.md`.
