@@ -81,3 +81,9 @@ off-chip one." [F136] [F137]. Screen item 2 keeps "32 KB SRAM … 45 nm" and add
   5.1 "far end", serial-link direction): wording or curiosity under the calibration; each would add a spoken line in
   the last rounds.
 - Arch n5, n6; viewer nits: no change needed or wording preferences.
+
+## Addendum (triage owner, after the reviser, 2026-12-16)
+Item 1 (1.3 same-group 5 ns) was applied by the reviser and then **reverted in speech**: the next spoken line gives GDDR's
+pace as "one batch about every nanosecond" (F21), which is the alternating-group (pin-burst) basis, so speaking DDR on
+the same-group basis would compare different bases. The 5 ns same-group fact and the bank-group reason stay on screen
+(1.3 items 2 and 4). Draft 9 final: **4,245 words, 261 cues, ≈ 32.2 min**.

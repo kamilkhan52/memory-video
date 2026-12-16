@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../lib/video.css">
+</head>
+<body><div class="stage">
+  <div class="kicker">THE JOB instrument (P.job) as later scenes use it</div>
+  <svg id="s" class="fig" style="left:0;top:0" width="1920" height="1080"></svg>
+  <div id="progress"></div>
+</div>
+<script src="../lib/anim.js"></script>
+<script src="../lib/parts.js"></script>
+<script>
+window.DUR = 6;
+window.build = function (tl) {
+  // 2.1: the server socket sets the reference (fits: 3 TB per socket, drawn open-ended)
+  const A = P.job('#s', 110, 140, { counter: { w: 600, max: 30, ticks: [0, 10, 20, 30], color: '--ddr' } });
+  A.fits.set(3072); A.fits.capLabel('3 TB', 'model', 'model');
+  A.counter.ref(P.JOB_REF.v, P.JOB_REF.label); A.counter.set(8.7).tag('model');
+  // 3.3: a 32 GB card does not fit
+  const B = P.job('#s', 110, 440, { counter: { w: 600, max: 30, ticks: [0, 10, 20, 30], color: '--gddr' } });
+  B.fits.set(32); B.fits.capLabel('32 GB', 'vendor spec', 'vendor');
+  B.counter.ref(P.JOB_REF.v, P.JOB_REF.label, { anchor: 'end' }); B.counter.ref(23, 'MRDIMM 23', { anchor: 'start' });
+  B.counter.text('—');
+  // 4.3: 113 tokens/s on a 0-120 axis
+  const C = P.job('#s', 110, 740, { counter: { w: 600, max: 120, ticks: [0, 40, 80, 120], color: '--hbmc' } });
+  C.fits.set(288); C.fits.capLabel('288 GB', 'vendor spec', 'vendor');
+  C.counter.ref(P.JOB_REF.v, P.JOB_REF.label, { anchor: 'start' }); C.counter.set(113).tag('model');
+  const clock = P.jobClock(tl, { at: 0.5, until: 6, period: 2 });
+  tl.fn(0, 1e6, (p, t) => { const u = clock.u(t); A.sweep(u); B.sweep(u); C.sweep(u); });
+};
+</script>
+</body></html>

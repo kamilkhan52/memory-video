@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>s0_1 Four packages, one kind of cell</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>
+  .headline span { display: inline-block; }
+  #head .tag { font-family: 'IBM Plex Sans', sans-serif; vertical-align: 10px; }
+  .src { left: 60px; right: 40px; white-space: nowrap; letter-spacing: -0.25px; }
+</style>
+</head>
+<body><div class="stage">
+  <div class="kicker" id="kick">Four packages, one kind of cell</div>
+  <div class="headline" id="head"><span id="h1">One sends out</span> <span id="h2">≈&#8239;<span id="n200">200</span>×</span> <span id="h3">the bytes per second of another</span><span class="tag model" id="h4">model</span></div>
+  <div class="headline" id="head2" style="opacity:0">Same kind of cell, different wires</div>
+  <svg id="s" class="fig" style="left:0;top:0" width="1920" height="1080"></svg>
+  <div class="src" id="src">Sources: Micron DDR5 datasheet; Samsung HBM3E page; SK hynix release, 2024; HBM3E announcements summarised in public references</div>
+  <div id="progress"></div>
+</div>
+<script src="../lib/anim.js"></script>
+<script src="../lib/parts.js"></script>
+<script>
+/* Scene 0.1 "Four packages, one kind of cell" (docs/script.md 0.1; storyboard row s0_1): the video's opening.
+ * Narration cues (build/audio/s0_1.json):
+ *  c0 one of these four sends out ~200x the bytes/s of another (hook headline; a frame hops: which one?)
+ *  c1 server module, phone, graphics card, AI accelerator (labels)
+ *  c2 open them up: every memory die, a thin piece of silicon, holds the same 1T1C cell (lids lift, dies, zoom to cells)
+ *  c3 one DDR5 chip, 8 data wires: 6.4 GB/s (bar from zero, a sliver under a magnifier)
+ *  c4 one HBM stack, a dozen dies on a base die: ~1,200 GB/s (dies flash, bar on the same axis)
+ *  c5 the difference is the wires, not the cells (one dot per data wire: 8 vs 1,024; bits blink at each wire's rate)
+ *  c6 wires set server cost, phone memory power, AI answer speed (three icons, no numbers)
+ *  c7 each choice of wire buys something, gives something up: why all four exist (exit glyphs; then four dies -> one cell)
+ * Layout: packages (P.pkgSide, recurring) in a row at y 250-470, family labels under them; the lower zone (y 610-960)
+ * swaps content per beat; the top slot (y 180) carries one label at a time. Ends on one cell (the 1.1 close-up look). */
+window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 7.0, 12.95, 23.5, 30.7, 37.8, 43.9, 52.35];
+window.DUR = window.DUR || 60.55;
+
+window.build = function (tl) {
+  const T = tl.T, s = document.getElementById('s'), col = P.col, el = P.el;
+  const ink = col('--cell'), amber = col('--amber');
+  const fadeIn = (sel, at, dur) => tl.add(sel, { preset: 'fadeIn', at, dur: dur || 0.5 });
+  const fadeOut = (sel, at, dur) => tl.add(sel, { preset: 'fadeOut', at, dur: dur || 0.4, fill: 'forwards' });
+  const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  const bump = (t, a, b, e) => smooth((t - a) / e) * (1 - smooth((t - b) / e));   // 0 -> 1 on [a, b] with soft edges
+
+  tl.add('#kick', { preset: 'fadeIn', at: 0, dur: 0.4 });
+  tl.add('#src', { preset: 'fadeIn', at: 0, dur: 0.4 });
+
+  /* ---------------- the four packages (recurring component 1) ---------------- */
+  const CX = [300, 740, 1180, 1620], PY = 250;
+  const FAM = [
+    { fam: 'DDR5', host: 'server module', c: '--ddr' },
+    { fam: 'LPDDR5X', host: 'phone', c: '--lp' },
+    { fam: 'GDDR7', host: 'graphics card', c: '--gddr' },
+    { fam: 'HBM3E', host: 'AI accelerator', c: '--hbmc' },
+  ];
+  const back = P.g(s, { id: 'back' });                 // zoom cones and connectors: behind the packages and labels
+  const cols = [], pk = [], famL = [], hostL = [];
+  P.pkgSide.ORDER.forEach((k, i) => {
+    const cg = P.g(s, { class: 'col' });
+    cols.push(cg);
+    pk.push(P.pkgSide(cg, k, CX[i], PY));
+    famL.push(P.label(cg, CX[i], 534, FAM[i].fam, { anchor: 'middle', size: 36, weight: 700, color: FAM[i].c, halo: true }));
+    hostL.push(P.label(cg, CX[i], 576, FAM[i].host, { anchor: 'middle', size: 30, color: '--muted', halo: true }));
+  });
+  const front = P.g(s, { id: 'front' });
+
+  // c0: the packages arrive at once (the picture is up before the first word), then the hook headline
+  tl.add(pk.map((p) => p.g), { preset: 'fadeUp', at: 0.05, dur: 0.6, stagger: 0.18 });
+  tl.add('#h1', { preset: 'fadeUp', at: 'c0+0.3', dur: 0.5 });
+  tl.add('#h2', { preset: 'pop', at: 'c0+2.9', dur: 0.4 });
+  tl.add('#h3', { preset: 'fadeUp', at: 'c0+3.7', dur: 0.5 });
+  tl.add('#h4', { preset: 'fadeIn', at: 'c0+4.3', dur: 0.4 });
+  // which one? a dashed frame hops across the four packages
+  const hop = el('rect', { x: CX[0] - 172, y: 226, width: 344, height: 262, rx: 16, fill: 'none', stroke: ink, 'stroke-width': 4, 'stroke-dasharray': '12 9' }, front);
+  const hop0 = T('c0+4.7'), hopDt = 0.42;
+  tl.fn(0, 1e6, (p, t) => { const k = Math.max(0, Math.min(3, Math.floor((t - hop0) / hopDt))); hop.setAttribute('x', CX[k] - 172); });
+  tl.add(hop, { preset: 'fadeIn', at: hop0, dur: 0.15 });
+  fadeOut(hop, hop0 + 4 * hopDt - 0.1, 0.25);
+
+  // c1: where each comes from (family name + its machine), on the words
+  [1.5, 2.7, 3.5, 4.5].forEach((d, i) => {
+    tl.add(famL[i], { preset: 'fadeUp', at: `c1+${d}`, dur: 0.5 });
+    tl.add(hostL[i], { preset: 'fadeUp', at: `c1+${d + 0.15}`, dur: 0.5 });
+  });
+
+  /* ---------------- c2: open them up; every memory die holds the same cell ---------------- */
+  fadeOut('#head', 'c2', 0.5);
+  pk.forEach((p, i) => p.open(tl, `c2+${0.15 + i * 0.15}`, 0.9));
+  fadeOut(hostL, 'c2+3.2', 0.4);                       // word budget: the machines go, the family names stay
+  // "every memory die": all memory dies flash amber (the HBM base die is not a memory die: it stays grey)
+  pk.forEach((p) => tl.add(p.dies, { kf: [{ fill: p.color }, { fill: amber }, { fill: p.color }], at: 'c2+2.0', dur: 0.9, stagger: 0.04, fill: 'none' }));
+  const slot = (text, at, out, o) => {                 // the top label slot
+    const gg = P.g(s);
+    if (o && o.tag) P.labelTag(gg, 110, 182, text, o.tag, { tag: o.cls, size: 34, weight: 600 });
+    else P.label(gg, 110, 182, text, { size: 34, weight: 600 });
+    tl.add(gg, { preset: 'fadeUp', at, dur: 0.5 });
+    if (out) fadeOut(gg, out);
+    return gg;
+  };
+  slot('die = one piece of silicon; a package holds one or more', 'c2+3.4', 'c2+6.5');
+  // the view zooms into one memory die of each package, down to its cell
+  const LY = 795, LR = 150;
+  const zoomG = P.g(front), coneG = P.g(back), cells = [];
+  pk.forEach((p, i) => {
+    const b = p.dieBox(), rw = Math.min(b.w, 110), rx = b.x + b.w / 2 - rw / 2;
+    const ring = el('rect', { x: rx - 6, y: b.y - 9, width: rw + 12, height: b.h + 18, rx: 7, fill: 'none', stroke: amber, 'stroke-width': 5 }, zoomG);
+    tl.add(ring, { preset: 'fadeIn', at: `c2+${5.0 + i * 0.12}`, dur: 0.3 });
+    fadeOut(ring, 'c3', 0.4);
+    const a = 50 * Math.PI / 180;
+    [[rx - 6, -1], [rx + rw + 6, 1]].forEach(([sx, sg]) => {
+      const ln = el('line', { x1: sx, y1: b.y + b.h + 9, x2: CX[i] + sg * LR * Math.sin(a), y2: LY - LR * Math.cos(a), stroke: amber, 'stroke-width': 3, opacity: 0.8 }, coneG);
+      tl.draw(ln, { at: `c2+${5.3 + i * 0.12}`, dur: 0.5 });
+    });
+    const lens = P.g(zoomG);
+    el('circle', { cx: CX[i], cy: LY, r: LR, fill: '#ffffff' }, lens);
+    const lc = el('clipPath', { id: 'lensC' + i }, el('defs', {}, lens));
+    el('circle', { cx: CX[i], cy: LY, r: LR - 2 }, lc);
+    const cc = P.cellCloseup(P.g(lens, { 'clip-path': `url(#lensC${i})` }), CX[i] + 49, LY - 2, { box: 80, dots: 4, blTop: LY - 160, blBot: LY + 160 });
+    el('circle', { cx: CX[i], cy: LY, r: LR, fill: 'none', stroke: amber, 'stroke-width': 4 }, lens);
+    cells.push(cc);
+    tl.add(lens, { preset: 'pop', at: `c2+${5.7 + i * 0.12}`, dur: 0.5 });
+  });
+  fadeOut(coneG, 'c3', 0.4);
+  fadeOut(zoomG, 'c3', 0.4);
+  slot('same kind of cell: 1 transistor + 1 capacitor', 'c2+6.8', 'c3');
+  // "one transistor": every switch closes and opens (wordline pulses); "one tiny capacitor": every capacitor rings amber
+  const tTr = T('c2+7.9'), tCap = T('c2+8.9');
+  tl.fn(0, 1e6, (p, t) => {
+    const u = bump(t, tTr, tTr + 0.7, 0.2), v = bump(t, tCap, tCap + 0.8, 0.2);
+    cells.forEach((cc) => {
+      cc.setSwitch(u); cc.setWL(u);
+      cc.box.setAttribute('stroke', v > 0.5 ? amber : ink);
+    });
+  });
+
+  /* ---------------- c3-c4: two bars on one axis, from zero ---------------- */
+  const dimTo = (els, at, a, b) => tl.add(els, { kf: [{ opacity: a }, { opacity: b }], at, dur: 0.5, fill: 'forwards' });
+  dimTo([cols[1], cols[2], cols[3]], 'c3+0.2', 1, 0.3);
+  const BX = 200, BW = 1500, BMAX = 1250, xOf = (v) => BX + BW * v / BMAX, AY = 862;
+  const bars = P.g(s, { id: 'bars' });
+  const axis = P.g(bars);
+  [0, 250, 500, 750, 1000, 1250].forEach((v) => {
+    el('line', { x1: xOf(v), y1: v ? 660 : 650, x2: xOf(v), y2: AY, stroke: col(v === 0 ? '--ink' : '--grid'), 'stroke-width': v === 0 ? 3 : 2 }, axis);
+    P.label(axis, xOf(v), AY + 40, v.toLocaleString('en-US'), { anchor: 'middle', mono: true, color: '--muted' });
+  });
+  el('line', { x1: BX, y1: AY, x2: BX + BW, y2: AY, stroke: ink, 'stroke-width': 2 }, axis);
+  P.label(axis, BX + BW + 66, AY + 40, 'GB/s', { color: '--muted' });
+  tl.add(axis, { preset: 'fadeIn', at: 'c3+0.4', dur: 0.6 });
+  // DDR5 row
+  const ddrLab = P.labelTag(bars, BX, 628, 'one DDR5 chip: 8 wires × 6.4 Gb/s', 'model on vendor spec', { tag: 'model', weight: 600, color: '--ddr' });
+  tl.add(ddrLab, { preset: 'fadeUp', at: 'c3+0.7', dur: 0.5 });
+  const ddrBar = el('rect', { x: BX, y: 668, width: 0, height: 40, fill: col('--ddr') }, bars);
+  const ddrVal = P.label(bars, BX + 72, 699, '', { mono: true, weight: 600 });
+  // magnifier on the sliver (x6): drawn in lens coordinates, its bar width follows the real bar
+  const Lx = BX + 4, Ly = 688, Lr = 46, M = 6;
+  const lensG = P.g(bars);
+  const clip = el('clipPath', { id: 'lensClip' }, el('defs', {}, s));
+  el('circle', { cx: Lx, cy: Ly, r: Lr }, clip);
+  el('line', { x1: Lx + Math.cos(2.4) * Lr, y1: Ly + Math.sin(2.4) * Lr, x2: Lx + Math.cos(2.4) * (Lr + 30), y2: Ly + Math.sin(2.4) * (Lr + 30), stroke: ink, 'stroke-width': 10, 'stroke-linecap': 'round' }, lensG);
+  const lensIn = P.g(lensG, { 'clip-path': 'url(#lensClip)' });
+  el('circle', { cx: Lx, cy: Ly, r: Lr, fill: '#ffffff' }, lensIn);
+  const zx = Lx + (BX - Lx) * M;                       // the zero line, magnified
+  el('line', { x1: zx, y1: Ly - Lr, x2: zx, y2: Ly + Lr, stroke: ink, 'stroke-width': 6 }, lensIn);
+  const lensBar = el('rect', { x: zx + 3, y: Ly - 20 * M, width: 0, height: 40 * M, fill: col('--ddr') }, lensIn);
+  el('circle', { cx: Lx, cy: Ly, r: Lr, fill: 'none', stroke: ink, 'stroke-width': 5 }, lensG);
+  const tD = T('c3+3.5'), dD = 1.0;
+  tl.fn(0, 1e6, (p, t) => {
+    const e = 1 - Math.pow(1 - Math.max(0, Math.min(1, (t - tD) / dD)), 3), v = 6.4 * e;
+    ddrBar.setAttribute('width', BW * v / BMAX);
+    lensBar.setAttribute('width', Math.max(0, BW * v / BMAX * M - 3));
+    ddrVal.textContent = t < tD ? '' : '= ' + v.toFixed(1) + ' GB/s';
+  });
+  tl.add(lensG, { preset: 'pop', at: 'c3+4.6', dur: 0.5 });
+  tl.add(ddrVal, { preset: 'fadeIn', at: 'c3+3.5', dur: 0.3 });
+  // c4: the HBM3E stack
+  dimTo(cols[0], 'c4', 1, 0.3);
+  dimTo(cols[3], 'c4', 0.3, 1);
+  const hbmLab = P.labelTag(bars, BX, 768, 'one HBM3E stack (12 dies): 1,024 wires × 9.2–9.8 Gb/s', 'vendor spec; 9.8 via secondary; model', { tag: 'vendor', weight: 600, color: '--hbmc' });
+  tl.add(hbmLab, { preset: 'fadeUp', at: 'c4+0.6', dur: 0.5 });
+  const hb = pk[3];
+  tl.add(hb.dies, { kf: [{ fill: hb.color }, { fill: amber }, { fill: hb.color }], at: 'c4+2.3', dur: 0.7, stagger: 0.1, fill: 'none' });
+  tl.add(hb.base, { kf: [{ opacity: 1 }, { opacity: 0.35 }, { opacity: 1 }], at: 'c4+3.9', dur: 0.8, fill: 'none' });
+  const dieLab = P.labelTag(s, 1840, 226, '8–12 DRAM dies on a base die', 'JEDEC; press', { anchor: 'end', tag: 'jedec', weight: 600, color: '--hbmc' });
+  tl.add(dieLab, { preset: 'fadeUp', at: 'c4+2.3', dur: 0.5 });
+  fadeOut(dieLab, 'c5', 0.4);
+  const hbmBar = el('rect', { x: BX, y: 786, width: 0, height: 44, fill: col('--hbmc') }, bars);
+  const hbmRng = el('rect', { x: xOf(1180), y: 786, width: xOf(1250) - xOf(1180), height: 44, fill: col('--hbmc-l'), stroke: col('--hbmc'), 'stroke-width': 3, 'stroke-dasharray': '8 6' }, bars);
+  const hbmVal = P.label(bars, xOf(1180) - 16, 819, '1.18–1.25 TB/s', { anchor: 'end', mono: true, weight: 600, color: '#ffffff' });
+  const tH = T('c4+4.8'), dH = 1.3;
+  tl.fn(0, 1e6, (p, t) => {
+    const e = 1 - Math.pow(1 - Math.max(0, Math.min(1, (t - tH) / dH)), 3);
+    hbmBar.setAttribute('width', BW * 1180 * e / BMAX);
+  });
+  tl.add(hbmRng, { preset: 'wipeRight', at: tH + dH, dur: 0.4 });
+  tl.add(hbmVal, { preset: 'fadeIn', at: tH + dH - 0.2, dur: 0.4 });
+  const perDie = P.label(bars, BX + BW, 952, 'per die: see Act 4', { anchor: 'end', color: '--muted' });
+  tl.add(perDie, { preset: 'fadeIn', at: 'c4+6.3', dur: 0.4 });
+  fadeOut(bars, 'c5', 0.5);
+
+  /* ---------------- c5: not the cells but the wires ---------------- */
+  dimTo([cols[0], cols[1], cols[2]], 'c5+0.2', 0.3, 1);
+  const sameG = P.g(s);
+  const sameL = P.label(sameG, 110, 182, 'same cells,', { size: 34, weight: 600 });
+  const diffL = P.label(sameG, 110 + sameL.getComputedTextLength() + 14, 182, 'different wires', { size: 34, weight: 700, color: '--amber' });
+  tl.add(sameL, { preset: 'fadeUp', at: 'c5+0.9', dur: 0.5 });
+  tl.add(diffL, { preset: 'fadeUp', at: 'c5+2.6', dur: 0.5 });
+  fadeOut(sameG, 'c6', 0.4);
+  pk.forEach((p) => tl.add(p.dies, { kf: [{ fill: p.color }, { fill: amber }, { fill: p.color }], at: 'c5+1.0', dur: 0.9, stagger: 0.02, fill: 'none' }));
+  // one dot per data wire, same dot size and pitch for both: 8 (one DDR5 chip) and 1,024 (one HBM3E stack)
+  const wires = P.g(s), PITCH = 8, RD = 3;
+  const ddrDots = [], hbmDots = [];
+  for (let k = 0; k < 8; k++) ddrDots.push(el('circle', { cx: CX[0] - 3.5 * PITCH + k * PITCH, cy: 740, r: RD, fill: col('--ddr') }, wires));
+  const hbmG = P.g(wires);
+  for (let r = 0; r < 32; r++) for (let k = 0; k < 32; k++)
+    hbmDots.push(el('circle', { cx: CX[3] - 15.5 * PITCH + k * PITCH, cy: 640 + r * PITCH, r: RD, fill: col('--hbmc') }, hbmG));
+  const ddrW = P.labelTag(wires, CX[0], 800, '8 data wires', 'vendor spec', { anchor: 'middle', tag: 'vendor', weight: 600, color: '--ddr' });
+  const hbmW = P.labelTag(wires, CX[3], 944, '1,024 data wires', 'vendor spec', { anchor: 'middle', tag: 'vendor', weight: 600, color: '--hbmc' });
+  const dotKey = P.g(wires);
+  el('circle', { cx: 848, cy: 780, r: 6, fill: ink }, dotKey);
+  P.label(dotKey, 866, 791, 'one dot = one data wire', { color: '--muted' });
+  tl.add(ddrDots, { preset: 'pop', at: 'c5+2.6', dur: 0.3, stagger: 0.05 });
+  tl.add(ddrW, { preset: 'fadeUp', at: 'c5+3.0', dur: 0.5 });
+  tl.add(hbmG, { preset: 'wipeDown', at: 'c5+2.7', dur: 1.2, ease: 'lin' });
+  tl.add(hbmW, { preset: 'fadeUp', at: 'c5+3.6', dur: 0.5 });
+  tl.add(dotKey, { preset: 'fadeIn', at: 'c5+3.2', dur: 0.5 });
+  fadeOut(wires, 'c6+0.2', 0.5);
+  // "bring the bits out": each wire blinks its bits (amber = 1) at its own rate; HBM's pins about 1.5x DDR5's
+  const tB = T('c5+4.0'), hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const blink = (dots, rate, c) => (t) => dots.forEach((d, i) => {
+    const on = t > tB && hash(i, Math.floor((t - tB) * rate)) > 0.5;
+    d.setAttribute('fill', on ? amber : c);
+  });
+  const bD = blink(ddrDots, 2.0, col('--ddr')), bH = blink(hbmDots, 3.0, col('--hbmc'));
+  tl.fn(0, 1e6, (p, t) => { bD(t); bH(t); });
+
+  /* ---------------- c6: what the wires set (three icons, no numbers) ---------------- */
+  dimTo(cols[2], 'c6+0.5', 1, 0.3);
+  const icons = P.g(s);
+  // a price tag (server cost)
+  const tagG = P.g(icons), tx = CX[0], ty = 745, ddr = col('--ddr');
+  el('path', { d: `M${tx - 80},${ty - 48} H${tx + 40} L${tx + 84},${ty} L${tx + 40},${ty + 48} H${tx - 80} Z`, fill: '#ffffff', stroke: ddr, 'stroke-width': 6, 'stroke-linejoin': 'round' }, tagG);
+  el('circle', { cx: tx + 44, cy: ty, r: 10, fill: 'none', stroke: ddr, 'stroke-width': 5 }, tagG);
+  P.label(tagG, tx - 22, ty + 22, '$', { anchor: 'middle', size: 64, weight: 700, color: '--ddr' });
+  tagG.style.transformBox = 'view-box'; tagG.style.transformOrigin = `${tx + 44}px ${ty}px`;
+  tl.add(tagG, { kf: [{ opacity: 0, transform: 'rotate(-28deg)' }, { opacity: 1, transform: 'rotate(7deg)', offset: 0.6 }, { opacity: 1, transform: 'rotate(0deg)' }], at: 'c6+2.0', dur: 0.9 });
+  const tagC = P.label(icons, tx, 885, 'server cost', { anchor: 'middle', weight: 600 });
+  tl.add(tagC, { preset: 'fadeUp', at: 'c6+2.3', dur: 0.5 });
+  // a battery draining (power a phone's memory draws)
+  const btG = P.g(icons), bx = CX[1] - 86, by = 705, lp = col('--lp');
+  el('rect', { x: bx, y: by, width: 160, height: 80, rx: 12, fill: '#ffffff', stroke: lp, 'stroke-width': 6 }, btG);
+  el('rect', { x: bx + 162, y: by + 24, width: 12, height: 32, rx: 3, fill: lp }, btG);
+  const lvl = el('rect', { x: bx + 10, y: by + 10, width: 140, height: 60, rx: 5, fill: lp }, btG);
+  tl.add(btG, { preset: 'pop', at: 'c6+4.2', dur: 0.5 });
+  const tDrain = T('c6+4.6');
+  tl.fn(0, 1e6, (p, t) => lvl.setAttribute('width', 140 * (0.92 - 0.55 * smooth((t - tDrain) / 3.6))));
+  const btC = P.label(icons, CX[1], 885, 'phone memory power', { anchor: 'middle', weight: 600 });
+  tl.add(btC, { preset: 'fadeUp', at: 'c6+4.5', dur: 0.5 });
+  // an answer arriving token by token (how fast an AI model answers)
+  const tkG = P.g(icons), kx = CX[3] - 150, ky = 690, hbmc = col('--hbmc');
+  el('path', { d: `M${kx + 16},${ky} H${kx + 284} Q${kx + 300},${ky} ${kx + 300},${ky + 16} V${ky + 96} Q${kx + 300},${ky + 112} ${kx + 284},${ky + 112} H${kx + 70} L${kx + 34},${ky + 142} L${kx + 40},${ky + 112} H${kx + 16} Q${kx},${ky + 112} ${kx},${ky + 96} V${ky + 16} Q${kx},${ky} ${kx + 16},${ky} Z`,
+    fill: '#ffffff', stroke: hbmc, 'stroke-width': 6, 'stroke-linejoin': 'round' }, tkG);
+  const toks = [], TW = [46, 30, 58, 38, 26, 50, 34, 44, 28, 54];
+  let txx = kx + 22, row = 0;
+  TW.forEach((wd) => {
+    if (txx + wd > kx + 280) { row++; txx = kx + 22; }
+    toks.push(el('rect', { x: txx, y: ky + 22 + row * 40, width: wd, height: 26, rx: 6, fill: hbmc, opacity: 0 }, tkG));
+    txx += wd + 10;
+  });
+  tl.add(tkG, { preset: 'pop', at: 'c6+6.3', dur: 0.5 });
+  const tTok = T('c6+6.7');
+  tl.fn(0, 1e6, (p, t) => toks.forEach((r, i) => r.setAttribute('opacity', t > tTok + i * 0.22 ? 1 : 0)));
+  const tkC = P.label(icons, CX[3], 885, 'AI answer speed', { anchor: 'middle', weight: 600 });
+  tl.add(tkC, { preset: 'fadeUp', at: 'c6+6.6', dur: 0.5 });
+  fadeOut(icons, 'c7', 0.4);
+
+  /* ---------------- c7: each choice of wire; then four dies -> one kind of cell ---------------- */
+  dimTo(cols[2], 'c7+0.2', 0.3, 1);
+  const exits = P.g(s);
+  const GL = [['shared', ['--ddr'], 'shared wire'], ['private', ['--lp'], 'private wire'], ['private', ['--gddr'], 'private wire'], ['stack', ['--hbmc'], 'many short wires']];
+  GL.forEach(([kind, cs, cap], i) => {
+    const wd = kind === 'shared' ? 300 : kind === 'private' ? 152 : 174;
+    const gl = P.exitGlyph(exits, CX[i] - wd / 2, 760, kind, { colors: cs });
+    tl.add(gl.g, { preset: 'fadeUp', at: `c7+${0.4 + i * 0.25}`, dur: 0.5 });
+    const cl = P.label(exits, CX[i], 878, cap, { anchor: 'middle', color: '--muted' });
+    tl.add(cl, { preset: 'fadeUp', at: `c7+${0.6 + i * 0.25}`, dur: 0.5 });
+    gl.wires.forEach((ln) => {                         // bits along each wire, same on-screen speed everywhere
+      const L = Math.hypot(ln.x2.baseVal.value - ln.x1.baseVal.value, ln.y2.baseVal.value - ln.y1.baseVal.value);
+      const wg = P.g(gl.g);
+      wg.appendChild(ln.cloneNode());
+      wg.firstChild.setAttribute('stroke', 'none');
+      P.flow(tl, wg, { at: `c7+${1.0 + i * 0.25}`, dur: 3.6 - i * 0.25, rate: 2.2, speed: 110 / L, r: L < 40 ? 3 : 5, color: '--cell' });
+    });
+  });
+  slot('each wire buys one thing and gives up another', 'c7+2.2', 'c7+4.6');
+  fadeOut(exits, 'c7+4.6', 0.4);
+  // the closing image: one ring on a memory die of each package, all four leading to one and the same cell
+  const FX = 960, FY = 790, FR = 160;
+  tl.add('#head2', { preset: 'fadeUp', at: 'c7+4.9', dur: 0.6 });
+  const fin = P.g(front), finCone = P.g(back);
+  pk.forEach((p, i) => {
+    const b = p.dieBox(), rw = Math.min(b.w, 110), rx = b.x + b.w / 2 - rw / 2, cx0 = rx + rw / 2;
+    const ring = el('rect', { x: rx - 6, y: b.y - 9, width: rw + 12, height: b.h + 18, rx: 7, fill: 'none', stroke: amber, 'stroke-width': 5 }, fin);
+    tl.add(ring, { preset: 'fadeIn', at: `c7+${4.9 + i * 0.1}`, dur: 0.3 });
+    const sx = CX[i] < FX ? p.x1 : p.x0, sy = p.y1 + 4, ang = Math.atan2(sy - FY, sx - FX);
+    const ln = el('line', { x1: sx, y1: sy, x2: FX + FR * Math.cos(ang), y2: FY + FR * Math.sin(ang), stroke: amber, 'stroke-width': 3, 'stroke-dasharray': '10 8', opacity: 0.85 }, finCone);
+    tl.draw(ln, { at: `c7+${5.1 + i * 0.1}`, dur: 0.6 });
+  });
+  const flens = P.g(fin);
+  el('circle', { cx: FX, cy: FY, r: FR, fill: '#ffffff' }, flens);
+  const fc = el('clipPath', { id: 'finC' }, el('defs', {}, flens));
+  el('circle', { cx: FX, cy: FY, r: FR - 2 }, fc);
+  P.cellCloseup(P.g(flens, { 'clip-path': 'url(#finC)' }), FX + 52, FY - 4, { box: 88, dots: 4, blTop: FY - 170, blBot: FY + 170 });
+  el('circle', { cx: FX, cy: FY, r: FR, fill: 'none', stroke: amber, 'stroke-width': 5 }, flens);
+  tl.add(flens, { preset: 'pop', at: 'c7+5.5', dur: 0.6 });
+};
+</script>
+</body></html>

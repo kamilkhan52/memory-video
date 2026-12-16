@@ -1,13 +1,13 @@
 # Same cell, different wires
 
-**Script, Phase 4, draft 8 (2026-12-16), after review round 7.** Word budget 4,100–4,240 words of narration
-(`r7_decisions.md` and addendum); this draft: **4,233 words in 258 cues, about 32.1 min at 132 words per minute** including the
+**Script, Phase 4, draft 9 (2026-12-16), after review round 8.** Word budget at most 4,250 words of narration
+(`r8_decisions.md`); this draft: **4,245 words in 261 cues, about 32.2 min at 132 words per minute** including the
 narration pauses (calibrated from TTS on 2026-12-16: 610 words → 277 s; `video/tts.py`: 0.6 s before the first cue,
-0.35 s between cues, 1.2 s after the last cue of each scene). The reviser's 4,243 words were trimmed by two lines (4.6, 2.4;
-`r7_decisions.md` addendum). Per-scene counts: see the table at the end (spoken words, fact markers removed; numbers
-are written as words, so the count is close to what the voice says). Changes from draft 7 follow the binding round-7
-decisions (`docs/reviews/r7_decisions.md`, J1–J4 and the accepted minors and nits); how each was applied is in
-`docs/reviews/r7_applied.md`. Round-6 changes: `docs/reviews/r6_applied.md`.
+0.35 s between cues, 1.2 s after the last cue of each scene). Per-scene counts: see the table at the end (spoken words,
+fact markers removed; numbers are written as words, so the count is close to what the voice says). Changes from draft 8
+follow the binding round-8 decisions (`docs/reviews/r8_decisions.md`: K1, the fifteen listed speech changes, the
+screen and Detail changes); how each was applied is in `docs/reviews/r8_applied.md`. Round-7 changes:
+`docs/reviews/r7_applied.md`; round-6 changes: `docs/reviews/r6_applied.md`.
 
 **Thesis (one sentence).** Every kind of DRAM stores its bits in the same kind of cell, in arrays whose rows open at
 about the same speed; DDR, LPDDR, GDDR and HBM differ in the wires that bring the bits out, and each choice of wire buys
@@ -49,8 +49,8 @@ one thing (capacity, bandwidth, energy, the ability to swap a part) by giving up
   followed by SOCAMM2's spoken cost (decision H3); from draft 7 the verdict names the wire count ("on twice the data
   wires") and the cost is said in terabytes: about 1.5 TB per processor against 6 TB for a DDR5 socket with two
   modules per memory channel (decision I1); from draft 8 (decision J1): eight SOCAMM2 modules give one processor
-  about 1.5–2 TB, against 3 TB for a DDR5 socket with one module per memory channel, or 6 TB with two. Energy is not on
-  the card; it has its own chart (3.4, 4.4).
+  about 1.5–2 TB, against 3 TB for a DDR5 socket with one module per memory channel, or 6 TB with two; from draft 9
+  (viewer r8 m2) the 3.6 verdict adds "at LPDDR's energy". Energy is not on the card; it has its own chart (3.4, 4.4).
 - **The job** (measuring stick, introduced in 0.2): a 70 GB language model, read once per token; "at most N tokens per
   second" is always a ceiling, for one user at a time. Decision G7: the yardstick is set where the server socket first
   appears, in 2.1 (a common DDR5 socket with twelve memory channels, rated about 600 GB/s, about 9 tokens per second: "keep that
@@ -142,7 +142,7 @@ config: Meta Llama 3.3 70B; measurements: llama.cpp community benchmark, 2023".
 
 ---------------------------------------------------------------------------------------------------------------------
 
-## Act 1. Inside the die (4.3 min)
+## Act 1. Inside the die (4.5 min)
 
 ### 1.1 A charge that leaks (target 0:45)
 **Claim.** A bit is a small charge that leaks, so all DRAM must be rewritten many times a second, and that costs time.
@@ -211,7 +211,7 @@ mechanism: charge sharing with a bitline many times the cell's capacitance; sens
 cycle [estimate, from the notes]. Source line: "Sources: Micron DDR4, DDR5 and LPDDR4X datasheets; O'Connor et al.,
 MICRO 2017; Lin et al., USENIX Security 2025 (GDDR6)".
 
-### 1.3 Doing more at once (target 1:30)
+### 1.3 Doing more at once (target 1:35)
 **Claim.** Speed comes from doing more at once: an open row held in the sense amplifiers, many bits fetched from it
 together and sent as a burst, banks taking turns; and because a request's size, the atom, stays fixed, longer bursts
 force narrower channels (DDR5's 32-wire channels).
@@ -235,12 +235,12 @@ The atom stays fixed, so longer bursts need narrower channels: watch for that ru
 **On screen.**
 1. The open row lit in the sense-amplifier strip of 1.2: "open row: 1 KB held in the sense amplifiers"; batches peel
    off it one at a time toward a fast serializer on one pin; the burst leaves as beats.
-2. "DDR4-3200: 8 bits per pin → one batch per 2.5 ns"; "DDR5-6400: 16 bits per pin → one batch per 2.5 ns [model on
-   vendor spec]"; small, under it: "DDR5-4800: 3.3 ns; DDR5-8800: 1.8 ns [model on vendor spec;
-   JEDEC via press]".
+2. "DDR4-3200: 8 bits per pin"; "DDR5-6400: 16 bits per pin"; then, as the pace line is spoken: "same bank group: one
+   batch per 5 ns (DDR4 and DDR5); alternating groups: 2.5 ns at DDR4-3200 and DDR5-6400 [vendor spec]"; small, under
+   it: "alternating groups, DDR5-4800: 3.3 ns; DDR5-8800: 1.8 ns [model on vendor spec; JEDEC via press]".
 3. "GDDR6: one batch per 1 ns → 16 Gb/s per pin [vendor spec]"; the row-open stopwatch of 1.2 beside it, unchanged.
-4. Banks lighting in turn across groups, one opening a row while another streams: "DDR5 (4- and 8-wire chips): 32 banks in 8 groups
-   [vendor spec]".
+4. Banks lighting in turn across groups, one opening a row while another streams: "DDR5 (4- and 8-wire chips): 32 banks in 8 groups:
+   reads alternate groups to keep the pins busy [vendor spec]".
 5. Four x8 chips side by side; their wires merge into one band with a command wire above it: "channel = chips that
    share one set of command wires"; "DDR5 channel: 4 × 8 = 32 data wires [vendor spec]". (The second band and the
    server module's pair wait for 2.1.)
@@ -249,7 +249,17 @@ The atom stays fixed, so longer bursts need narrower channels: watch for that ru
    [vendor spec; JEDEC]; "GDDR7: four channels per chip [JEDEC via press]".
 8. The rule as an equation: "wires × beats = atom (fixed)".
 
-**Detail.** Draft 8 (viewer r7 m6): "DDR5 doubled the batch, not the pace" and "Graphics memory pays for a faster pace…": the
+**Detail.** Draft 9, final (triage owner, after the reviser): the spoken pace line is **reverted to draft 8's** "Either way, the array hands over one batch about every two and a half nanoseconds: DDR5 doubled the batch, not the pace." because the next line's GDDR "one batch about every nanosecond" (F21, Micron's array cycle at 16 Gb/s) is on the alternating-group basis; speaking DDR on the same-group basis (5 ns) and GDDR on the alternating one would compare different bases. The same-group 5 ns stays on screen (item 2) with item 4's bank-group reason. The reviser's text follows for the record. Draft 9 (architect r8 m1; the decision's condition is met): "From one group of banks, a new batch can leave
+only about every five nanoseconds, in DDR4 and DDR5 alike: DDR5 doubled the batch, not the pace." [F22] [F25]. The pace
+is now spoken on the same-bank-group cycle, tCCD_L, which is set in nanoseconds and does not follow the speed grade:
+DDR4-3200 tCCD_L 5.0 ns (8 clocks) [vendor spec, S-DDR-03, as checked in S01's preset table,
+`results/s01_array/preset_vs_source.csv`: source 5.0 ns, preset 5.00 ns]; DDR5 tCCD_L = max(8 clocks, 5 ns)
+(`docs/studies/s01_array.md` preset check; S-DDR-04 via the S01 table, 4.99 ns at DDR5-6400 and at DDR5-4800 in
+`presets_ns.csv`), so 5 ns from DDR5-4800 to DDR5-8800 [model on vendor spec]. The 2.5 ns of draft 8 is tCCD_S
+(reads that alternate bank groups), set in clocks, so it follows the grade (3.3 ns at 4800, 1.8 ns at 8800); it stays on
+screen (item 2), and item 4 says what bank groups are for (ddr Mechanisms: "More groups → more chances to alternate →
+the pins stay busy"). GDDR's "one batch about every nanosecond" (next line, F21) is its pin-burst basis; no GDDR6
+same-group figure was added (not in the decision). Draft 8 (viewer r7 m6): "DDR5 doubled the batch, not the pace" and "Graphics memory pays for a faster pace…": the
 pace is a cost choice, not a limit of the array. Same bank group: wait about twice as long (tCCD_L ≈ 2 × tCCD_S) [vendor spec]; the 2.5 ns cadence holds for
 reads that alternate bank groups. GDDR5 32 × 8 = 32 B. GDDR7 per-channel pin count and access size are not stated in
 the public JEDEC summary and are not shown. The faster GDDR column path: no public source states its area cost; "its die
@@ -259,7 +269,7 @@ declined). "About every two and a half nanoseconds" (architect r6 m2): 16 bits �
 doubled, its pace did not" compares DDR4-3200 with DDR5-6400 (architect r6 m3). Source line: "Sources: Micron TN-ED-03
 (GDDR6), DDR4/DDR5 datasheets and DDR5 white paper; JEDEC GDDR7 and HBM3 releases".
 
-### 1.4 The exit (target 0:55)
+### 1.4 The exit (target 1:05)
 **Claim.** The banks of a die could deliver far more than its pins carry; each memory type is a different exit, and
 the exits form a ladder.
 
@@ -271,6 +281,7 @@ The exit, the wires out of the chip, is the bottleneck: their bandwidth is data 
 Each memory type that follows is a different exit, and they form a ladder.
 Long wires shared by many chips; short private wires; thousands of very short wires inside one package.
 Each step buys bandwidth or energy, and gives up capacity or the freedom to swap a part.
+Each rung keeps the same cell, in a die built around its exit. [F21] [F120]
 Start with the longest, most shared wires.
 
 **On screen.**
@@ -279,9 +290,11 @@ Start with the longest, most shared wires.
 2. Formula: "bandwidth (GB/s) = data wires × Gb/s per wire ÷ 8".
 3. The ladder as three rungs: "shared wire (DDR on DIMMs)", "private wire (GDDR, LPDDR)", "thousands of short wires
    (HBM)"; under them, small: "each rung: the same cell, in a die designed around its exit [estimate]" (architect r5
-   m3, on screen only for the word budget).
+   m3), now shown as the line "Each rung keeps the same cell…" is spoken (draft 9).
 
-**Detail.** One GDDR6-based compute-in-memory die; both figures are peaks during bursts, all banks. "If each had its
+**Detail.** Draft 9 (narrative r8 n2): "Each rung keeps the same cell, in a die built around its exit." [F21] [F120]
+reconciles "same cell" with the die costs of 3.3 (F150) and 4.5 (F119, F120); the die design around the exit is our
+estimate (F21: "extra silicon on the path out of the array" [estimate]; F120: ≈ 3× wafer per GB for HBM [press]). One GDDR6-based compute-in-memory die; both figures are peaks during bursts, all banks. "If each had its
 own way out": in a standard die the banks share one datapath sized to the pins; the compute die gives each bank a
 local consumer (architect r5 m4) [estimate; analyst: a standard chip's pins use "only 1/16th of the underlying
 potential of the banks"]. Source line: "Sources: SK hynix, Hot Chips 2024; SemiAnalysis 2024".
@@ -299,7 +312,7 @@ channels, is set here.
 
 The memory in most servers and desktop PCs is DDR, on a plug-in module called a DIMM. [F183]
 Its bargain is capacity you can add later; in one large cloud, memory can be half a server's cost. [F33]
-A server module carries two of those channels, each with eight more wires for error checking. [F30]
+A server module carries two thirty-two-wire channels, each with eight more wires for error checking. [F30]
 Servers count the pair, eighty wires, as one memory channel. [F30]
 Many server modules use narrower chips, four data wires each: ten of them fill one channel, eight for data and two for checking. [F31]
 The chips that answer one command together are a rank: here, those ten. [F31]
@@ -319,7 +332,8 @@ On our job, that allows at most about nine tokens per second: keep that number. 
 6. Job counter: "12 memory channels (64 data wires each) × DDR5-6400: 614 GB/s (rated) → at most 8.7 tokens/s; fits [model]"; the 8.7
    becomes a reference tick drawn on every later counter.
 
-**Detail.** Draft 8: item 6 "64 data wires each" (viewer r7 m8: 12 × 64 × 6.4 ÷ 8 = 614). Viewer r7 m7 ("two of the
+**Detail.** Draft 9 (narrative r8 m1): "A server module carries two thirty-two-wire channels, each with eight more wires
+for error checking." (the decision's exact text; "those channels" pointed back three minutes, to 1.3). Draft 8: item 6 "64 data wires each" (viewer r7 m8: 12 × 64 × 6.4 ÷ 8 = 614). Viewer r7 m7 ("two of the
 thirty-two-wire channels we just built") was dropped for the word budget (first in the decisions' drop order); the
 screen's 32-wire band of 1.3 (item 3) carries the referent. Draft 7: "most servers and desktop PCs" (accuracy r6 A-m8: many laptops ship soldered LPDDR5X or DDR5,
 F183 [estimate]); "Many server modules use narrower chips" (accuracy r6 A-m5: x8 RDIMMs are common, and 3.4's module
@@ -368,13 +382,13 @@ snippets only, not in our notes), hence "or fewer"; try AMD's EPYC 9005 memory p
 Source line: "Sources: IDT and Micron, DDR4 LRDIMM white paper, 2016; Micron DDR5
 datasheet; ServeTheHome 2026; Intel Xeon 6 specifications; AMD EPYC 9006 white paper".
 
-### 2.3 One chip listens for the module (target 0:30) [absorbs d2 2.4]
+### 2.3 One chip listens for the module (target 0:35) [absorbs d2 2.4]
 **Claim.** The first fix buffers the command wires: one chip listens for the whole module; PC modules buffer only the
 clock (on screen only from draft 7).
 
 **Narration**
 
-Command wires suffer first: every chip on a channel listens to them, up to twenty loads on each wire. [F40] [F41]
+Command wires suffer first: every chip on a channel listens to them; without help, up to twenty loads on each wire. [F40] [F41]
 The first fix, a registering clock driver, the RCD, re-times and re-drives them, so the processor sees one load per module instead of one per chip. [F41]
 That is a registered module, an RDIMM.
 It costs a chip, about a clock of delay, and a new RCD design for every speed step. [F42]
@@ -388,7 +402,8 @@ It costs a chip, about a clock of delay, and a new RCD design for every speed st
    fanning to eight chips, its edges sagging; one small driver restores them. "desktop and laptop modules: no RCD;
    from 6,400 MT/s a clock driver (CKD) on the clock, the wire that reaches every chip [vendor spec; estimate]".
 
-**Detail.** Draft 8 (decision J2, accuracy r7 A-M2, architect r7 m9): "every chip on a channel listens to them, up to twenty
+**Detail.** Draft 9 (architect r8 n2): "every chip on a channel listens to them; without help, up to twenty loads on each
+wire" (every module with 20 chips per channel has an RCD: the count is the unregistered counterfactual). Draft 8 (decision J2, accuracy r7 A-M2, architect r7 m9): "every chip on a channel listens to them, up to twenty
 loads on each wire": in DDR5 each channel has its own command wires, reaching 5 chips (1Rx8 with check chip) to 20
 (2Rx4 with check chips) [model on vendor spec]; draft 7's "ten to forty" was the per-module count. Draft 7: "Command wires suffer first" (viewer r6 m5); the next
 line keeps "The first fix". RCD steps 4,800, 5,600, 6,400, 7,200, 8,000, 9,600 MT/s. UDIMM (desktop) and SODIMM (laptop) have no RCD.
@@ -396,7 +411,7 @@ The CKD manages clock jitter and timing (Rambus); "the wire that reaches every c
 wire" (accuracy r6 A-m7: at DDR5-6400 the clock and a data wire share a 3.2 GHz fundamental) [estimate, F53]. Source line: "Sources: Rambus RCD and client clock driver pages; IDT
 and Micron 2016".
 
-### 2.4 Buffer the data too (target 0:40) [d2 2.5]
+### 2.4 Buffer the data too (target 0:35) [d2 2.5]
 **Claim.** The second fix buffers the data wires too, for capacity, and DDR5 servers mostly stopped needing it.
 
 **Narration**
@@ -413,20 +428,22 @@ Remember this buffer; it comes back.
    LRDIMM 2,400 MT/s" [vendor white paper, measured].
 3. The slots thin out to one: "AMD EPYC 9004 supported list: RDIMM, 3DS RDIMM [press]".
 
-**Detail.** Draft 8: the unit is spoken once, as defined in 2.2 (viewer r7 n4). Draft 7: "bigger dies, and stacks of dies we will meet shortly" (viewer r6 m6; 3DS in 2.7). Both eyes measured at 2,400 MT/s with three modules [vendor white paper, measured]. The buffer's cost in
+**Detail.** Draft 8: viewer r7 n4's spoken unit ("million transfers per second") was removed again by the triage
+owner's trim (r7_decisions addendum, −4 words); the line says "twenty-four hundred instead of twenty-one hundred" and the
+corner dial shows MT/s (record corrected in draft 9, accuracy r8 A-n1). Draft 7: "bigger dies, and stacks of dies we will meet shortly" (viewer r6 m6; 3DS in 2.7). Both eyes measured at 2,400 MT/s with three modules [vendor white paper, measured]. The buffer's cost in
 delay, power and price is our estimate (no recorded quote). Why DDR5 dropped it is our reading of the ddr notes
 [estimate]; the "third slot" reason of draft 5 is gone (accuracy r5 A4: three modules per channel mostly ended with
 DDR4, while LRDIMMs stayed common in two-slot DDR4 servers). Source line: "Sources: IDT and Micron 2016; ServeTheHome
 2023".
 
-### 2.5 DDR5 rebuilds the module around the atom (target 0:50) [d2 2.6]
+### 2.5 DDR5 rebuilds the module around the atom (target 0:55) [d2 2.6]
 **Claim.** By the rule of 1.3, DDR5 split the module into two half-width channels to keep the 64-byte atom; a second
 level of ECC moved inside every die, and the split doubled the cost of the module's error correction.
 
 **Narration**
 
 Here is that rule at work: DDR5 rebuilt the module around the atom. [F47]
-DDR5's sixteen-bit prefetch means a burst of sixteen transfers on each wire; on all sixty-four wires that would return two cache lines. [F47]
+DDR5's sixteen-bit batch means a burst of sixteen transfers on each wire; on DDR4's single sixty-four-wire channel that would return two cache lines. [F47]
 So the module's two forty-wire channels work alone, each with its own commands, returning one line. [F47]
 Server modules have long carried extra chips for error correction, ECC: check bits that find and fix flipped bits. [F49] [F51]
 Inside each die, DDR5 added a second level, because smaller cells produce more single weak bits. [F50]
@@ -434,7 +451,7 @@ And the split doubles the check chips. [F52]
 To survive a whole chip failing, each channel needs its own two check chips, a quarter more chips instead of an eighth. [F51] [F52]
 
 **On screen.**
-1. The rule of 1.3 returns as an equation, "wires × beats = atom (fixed)". The 64-wire bus with a 16-beat burst:
+1. The rule of 1.3 returns as an equation, "wires × beats = atom (fixed)". DDR4's single 64-wire channel with a 16-beat burst:
    "64 × 16 = 128 B = two cache lines [model]"; it splits into two 32-wire channels, each with its own command wires,
    each answering one 64 B request. The corner rate dial stays still.
 2. A whole x4 chip goes dark and its data are rebuilt from the others: "single-device correction on DDR5 RDIMM [vendor
@@ -446,7 +463,10 @@ To survive a whole chip failing, each channel needs its own two check chips, a q
    model]".
 5. "both levels: about a third more bits than data [model]".
 
-**Detail.** Draft 8: "to survive a whole chip failing, each channel needs its own two check chips" (viewer r7 m5). Draft 7: "DDR5's sixteen-bit prefetch means a burst of sixteen transfers on each wire" ties the burst to
+**Detail.** Draft 9 (architect r8 n1, viewer r8 m3): "DDR5's sixteen-bit batch means a burst of sixteen transfers on each
+wire; on DDR4's single sixty-four-wire channel that would return two cache lines." ("batch" as in 1.3: the internal
+prefetch depth is an implementation choice, F22; the 64-wire channel named as the counterfactual, DDR4's module width,
+S-DDR-31). Draft 8: "to survive a whole chip failing, each channel needs its own two check chips" (viewer r7 m5). Draft 7: "DDR5's sixteen-bit prefetch means a burst of sixteen transfers on each wire" ties the burst to
 1.3 (viewer r6 m7); "two forty-wire channels" (viewer r6 m4); screen "9x4 modules (9 chips per channel, 32 + 4
 wires)" (accuracy r6 A-m6: S-DDR-31 "In 9x4 DIMMs, each channel consists of 36 bits, 32 data bits plus 4 ECC bits").
 Single-device correction needs x4 chips [estimate]. Both levels: 136/128 × 80/64 = 1.33 [model]. On-die ECC
@@ -532,7 +552,7 @@ white paper; Cho et al., 2023".
 
 ---------------------------------------------------------------------------------------------------------------------
 
-## Act 3. The private wire: GDDR and LPDDR (6.6 min)
+## Act 3. The private wire: GDDR and LPDDR (6.8 min)
 
 ### 3.1 One chip per wire (target 0:50)
 **Claim.** Give every wire exactly one chip, solder it beside the processor, spend power on the transceivers, and the
@@ -630,13 +650,14 @@ spread "≈ 3×, one report 4×" (viewer r5 m9). The spoken "about level with th
 r5 m5: rated socket bandwidth is reached less fully than a GPU's); the ticks carry the comparison. Source line: "Sources: Micron TN-ED-03 (clamshell); NVIDIA RTX
 Blackwell PRO whitepaper; TrendForce via press".
 
-### 3.4 LPDDR spends the wire on energy (target 2:05)
+### 3.4 LPDDR spends the wire on energy (target 2:10)
 **Claim.** A phone's problem (a small battery, memory that mostly waits) is the opposite of a graphics card's; LPDDR
 takes short, soldered wires and spends them on energy: a low I/O voltage, a zero that costs nothing (DDR6 borrows that
 wire), and I/O that switches off when idle; every chip also draws power to stay ready, so the families are compared at
-the same memory per channel; reading bits out of the array costs about the same in both, the largest part of the gap
-is the wire (driving bits, and I/O circuits that stay powered between bursts) and much of the rest the power drawn busy
-or not; the price is reach and capacity (decisions I2, I3, J3).
+the same memory per channel; reading bits out of each chip's array costs about the same in both, the largest part of
+the gap is the wire (driving bits, and I/O circuits that stay powered whether or not they are sending) and much of the
+rest the power drawn busy or not; the price is reach and capacity (decisions I2, I3, J3; draft 9 wording, r8 items 6
+and 7).
 
 **Narration**
 
@@ -648,10 +669,11 @@ And a DDR5 chip keeps its I/O powered while idle, where an idle LPDDR channel ne
 Every chip also draws power just to stay ready, so the more memory sits behind a wire, the more each delivered bit pays. [F86] [F88]
 So count both the same way, with the same memory per channel, including the processor's end of the wire. [F88]
 A DDR5 server module: about twenty-two picojoules per bit. [F88]
-LPDDR5X on a module with as much memory per channel: about six and a half. [F88]
+LPDDR5X on a module, which we meet shortly, with as much memory per channel: about six and a half. [F88]
 In the processor's package, with less memory behind each wire, under five. [F88]
-Reading bits out of the array costs about the same in both. [F174]
-The largest part of the gap is the wire: DDR5's pins drive a higher voltage into termination, and their circuits stay powered between bursts. [F174] [F86]
+Reading bits out of each chip's array costs about the same in both. [F174]
+The largest part of the gap is the wire. [F174]
+DDR5's pins drive a higher voltage into termination, and their circuits stay powered whether or not they are sending. [F174] [F86]
 Much of the rest is the power its chips and the RCD draw, busy or not. [F174]
 At a tenth of full load, closer to a phone's day, the gap widens, because that idle power is paid every second. [F88] [F177]
 DDR6, previewed in late 2026, borrows its ground-terminated wire. [F155] [F84]
@@ -667,18 +689,31 @@ The price is reach and capacity: a low-voltage swing leaves little margin for ec
 4. Energy bars from zero, in the spoken order, "pJ per delivered bit, reads, full load [model on datasheet values +
    estimates]": DDR5 RDIMM x8 21.9; then LPDDR5X module, same memory per channel, 6.5; then LPDDR5X in the package 4.6
    (wire share 1.4). Shaded on the DDR5 bar, as the narration defines it: "the wire (I/O rail, termination,
-   processor's end): 10.0 of 21.9 [model]", split in two: "driving bits 7.2" and "I/O rail, standing 2.8" [model];
-   the standing part lights on "and their circuits stay powered between bursts". The RCD (2.2) is its own segment
+   processor's end): 10.0 of 21.9 [model]", split in two: "driving bits 7.2" and "I/O rail, standing (all 20 chips,
+   both ranks) 2.8" [model]; the standing part lights on "and their circuits stay powered whether or not they are
+   sending". The RCD (2.2) is its own segment
    inside the unshaded part, "chips and RCD, busy or not". A note under the chart: "GDDR7: no public energy figure".
 5. A small inset, two pairs, "per delivered bit": "array (core rail): DDR5 3.0 / LPDDR5X 2.1 pJ" (small: "per chip bit
    2.4 / 2.1; DDR5's check chips read too") and "output driver (I/O rail): 3.5 / 0.4 pJ [model on datasheet values]"; the second pair and the "wire" segment glow as "The largest part of the
    gap is the wire" is spoken, then the unshaded part with its RCD segment as "Much of the rest" is spoken.
-6. Second chart: "pJ per bit at 10 % load, against full load: ×5 (DDR5 RDIMM), ×4 (LPDDR5X module), ×2 (in the
-   package) [model]". The phone outline appears beside the LPDDR bars on this tenth-load line (no number; decision I3).
+6. Second chart, bars from zero in pJ per bit, each tenth-load bar beside its full-load bar: "at 10 % load / full
+   load: DDR5 RDIMM 106.5 / 21.9; LPDDR5X module 26.4 / 6.5 (band 9–53: depends on idle state); in the package 9.6 /
+   4.6 [model]". The phone outline appears beside the LPDDR bars on this tenth-load line (no number; decision I3).
 7. A DDR6 card in outline, as spoken: "DDR6 (preview, November 2026, not final): 96 data wires, terminated to ground
    [JEDEC via press]".
 
-**Detail.** Draft 8 (decision J3, architect r7 M1): the wire line adds "and their circuits stay powered between bursts".
+**Detail.** Draft 9: "LPDDR5X on a module, which we meet shortly, with as much memory per channel: about six and a half."
+(viewer r8 m1, the decision's text without "plug-in"; the module is 3.6's LPCAMM2/SOCAMM2, the S04 config "LPDDR5X
+SOCAMM/LPCAMM2"); "Reading bits out of each chip's array costs about the same in both." (accuracy r8 A-m2: per chip
+bit 2.4 against 2.1; the inset's large 3.0 / 2.1 is per delivered bit, and its small line says DDR5's check chips read
+too); "…and their circuits stay powered whether or not they are sending." (architect r8 m2: at full load there is no
+time between bursts; the standing 2.8 pJ/bit is the I/O-rail background of all 20 chips, 10 × 60.4 mW in the accessed
+rank + 10 × 54.9 mW in the other, S04 io_bg). The sentence (28 words) is split at its colon into two cues, "The
+largest part of the gap is the wire." / "DDR5's pins drive…" (no word changed). Tenth-load chart (architect r8 n3, AGENTS.md
+"no ratio axes"): bars in pJ/bit from `results/s04_energy/results.md` (stream, nominal): DDR5 RDIMM x8 106.5 against
+21.9 (corner band 62.3–162.7); LPDDR5X module 26.4 against 6.5, corner band 9.2–52.9, the widest, because the idle dies
+sit between power-down and standby in the model (`docs/studies/s04_energy.md`, background row); in the package 9.6
+against 4.6 (corner band 4.1–17.6) [model]. Draft 8 (decision J3, architect r7 M1): the wire line adds "and their circuits stay powered between bursts".
 The DDR5 bar's wire segment (10.03 pJ/bit, S04 `energy_table.csv`, DDR5 RDIMM x8, stream, full load, nominal) splits
 by mechanism: **I/O rail, standing** = S04 io_bg 2.81 = (10 chips of the accessed rank × 60.4 mW + 10 chips of the
 idle rank × 54.9 mW, VDDQ background, nominal) ÷ 409.6 Gb/s delivered (2 channels × 32 data wires × 6.4 Gb/s) =
@@ -736,7 +771,8 @@ capacity is fixed when the board is built.
 
 **Narration**
 
-With enough private channels around a processor, phone memory reaches a mid-range graphics card's bandwidth. [F89]
+Can phone memory also deliver bandwidth?
+With enough private channels around a processor, it reaches a mid-range graphics card's. [F89]
 A laptop processor with its memory in the same package reaches about five hundred and fifty gigabytes per second. [F90]
 On our job, that laptop allows at most about eight tokens per second, nearly the server socket's nine. [F92]
 In exchange, capacity is fixed the day the board is built, and every channel needs pins along the processor's edge. [F93]
@@ -748,15 +784,19 @@ In exchange, capacity is fixed the day the board is built, and every channel nee
 4. Reference tick "mid-range graphics card: 448–672 GB/s [vendor spec]".
 5. Job counter: "546 GB/s → at most 7.7 tokens/s; fits [model]" beside the server-socket tick at 8.7.
 
-**Detail.** Laptop: 16-core M4 Max (the 14-core version 410 GB/s); LPDDR5X and in-package placement as reported by the
+**Detail.** Draft 9 (narrative r8 m4, the report's shorter form): new first cue "Can phone memory also deliver
+bandwidth?", then "With enough private channels around a processor, it reaches a mid-range graphics card's." [F89]; item 1
+starts on the question. Laptop: 16-core M4 Max (the 14-core version 410 GB/s); LPDDR5X and in-package placement as reported by the
 press. Server CPU: 512 GB/s at 120 or 240 GB (tuning guide). Source line: "Sources: Apple newsroom 2024 and MacBook Pro
 tech specs; NVIDIA Grace tuning guide; NVIDIA GeForce specifications; Sony PS5 specifications".
 
-### 3.6 A connector after all (target 1:10)
+### 3.6 A connector after all (target 1:15)
 **Claim.** LPDDR was specified for a short, clean path with no connector; a flat compression connector gave it a
 module, first for laptops, then for servers, with three times a server module's bandwidth on twice the data wires,
-still at the price of one package per channel and no second module: eight modules give one processor about 1.5–2 TB,
-against 3 TB for a DDR5 socket with one module per memory channel, or 6 TB with two (decisions H3, I1, J1).
+at LPDDR's energy, still at the price of one package per channel and no second module: eight modules give one processor
+about 1.5–2 TB, against 3 TB for a DDR5 socket with one module per memory channel, or 6 TB with two (decisions H3, I1,
+J1); every wire so far crosses a board, and the widest ring of graphics memory stops at about 1.8 TB/s (the problem HBM
+answers; draft 9).
 
 **Narration**
 
@@ -764,11 +804,12 @@ LPDDR was specified for a short, clean path to a soldered package, with no conne
 A flat module changed that: CAMM2, a JEDEC standard since 2023, is pressed onto pads, with no edge-card stubs. [F55]
 Its LPDDR version, LPCAMM2, brought LPDDR5X to laptop modules. [F94]
 For servers, SOCAMM2 carries a hundred and twenty-eight data wires at up to nine point six gigabits per second. [F95] [F96]
-On the wire card: three times a server module's bandwidth, on twice the data wires, and replaceable again. [F96]
+On the wire card: three times a server module's bandwidth, on twice the data wires, at LPDDR's energy, and replaceable again. [F96] [F88]
 What it keeps from LPDDR is the limit: one package on each channel, and no second module. [F93] [F168]
 So a processor with eight SOCAMM2 modules tops out around one and a half to two terabytes. [F182]
 A DDR5 socket holds three, or six with two modules per memory channel. [F182]
 Shared or private, every wire so far crosses a circuit board or the board inside a chip package, and those carry only so many. [F102]
+The widest ring of graphics memory today stops at about one point eight terabytes per second. [F169]
 
 **On screen.**
 1. A SODIMM socket morphs into a flat pad array with a module screwed down on top: "CAMM2, JESD318, December 2023
@@ -776,22 +817,40 @@ Shared or private, every wire so far crosses a circuit board or the board inside
 2. A laptop module: "LPCAMM2: 128-bit LPDDR5X, 4 packages [vendor spec]".
 3. A longer module beside a server processor: "SOCAMM2: 128 bits × 9.6 Gb/s ÷ 8 = 153.6 GB/s per module [JEDEC via
    press; vendor spec; model]" beside "DDR5 RDIMM 51.2 GB/s"; a small line under them: "per data wire: SOCAMM2 1.2,
-   RDIMM 0.8, MRDIMM 1.6 GB/s [model]".
+   RDIMM 0.8, MRDIMM 1.6 GB/s [model]"; small, as "at LPDDR's energy" is spoken, the module pair of 3.4 returns:
+   "energy per bit: 6.5 against 21.9 pJ (3.4) [model]".
 4. "up to 9.6 Gb/s 'where platform signal integrity allows' [JEDEC via press]"; "1 package per channel, up to 2 ranks
-   in it [vendor spec]"; then two capacity bars from zero, as the limit is spoken: "8 SOCAMM2 (2026): up to 1.5–2 TB
-   [vendor spec; press]" against "DDR5 socket, 12 memory channels: 3 TB with 1 module each, 6 TB with 2 [vendor spec;
-   model]". Both large configurations are marked as running below full rate: on the SOCAMM2 bar "at 1–1.5 TB: up to
+   in it [vendor spec]"; then two capacity bars from zero, as the limit is spoken: "8 SOCAMM2: 1.5 TB (8 × 192 GB) to
+   2 TB (8 × 256 GB, sampling, March 2026) [vendor spec; press]" against "DDR5 socket, 12 memory channels: 3 TB (12 ×
+   256 GB); 6 TB with 2 per memory channel, or with 512 GB stacked modules [vendor spec; model]". Under the two bars:
+   "GB per data wire: SOCAMM2 1.5–2; DDR5 4 with 1 module per memory channel, 8 with 2 [model]". Both large configurations are marked as running below full rate: on the SOCAMM2 bar "at 1–1.5 TB: up to
    1 TB/s, not 1.2 [vendor spec]"; on the DDR5 bar's 6 TB tick "two modules per memory channel run slower (2.2)
    [press]".
 5. Silent protection strip (no narration; drawn in every cut, architect r5 m6): one sixteenth of a capacity bar
    shaded "set aside": "768 GB raw, 720 GB usable [vendor spec]; likely check bits [estimate]"; beside it a burst of
    12 lanes × 24 beats = 288 bits, 32 shaded: "LPDDR6: 32 of 288 bits for check bits and other metadata [press]".
+   Next to the strip: "DDR5 RDIMM: 25 % check bits, survives a failed chip (2.5); here 1/16, scheme not published
+   [vendor spec; estimate]".
 6. The wire card fills for LPDDR5X under the DDR5 reference row: "16-wire channels × 8.5–9.6 Gb/s"; "1 package per
    channel (up to 2 ranks in it)";
    "mm to a few cm"; "I/O supply (VDDQ) 0.5 V"; "SOCAMM2: 153.6 GB/s, 48–256 GB per module"; "serviceable: on a module
    only" [vendor spec; distance = estimate].
+7. As the last line is spoken, the GDDR7 ring of 3.1 returns at the board's edge with its ceiling: "widest ring today:
+   16 GDDR7 chips, 512 bits: 1.8 TB/s [vendor spec]"; the act card follows.
 
-**Detail.** Draft 8 (decision J1, accuracy r7 A-M1, A-m6, A-n3, architect r7 m4, viewer r7 m9): 1.5 TB is one product's
+**Detail.** Draft 9: verdict "…on twice the data wires, at LPDDR's energy, and replaceable again." [F96] [F88] (viewer r8
+m2: the per-wire line alone made SOCAMM2 look like a worse MRDIMM; its purchase is the 3.4 energy result, the S04 module
+config "LPDDR5X SOCAMM/LPCAMM2", 6.5 against 21.9 pJ/bit). New last cue "The widest ring of graphics memory today stops
+at about one point eight terabytes per second." [F169] (narrative r8 m2: the ceiling HBM answers is stated before HBM;
+4.4's ring line is deleted; 1,792 GB/s, RTX 5090 / RTX PRO 6000, F72). Screen (accuracy r8 A-m1, A-m3; architect r8 m3,
+m8): the DDR5 bar's basis "3 TB (12 × 256 GB); 6 TB with 2 per memory channel, or with 512 GB stacked modules" (12 ×
+512 GB = 6 TB at one module per channel; 512 GB 3DS RDIMMs: introduced 2021 by one maker, announced September 2026 by a
+second, volume 2H 2027, S-DDR-36, S-DDR-37 "12TB per Dual-Socket Server" [press]); the SOCAMM2 bar names 1.5 TB (8 ×
+192 GB, S-LP-20) and 2 TB "sampling, March 2026" (S-LP-17, TrendForce 2026-03-04, quoted: "enabling up to 2TB of
+LPDRAM on an 8-channel server CPU platform"; Micron "has started shipping customer samples of a 256GB SOCAMM2"); GB per
+data wire 1,536–2,048 GB ÷ 1,024 = 1.5–2.0, 3,072 ÷ 768 = 4.0, 6,144 ÷ 768 = 8.0 [model] (the capacity gap per wire,
+beside item 3's bandwidth per wire); protection comparison: DDR5 RDIMM 8 check bits per 32 data (2.5, F51, F52)
+against SOCAMM2's 48 GB of 768 GB set aside, scheme not published [vendor spec; estimate]. Draft 8 (decision J1, accuracy r7 A-M1, A-m6, A-n3, architect r7 m4, viewer r7 m9): 1.5 TB is one product's
 configuration (NVIDIA Vera, 8 × 192 GB, S-LP-20, "Up to 1.5 TB SOCAMM"); with 256 GB SOCAMM2 modules (sampling March
 2026) eight modules give 2 TB (S-LP-17, TrendForce 2026-03-04, full text; the notes record it as "up to 2 TB on an
 8-channel CPU" and "8 modules = 2 TB per CPU", a paraphrase, not a quoted string) [press]. DDR5 socket: 12 memory
@@ -818,7 +877,7 @@ EPYC 9005 datasheet; TrendForce, March 2026; Tom's Hardware, December 2025; Keys
 
 ---------------------------------------------------------------------------------------------------------------------
 
-## Act 4. Thousands of short wires: HBM (6.8 min)
+## Act 4. Thousands of short wires: HBM (6.5 min)
 
 ### 4.1 Wide, not fast (target 0:35)
 **Claim.** The other way to get bandwidth is many short wires, wide rather than fast; it saw little use in mobile chips,
@@ -879,7 +938,7 @@ Source line: "Sources: Rambus; Semiconductor Engineering 2026; JEDEC HBM3 releas
 NVIDIA Blackwell Ultra blog; Fraunhofer IZM, ECTC 2024; JLCPCB capabilities".
 
 ### 4.3 The stack (target 1:45)
-**Claim.** A stack is memory dies on a base die joined by vertical vias; dies work side by side in ranks of four, each
+**Claim.** A stack is memory dies on a base die joined by vertical vias; dies work side by side in sets of four, each
 serving four of the sixteen channels through its own banks, so adding dies adds capacity, not bandwidth; the two hundred times of the
 opening is wire count times a modestly faster wire, and even shared over all dies it is still many times a DDR5 chip per
 die (the per-answering-die basis on screen); the job reaches its peak (decision I4: fewer ratios at the climax).
@@ -889,8 +948,8 @@ die (the per-answering-die basis on screen); the job reaches its peak (decision 
 An HBM stack is a pile of thinned memory dies on a base die, joined by thousands of TSVs. [F107] [F108]
 The base die holds the interface and test and repair logic. [F109]
 In HBM3, its thousand wires split into sixteen channels, each run as two thirty-two-wire halves, so a request still returns a thirty-two-byte atom. [F110]
-In one maker's stacks, four dies work side by side as one rank, each serving four of the sixteen channels through its own banks. [F111] [F166] [F181]
-More dies add ranks that take turns on the same wires, so height adds capacity, not bandwidth. [F111]
+In one maker's stacks, four dies work side by side, each serving four of the sixteen channels through its own banks. [F111] [F166] [F181]
+More dies add sets of four that take turns on the same wires, so height adds capacity, not bandwidth. [F111]
 One accelerator's eight stacks, each eight dies high, held a hundred and ninety-two gigabytes in all; its successor's twelve-high stacks, two hundred and eighty-eight. [F112]
 Now the opening adds up.
 One DDR5 chip has eight data wires; one stack has a thousand and twenty-four, a hundred and twenty-eight times as many. [F3] [F4]
@@ -904,9 +963,9 @@ On our job, that accelerator allows at most about a hundred and thirteen tokens 
 2. A badge on the core dies (not the base die): "HBM3: on-die ECC with real-time error reporting [JEDEC]".
 3. The 1,024 wires split into 16 channels, each in two halves of 32 wires ("pseudo-channels", sharing command wires):
    "32 bits × 8 beats = 32 B [JEDEC; vendor spec]".
-4. Four dies light as one rank, each serving four of the 16 channels (a quarter of the wires): "4 dies per rank, 256 wires each (one maker's
+4. Four dies light side by side, each serving four of the 16 channels (a quarter of the wires): "4 dies side by side, 256 wires each (one maker's
    HBM3/3E) [press; model]"; one die opens into eight small blocks, each with its own banks: "per die: 4 channels = 8
-   halves × 32 wires, each with its own banks [press; paper via press; model]". Four more dies are added: the capacity bar grows,
+   halves × 32 wires, each with its own banks [press; paper via press; model]". Four more dies are added, a set that takes turns: the capacity bar grows,
    the bandwidth bar does not.
 5. "8 stacks of 8-high: 192 GB of stacks; 8 stacks of 12-high: 288 GB; both 8 TB/s on 8,192 wires [vendor spec;
    model]".
@@ -914,11 +973,16 @@ On our job, that accelerator allows at most about a hundred and thirteen tokens 
    "1,024 wires × 9.2–9.8 Gb/s"; "128× the wires × 1.44–1.53× the rate of a DDR5-6400 pin ≈ 184–196× [model]".
 7. Per die, two bases: "per answering die: 256 wires vs 8 ≈ 39–49×"; "per die of a 12-high stack ≈ 13–16× [model]".
 8. The wire card fills for HBM3E under the DDR5 reference row: "1,024 × 7.8–9.8 Gb/s"; "dies per wire: 2–3 (8- to
-   12-high; ranks take turns); 16-high sampled"; "a few mm on silicon"; in large type "signal swing only 0.4 V", in
+   12-high; sets of 4 dies take turns); 16-high sampled"; "a few mm on silicon"; in large type "signal swing only 0.4 V", in
    small type "I/O supply (VDDQ) 1.1 V" [paper via press; JEDEC]; "1.0–1.25 TB/s; 24–36 GB per stack"; "serviceable: no" [vendor spec; model; distance = estimate].
 9. Job counter: "8 TB/s, 288 GB → at most 113 tokens/s [model]" beside the server-socket tick at 8.7: "≈ 13× [model]".
 
-**Detail.** Draft 8: "four dies work side by side as one rank, each serving four of the sixteen channels" (architect r7
+**Detail.** Draft 9 (accuracy r8 A-m4, architect r7 m1): "rank" is no longer said for HBM, because 2.1 defines a rank as
+chips answering one command together, while these four dies take separate commands: "In one maker's stacks, four dies
+work side by side, each serving four of the sixteen channels through its own banks." / "More dies add sets of four that
+take turns on the same wires, so height adds capacity, not bandwidth." [F111]. The source's term for the set of four
+(a shared stack ID) is "rank" (S-HBM-15, hbm Mechanisms 3: "four slices per rank"); the screen says "side by side" and
+"sets of 4 dies take turns". Draft 8: "four dies work side by side as one rank, each serving four of the sixteen channels" (architect r7
 m1: each command reaches one die; the four share a stack ID, which the HBM3 notes call a rank; one maker's HBM3/3E,
 4 channels = 256 wires per die, F181); "the gain is the wider exit, not just more dies" (viewer r7 m10); wire card
 "2–3 (8- to 12-high); 16-high sampled" (accuracy r7 A-n4); the swing is the larger label (viewer r7 n6). HBM4 part: 12.8 × 11 mm, 775 µm tall. HBM3: 16 channels, 32 pseudo-channels (pairs share command wires);
@@ -942,10 +1006,10 @@ against 6.4 GB/s = 39–49× [model], the peak of a die while its rank answers; 
 Synopsys HBM3 bulletin; Samsung ISSCC HBM3E paper via press; NVIDIA Blackwell Ultra blog and DGX B200 and GB200 NVL72
 pages; Micron at Hot Chips 2026 via Tom's Hardware".
 
-### 4.4 Where the energy goes, and why HBM (target 1:25)
+### 4.4 Where the energy goes, and why HBM (target 1:15)
 **Claim.** Most of HBM's energy is spent inside the stack, so closeness saves the wire, not the work inside the
 memory; measured on a whole, faster stack and counted with the processor's end, HBM costs roughly a third of our DDR5
-module figure per bit and about the same as LPDDR (no ordering against LPDDR is claimed: decision J4); it is chosen because it alone puts terabytes per second and hundreds of
+module figure per bit and is in the same range as LPDDR (no ordering against LPDDR is claimed: decision J4); it is chosen because it alone puts terabytes per second and hundreds of
 gigabytes beside one processor, which a ring of graphics memory cannot, and it gets there because a dozen dies sit
 behind wires that fit along a centimetre of edge (the bridge into 4.5).
 
@@ -956,10 +1020,9 @@ A published design study of HBM2, by a GPU maker, puts a bit at a little under f
 Most of that opens the row and carries the bit through the stack; only three tenths of a picojoule take it to the processor. [F105]
 One HBM3E accelerator reports about two hundred and fifty watts of memory power under heavy reads. [F114]
 Measured on a whole, faster stack, and counted with the processor's end as we did for DDR5 and LPDDR, it comes to about seven picojoules per bit. [F113]
-That is roughly a third of our DDR5 figure, and about the same as LPDDR5X. [F113] [F88]
+That is roughly a third of our DDR5 figure, and in the same range as LPDDR5X. [F113] [F88]
 Its rows open no sooner either: closeness saves the wire, not the work inside the memory. [F18] [F105] [F113]
 HBM is chosen because it alone puts several terabytes per second and hundreds of gigabytes beside one processor. [F169]
-A ring of graphics memory stops today at about one point eight terabytes per second and ninety-six gigabytes. [F169]
 HBM gets there because a dozen dies sit behind each thousand wires, and those wires fit along about a centimetre of the processor's edge. [F169]
 
 **On screen.**
@@ -971,17 +1034,21 @@ HBM gets there because a dozen dies sit behind each thousand wires, and those wi
    published [paper, measured]"; "700 W = the GPU's power limit [vendor spec]".
 4. "inside the stack: ≈ 81 % [model, calibrated to the measurement]".
 5. The energy bars of 3.4 return with a new bar: "HBM3E ≈ 7.1 pJ/bit [model, calibrated to a measurement]" beside DDR5
-   RDIMM 21.9, LPDDR5X module 6.5, in the package 4.6 [model on datasheet values + estimates]. Under the HBM3E bar:
-   "idle + refresh ≈ 38 W of 248 W (read from the paper's figure) [paper]". Chart footnote: "DDR5, LPDDR5X: datasheet
-   currents, scaled to typical (estimate); HBM3E: measured, scope not published"; "HBM3E test opens a row every 128 B;
-   the DDR5 and LPDDR5X bars read from open rows". One line under it, as spoken: "HBM3E: a whole GPU's stacks
+   RDIMM 21.9, LPDDR5X module 6.5, in the package 4.6 [model on datasheet values + estimates]. On the HBM3E bar: "test
+   opens a row every 128 B; the DDR5 and LPDDR5X bars read from open rows"; under it: "idle + refresh ≈ 38 W of 248 W
+   (read from the paper's figure) [paper]". Chart footnote: "DDR5, LPDDR5X: datasheet currents, scaled to typical
+   (estimate); HBM3E: measured, scope not published". One line under it, as spoken: "HBM3E: a whole GPU's stacks
    measured, at a higher rate; HBM2: a design model of the bare stack".
 6. The tRCD bars of 1.2 return with HBM2 highlighted (16 ns).
-7. Two points: "8 HBM3E stacks: 8 TB/s, 288 GB" against "16 GDDR7 chips: 1.8 TB/s, ≤ 96 GB [vendor spec]".
-8. Optional, silent (viewer r4 m15, on screen only for the word budget): "LPDDR5X at 8 TB/s: ≈ 420 16-wire channels
-   [model]" beside "largest LPDDR processor here: 64 [vendor spec]"; the channels overflow the processor's edge.
+7. Two points: "8 HBM3E stacks: 8 TB/s, 288 GB" against "16 GDDR7 chips: 1.8 TB/s, ≤ 96 GB [vendor spec]" (the GDDR
+   point recalls 3.6's last line).
 
-**Detail.** Draft 8 (decision J4, architect r7 M2, viewer r7 m1, m14, narrative r7 m4, m5, accuracy r7 A-m3): the
+**Detail.** Draft 9: "…and in the same range as LPDDR5X." [F113] [F88] (accuracy r8 A-m5: 7.1 sits beside 6.5 and 4.6;
+on S04's common streaming basis HBM3E is 5.3–6.2, between them); the ring line ("A ring of graphics memory stops today
+at about one point eight terabytes per second and ninety-six gigabytes.") is deleted and its ceiling moved to 3.6's last
+cue (narrative r8 m2; 96 GB was spoken in 3.3, and item 7 keeps the GDDR point); the access-pattern note sits on the
+HBM3E bar (architect r8 n4); item 8 (the silent LPDDR overflow) is dropped (narrative r8 m5: it broke the bridge into
+4.5; its numbers stay below for the description). Draft 8 (decision J4, architect r7 M2, viewer r7 m1, m14, narrative r7 m4, m5, accuracy r7 A-m3): the
 "Scaled to that measurement…" line and the "twentieth" line are deleted; "Measured on a whole, faster stack, and counted
 with the processor's end as we did for DDR5 and LPDDR"; "about the same as LPDDR5X" (no ordering claimed). Why: the
 H200 trace opens a row every 128 B (S-ST04-06: "activates a random row, issues four reads to consecutive columns in
@@ -1026,7 +1093,7 @@ Width: stacks usually line only two edges of the processor, the beachfront; the 
 Height: a fixed package height, at most seven hundred and seventy-five micrometres, for up to sixteen dies. [F117]
 Heat: each added die is another layer between the lower dies and the cooler, and hot cells must be refreshed more often. [F163] [F10]
 Yield: dies are tested first, and repair logic fixes some faults. [F109]
-But one bad bonding step can still scrap the stack, and once mounted, the whole package with it. [F118] [F109]
+But one bad bonding step can still scrap the stack. [F118]
 If each bonding step were ninety-nine percent good, a twelve-high stack would yield only eighty-nine percent. [F118]
 Density: vias and wide datapaths take area. [F119]
 One maker's HBM3 die held about half the bits per area of its standard DDR4 die, though on a different process. [F119]
@@ -1038,12 +1105,14 @@ In all, a gigabyte of HBM takes about three times the wafer of standard DRAM. [F
 3. A heat arrow climbing through the bond layers to the lid; the refresh sweep of 1.1 speeds up on the lower dies (no
    number).
 4. A yield bar shrinking per bond: "if each bond were 99 % good: 8-high 92 %, 12-high 89 % [model; illustration]";
-   small, as "once mounted" is spoken: "stacks are tested before mounting; a stack that fails after mounting can take
+   small, as the bonding line is spoken: "stacks are tested before mounting; a stack that fails after mounting can take
    the processor with it [estimate]".
 5. Density bars: "HBM3 0.16 Gb/mm², DDR4 0.296 Gb/mm² (one maker; different process nodes) [analyst estimate]".
 6. One wafer of HBM beside three of standard DRAM for the same bits: "≈ 3× wafer per GB (one report: 4×) [press]".
 
-**Detail.** Draft 8: architect r7 m3's spoken text ("a stack that fails after mounting can take the processor with it")
+**Detail.** Draft 9 (architect r8 m4, accuracy r8 A-m6): "But one bad bonding step can still scrap the stack." [F118]; the
+"once mounted, the whole package with it" half is cut, because as heard it made the bad bond scrap the package; the
+after-mounting loss stays on screen (item 4). Draft 8: architect r7 m3's spoken text ("a stack that fails after mounting can take the processor with it")
 was dropped for the word budget (second in the decisions' drop order); its correction is on screen (item 4): finished
 stacks are tested before mounting, so a bad die-to-die bond scraps a stack, not a package. With mass reflow all layers are
 joined in one step, so "per bonding step" means per joined layer [estimate]; "eighty-nine percent" (viewer r7 n7).
@@ -1080,11 +1149,17 @@ Take fewer, faster, longer wires all the way, and memory leaves the processor's 
 3. "VDDQ 0.7–0.9 V (vendor choice), from 1.1 V in HBM3E [JEDEC; paper via press]".
 4. A variant: a quarter of the wires, each four times faster, stretching farther across an organic substrate:
    "SPHBM4 (Standard Package HBM4), JESD330-4, July 2026: 512 data signals, 4:1 serialization, organic substrate
-   [JEDEC via reprint]".
+   [JEDEC via reprint]"; small, under it: "faster wires need stronger transceivers: more I/O energy per bit
+   [estimate]".
 
 **Detail.** Draft 8: viewer r7 m3 ("the kind processors are made on") was dropped from speech for the word budget
-(fourth in the drop order) and moved to the item 2 label; "so stacks need not all crowd the
-processor's edge, and more could fit around it" (viewer r7 m4) [estimate on F123's longer supported channel]. HBM4 inherits
+(fourth in the drop order) and moved to the item 2 label. Viewer r7 m4's "so stacks need not all crowd the processor's
+edge, and more could fit around it" was shortened by the triage owner's trim (r7_decisions addendum, −7 words) to "so
+stacks can sit back from the processor's edge" [estimate on F123's longer supported channel] (record corrected in
+draft 9, accuracy r8 A-n2). Draft 9 (architect r8 m5, narrative r8 n6): SPHBM4's cost goes on screen only, item 4
+"faster wires need stronger transceivers: more I/O energy per bit [estimate]" (no public source gives a serializer
+energy or delay; reasoning from 3.1 and 4.2: four times the rate on organic wiring needs the equalisation that 4.2's
+short silicon wires avoid). HBM4 inherits
 the stacking costs of 4.5 (narrative r7 m6 declined: no sourced cost statement). HBM4: 32 channels. Shipping HBM4 (2026): one maker "over 11 Gb/s", "greater than 2.8 TB/s" [vendor spec];
 another 11.7 Gb/s steady (3.0 TB/s), "pushed further" to 13 Gb/s, 3.3 TB/s maximum [vendor spec via press] (accuracy
 r6 n2: the screen reads "2.4–3.0 TB/s per stack; rated up to 3.3"); the first accelerator to ship it runs 9.375 Gb/s,
@@ -1099,7 +1174,7 @@ ServeTheHome, October 2026; Tom's Hardware on TSMC/GUC base dies; Samsung ISSCC 
 
 ---------------------------------------------------------------------------------------------------------------------
 
-## Act 5. Past both ends of the ladder (3.1 min)
+## Act 5. Past both ends of the ladder (3.0 min)
 
 ### 5.1 A serial link (target 1:30)
 **Claim.** Rented memory sits idle and pins run out first, so memory goes behind a serial link with its own controller:
@@ -1123,7 +1198,7 @@ On our job, one module would allow about one token every two seconds: a place fo
 1. First, as spoken: "Azure: median VM leaves 50 % of its memory untouched [paper]"; half of each rented memory bar
    greys out.
 2. A wide parallel bus replaced by a few fast differential pairs running to a drive bay; a controller chip there fans
-   out to ordinary DDR5.
+   out to ordinary DDR5. Small: "one device can serve several servers (pooling) [paper]".
 3. "> 160 pins per DDR memory channel; 4 pins per serial lane; ≈ 4× bandwidth per pin (against DDR5-4800) [paper]".
 4. Latency bar split into parts: "local DDR5 114 ns" first, with its DRAM part shaded: "DRAM itself ≈ 32–48 ns
    [model]"; the rest labelled "caches, on-chip network, controller"; then "CXL expanders 214–271 ns (DDR4- and DDR5-backed)
@@ -1135,7 +1210,10 @@ On our job, one module would allow about one token every two seconds: a place fo
 7. Job counter at the bottom of its range: "70.6 GB ÷ 32–36 GB/s ≈ 2 s per token: at most ≈ 0.5 tokens/s [model]",
    beside the 8.7 tick.
 
-**Detail.** Latencies are whole-path idle load latencies from the processor core, measured. DDR5-backed expanders:
+**Detail.** Draft 9 (architect r8 m7; condition met): the pooling label rests on S-BX-01 (Pond, "CXL-Based Memory
+Pooling Systems for Cloud Platforms": pools of 8–16 sockets, "Pond reduces DRAM costs by 7% with performance within 1-5%")
+and beyond Mechanisms ("Pooling (CXL 2.0): a device … is carved up and each slice is assigned to one host") [paper].
+Latencies are whole-path idle load latencies from the processor core, measured. DDR5-backed expanders:
 239–271 ns; the 214 ns device is DDR4-backed. The DDR5 behind the CXL controller still turns around. An earlier serial
 memory link (IBM OMI) added < 10 ns [vendor spec]. Module energy at 36 GB/s, 2:1 reads to writes; ≈ 117 pJ/bit with
 the host's link end [model]; most of it is DRAM standby spread over few bits plus the controller; the link's own
@@ -1151,7 +1229,7 @@ module holds the model (128–256 GB); 70.6 ÷ 36 = 2.0 s, ÷ 32 (reads one way)
 2023; our simulation; Liu et al., ASPLOS 2025; Li et al., ASPLOS 2023; IBM Hot Chips 2020; Micron CZ120 via
 StorageReview; SK hynix CMM-DDR5 release; CXL Consortium".
 
-### 5.2 No off-chip wire (target 0:40)
+### 5.2 No off-chip wire (target 0:45)
 **Claim.** At the other end there is no off-chip wire at all: memory on the processor itself, fast and frugal per
 access, far too large per bit.
 
@@ -1159,27 +1237,32 @@ access, far too large per bit.
 
 At the near end, past HBM's short wires, there is no off-chip wire at all: memory on the processor itself.
 On-chip SRAM holds a bit in six transistors and no capacitor. [F136]
-No refresh, and a read that costs about a hundredth of the energy of an off-chip one. [F136] [F137]
+No refresh, and a read from a small block costs about a hundredth of the energy of an off-chip one. [F136] [F137]
 But each bit takes far more room: a leading SRAM block packs about thirty-eight megabits per square millimetre. [F138]
 A DRAM die packs about ten times as many. [F138]
 A whole rack of two hundred and fifty-six SRAM-based chips holds less than one accelerator's HBM. [F139]
 
 **On screen.**
 1. A six-transistor cell beside a one-transistor cell, to scale.
-2. "45 nm: 32-bit read from 32 KB SRAM 5 pJ, from off-chip DRAM 640 pJ [paper]" → "≈ 1/128 [model]".
+2. "45 nm: 32-bit read from 32 KB SRAM 5 pJ, from off-chip DRAM 640 pJ [paper]" → "≈ 1/128 [model]"; small: "larger
+   blocks cost more per read [estimate]".
 3. "SRAM 38.1 Mb/mm² (2 nm, ISSCC 2025) [paper]"; "DRAM die: 0.30 Gb/mm² (an older generation) to 0.45 Gb/mm² (a
    recent one) [analyst estimate]" → "≈ 8–12× [model]".
 4. The SRAM of 256 chips poured into a cup smaller than one accelerator's HBM: "a rack of SRAM-only inference chips:
    128 GB [vendor spec]"; "one accelerator: 288 GB HBM3E [vendor spec]".
 
-**Detail.** Draft 8 (viewer r7 m2): "a read that costs about a hundredth of the energy of an off-chip one": 5 ÷ 640 = 1/128
+**Detail.** Draft 9 (decision K1, architect r8 M1): "No refresh, and a read from a small block costs about a hundredth of
+the energy of an off-chip one." The source is a 32 KB block; SRAM read energy grows with block size (longer bit- and
+wordlines, longer wires to reach it), so the hundredth is not carried to the megabyte-scale SRAM of the next lines
+[estimate]. The 640 pJ off-chip access is ≈ 20 pJ/bit (640 ÷ 32), a DDR-class access like 3.4's DDR5 bar, not
+in-package LPDDR (4.6 pJ/bit) [model on paper] (F137). Draft 8 (viewer r7 m2): "a read that costs about a hundredth of the energy of an off-chip one": 5 ÷ 640 = 1/128
 [model on paper], a small (32 KB) on-chip SRAM against an off-chip DRAM read, 45 nm era (F137); "about a hundredth"
 rounds 1/128. The non-destructive read (F136) goes to the description. Draft 7: "At the near end, past HBM's short wires" (narrative r6 m9, viewer r6 m18). 296 ÷ 38.1 = 7.8× on the older node; 446.67 ÷ 38.1 = 11.7× on a 1b-class 16 Gb LPDDR5X die [model on
 analyst estimate]; "about ten times" spans both. SRAM cells leak all the time; the
 saving is per access. A second maker's wafer-scale engine: 44 GB SRAM [vendor spec]. Source line: "Sources: Han et al.,
 ISCA 2016; TSMC at ISSCC 2025; SemiAnalysis 2025 and TechInsights (DRAM density); NVIDIA LPX page; Cerebras".
 
-### 5.3 Compute in the memory (target 0:55)
+### 5.3 Compute in the memory (target 0:50)
 **Claim.** Or leave the bits where they are and send the arithmetic in; it costs bits and good transistors, so the
 units stay small, and they suit one-user reading best.
 
@@ -1190,7 +1273,7 @@ Processing in memory puts small compute units beside the banks, so most of the d
 The costs are bits and transistors.
 In one HBM-based design, half the dies gave up half their memory for compute. [F142]
 And DRAM-process logic is weak: one designer called its transistors three times slower and its logic ten times less dense. [F143]
-So the units stay small and slow: multiply-add arrays beside the banks, or a few simple cores per chip. [F164]
+So the units stay small and slow. [F164]
 That suits our job with one user, where each byte read is used once, and helps less when many users share each read. [F164]
 No single answer wins; the biggest machines combine several.
 
@@ -1204,7 +1287,8 @@ No single answer wins; the biggest machines combine several.
    500 MHz per 4 Gb chip (2019) [vendor spec]".
 5. "first JEDEC LPDDR6 PIM specification: nearing finalization (August 2026) [press]".
 
-**Detail.** Examples: HBM-PIM and GDDR6-AiM (multiply-add); UPMEM (general-purpose cores). Draft 7: "That suits our
+**Detail.** Draft 9 (narrative r8 n1): "So the units stay small and slow." (the two kinds of unit are named on screen,
+item 4; F164). Examples: HBM-PIM and GDDR6-AiM (multiply-add); UPMEM (general-purpose cores). Draft 7: "That suits our
 job with one user" (narrative r6 m11); "the biggest machines combine several" (accuracy r6 n7: no source shows PIM in
 the machine of 6.1). Source line: "Sources: SK
 hynix Hot Chips 2024; Samsung Hot Chips 2023; IEEE Spectrum 2021; Tom's Hardware 2021 and 2026; UPMEM Hot Chips 2019; TrendForce
@@ -1306,67 +1390,64 @@ TrendForce 2025 and 2026".
 
 ## Word count
 
-**Final draft 8 count (after the triage owner's two trims, r7_decisions.md addendum): 4,233 words, 258 cues, about 32.1 min at 132 wpm.** The 4.6 and 2.4 scene rows below are 7 and 4 words lower than shown.
- (narration only, markers removed)
-
-**Draft 8 count (2026-12-16): 4,243 words, 258 cues, about 32.1 min at 132 wpm**, counted with `python3
+**Draft 9 count (2026-12-16): 4,245 words after the 1.3 revert (the reviser's 4,250 below; scene 1.3 is 6 words lower than its row), 261 cues, about 32.2 min at 132 wpm**, counted with `python3
 tools/split_narration.py --check` (narration lines only; `[Fn]` and `(TV)` removed; whitespace-separated words; numbers
 are written as words, so this is close to the spoken count). Rate: 132 words per minute including the cue pauses, as
-calibrated from the first TTS pass on 2026-12-16 (610 words → 277 s). Budget 4,100–4,220 (`r7_decisions.md`): **23
-words over** the ceiling after the decisions' full drop order (viewer m7, architect m3 with its screen fix kept, viewer
-m11, viewer m3 to screen); further cuts need a triage decision (candidates in `docs/reviews/r7_applied.md`). Scene
-target times are reset from these counts at 132 wpm (rounded to 5 s) and sum to 32:00. The longest cue is
-27 words (4.4, J4's exact text); five draft-8 sentences over 26 words were split at a natural break into two cues (3.6
-J1, 2.5, 4.2, 1.3, 5.2), which changes no word.
+calibrated from the first TTS pass on 2026-12-16 (610 words → 277 s). Budget: at most 4,250 words (`r8_decisions.md`):
+**met exactly**, with every listed speech change applied. Scene target times are reset from these counts at 132 wpm
+(rounded to 5 s) and sum to 32:20 (the rounding adds about 8 s to the spoken 32.2 min). The longest cues are 27 words
+(1.3, architect r8 m1's exact text; 4.4, J4's exact text); one draft-9 sentence of 28 words (3.4, architect r8 m2) was
+split at its colon into two cues, which changes no word.
 
-Net change from draft 7 (4,203 words, 255 cues): +40 words, +3 cues. Majors net −15 (J1 +6, J2 0, J3 +7, J4
-−28); accepted minors and nits applied +60 (the largest: 4.3 viewer m10 +10, 4.2 architect m7 +7, 4.6 viewer m4 +7,
-5.2 viewer m2 +6, 3.4 narrative m3 +5, 2.5 viewer m5 +5); narrative n1 −5. Production note (narrative r6 m13, unchanged): time 3.4, 3.6, 4.3
-and 6.1 from audio first; 3.4 (2:05) stays the longest scene (storyboard: visual reset, narrative r7 m2).
+Net change from draft 8 (4,233 words, 258 cues; the table of draft 8 showed the untrimmed 4,243, narrative r8 n8): +17
+words, +3 cues. K1 +3; speech items 1 +5, 2 −1, 3 +2, 4 +1, 5 +3, 6 +2, 7 +4, 8 +4 (+1 cue), 9 +3, 10 −2 (3.6 +16 and
++1 cue, 4.4 −18 and −1 cue), 11 −1, 12 +1, 13 −8, 14 −12, 15 +13 (+1 cue); the 3.4 split +1 cue. Production note
+(narrative r6 m13 and r8 m5, unchanged): time 3.4, 3.6, 4.3 and 6.1 from audio first; hold the silent beats (2.3 tail,
+3.6 strip under the limit line, the closing title); 3.4 (2:10) stays the longest scene.
 
-| Scene | Target time | Target words (132 wpm) | Words | Cue lines | Δ |
-|---|---|---|---|---|---|
-| 0.1 | 1:05 | 143 | 147 | 8 | +3 % |
-| 0.2 | 1:00 | 132 | 135 | 11 | +2 % |
-| 1.1 | 0:45 | 99 | 100 | 7 | +1 % |
-| 1.2 | 1:05 | 143 | 147 | 8 | +3 % |
-| 1.3 | 1:30 | 198 | 201 | 13 | +2 % |
-| 1.4 | 0:55 | 121 | 126 | 7 | +4 % |
-| 2.1 | 1:20 | 176 | 174 | 10 | -1 % |
-| 2.2 | 1:10 | 154 | 149 | 9 | -3 % |
-| 2.3 | 0:30 | 66 | 70 | 4 | +6 % |
-| 2.4 | 0:40 | 88 | 85 | 5 | -3 % |
-| 2.5 | 0:50 | 110 | 115 | 7 | +5 % |
-| 2.6 | 1:20 | 176 | 171 | 10 | -3 % |
-| 2.7 | 0:55 | 121 | 123 | 7 | +2 % |
-| 3.1 | 0:50 | 110 | 113 | 8 | +3 % |
-| 3.2 | 1:00 | 132 | 134 | 9 | +2 % |
-| 3.3 | 0:55 | 121 | 120 | 9 | -1 % |
-| 3.4 | 2:05 | 275 | 278 | 16 | +1 % |
-| 3.5 | 0:35 | 77 | 72 | 4 | -6 % |
-| 3.6 | 1:10 | 154 | 151 | 9 | -2 % |
-| 4.1 | 0:35 | 77 | 79 | 5 | +3 % |
-| 4.2 | 0:55 | 121 | 121 | 7 | +0 % |
-| 4.3 | 1:45 | 231 | 230 | 12 | 0 % |
-| 4.4 | 1:25 | 187 | 185 | 10 | -1 % |
-| 4.5 | 1:10 | 154 | 157 | 10 | +2 % |
-| 4.6 | 0:55 | 121 | 123 | 6 | +2 % |
-| 5.1 | 1:30 | 198 | 194 | 11 | -2 % |
-| 5.2 | 0:40 | 88 | 91 | 6 | +3 % |
-| 5.3 | 0:55 | 121 | 124 | 8 | +2 % |
-| 6.1 | 1:05 | 143 | 144 | 9 | +1 % |
-| 6.2 | 1:25 | 187 | 184 | 13 | -2 % |
-| **Total** | **32:00** | **4,224** | **4,243** | **258** | **+0 %** |
+| Scene | Target time | Target words (132 wpm) | Words | Cue lines | Δ | Δ words vs draft 8 |
+|---|---|---|---|---|---|---|
+| 0.1 | 1:05 | 143 | 147 | 8 | +3 % | 0 |
+| 0.2 | 1:00 | 132 | 135 | 11 | +2 % | 0 |
+| 1.1 | 0:45 | 99 | 100 | 7 | +1 % | 0 |
+| 1.2 | 1:05 | 143 | 147 | 8 | +3 % | 0 |
+| 1.3 | 1:35 | 209 | 206 | 13 | -1 % | +5 |
+| 1.4 | 1:05 | 143 | 139 | 8 | -3 % | +13 |
+| 2.1 | 1:20 | 176 | 173 | 10 | -2 % | -1 |
+| 2.2 | 1:10 | 154 | 149 | 9 | -3 % | 0 |
+| 2.3 | 0:35 | 77 | 72 | 4 | -6 % | +2 |
+| 2.4 | 0:35 | 77 | 81 | 5 | +5 % | 0 |
+| 2.5 | 0:55 | 121 | 116 | 7 | -4 % | +1 |
+| 2.6 | 1:20 | 176 | 171 | 10 | -3 % | 0 |
+| 2.7 | 0:55 | 121 | 123 | 7 | +2 % | 0 |
+| 3.1 | 0:50 | 110 | 113 | 8 | +3 % | 0 |
+| 3.2 | 1:00 | 132 | 134 | 9 | +2 % | 0 |
+| 3.3 | 0:55 | 121 | 120 | 9 | -1 % | 0 |
+| 3.4 | 2:10 | 286 | 287 | 17 | 0 % | +9 |
+| 3.5 | 0:35 | 77 | 76 | 5 | -1 % | +4 |
+| 3.6 | 1:15 | 165 | 170 | 10 | +3 % | +19 |
+| 4.1 | 0:35 | 77 | 79 | 5 | +3 % | 0 |
+| 4.2 | 0:55 | 121 | 121 | 7 | 0 % | 0 |
+| 4.3 | 1:45 | 231 | 229 | 12 | -1 % | -1 |
+| 4.4 | 1:15 | 165 | 168 | 9 | +2 % | -17 |
+| 4.5 | 1:10 | 154 | 149 | 10 | -3 % | -8 |
+| 4.6 | 0:55 | 121 | 117 | 6 | -3 % | 0 |
+| 5.1 | 1:30 | 198 | 194 | 11 | -2 % | 0 |
+| 5.2 | 0:45 | 99 | 94 | 6 | -5 % | +3 |
+| 5.3 | 0:50 | 110 | 112 | 8 | +2 % | -12 |
+| 6.1 | 1:05 | 143 | 144 | 9 | +1 % | 0 |
+| 6.2 | 1:25 | 187 | 184 | 13 | -2 % | 0 |
+| **Total** | **32:20** | **4,268** | **4,250** | **261** | **0 %** | **+17** |
 
 By act:
 
 | Act | Target min | Words | Cue lines | Spoken min at 132 wpm |
 |---|---|---|---|---|
 | Act 0 | 2.1 | 282 | 19 | 2.1 |
-| Act 1 | 4.2 | 574 | 35 | 4.3 |
-| Act 2 | 6.8 | 887 | 52 | 6.7 |
-| Act 3 | 6.6 | 868 | 55 | 6.6 |
-| Act 4 | 6.8 | 895 | 50 | 6.8 |
-| Act 5 | 3.1 | 409 | 25 | 3.1 |
+| Act 1 | 4.5 | 592 | 36 | 4.5 |
+| Act 2 | 6.8 | 885 | 52 | 6.7 |
+| Act 3 | 6.8 | 900 | 58 | 6.8 |
+| Act 4 | 6.6 | 863 | 49 | 6.5 |
+| Act 5 | 3.1 | 400 | 25 | 3.0 |
 | Act 6 | 2.5 | 328 | 22 | 2.5 |
-| Total | 32.0 | 4,243 | 258 | 32.1 |
+| Total | 32.3 | 4,250 | 261 | 32.2 |

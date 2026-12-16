@@ -41,6 +41,23 @@
  *   P.jobCounter(parent, x, y, {w, max, ticks, color, refs, titleW, fmt}) -> {g, set(v), text(s), tag(t, cls), ref(v, label, o), color(c), xOf, track}
  *   P.JOB_GB = 70.6; P.JOB_REF = {v: 8.7, label: 'DDR5 socket 8.7'} (draw it on every counter from 2.1 on)
  *
+ * Added with s0_1 "Four packages, one kind of cell": THE PACKAGE DRAWINGS (recurring component 1, side cut-away; own
+ * block at the end of this file; absolute coordinates; reuse in 4.3 and 6.2, do not redraw them):
+ *   P.pkgSide(parent, kind, cx, y, {w, h, dies, color}) -> {g, lid, dies[], base, contacts, x0, x1, y0, y1, dieCenter(i),
+ *        dieBox(i), open(tl, at, dur), openNow()}; kind ddr5 | lpddr5x | gddr7 | hbm3e (P.pkgSide.ORDER, .KINDS).
+ *        Closed = dark mould with family-colour edge (P.chip look); open() lifts it to show the dies. Same body size
+ *        for all four (schematic, not to scale); HBM base die grey (no cells).
+ *
+ * Added with s1_3 "Doing more at once": THE CHANNEL and THE ATOM (own block at the end of this file; absolute
+ * coordinates; reuse in 2.1 (band gains check wires and a twin) and 2.5 (64 × 16 splits into two 32 × 16)):
+ *   P.channel(parent, x, y, {chips (n or [{wires, color, label}]), wires, color, chipW, chipH, chipPitch, wirePitch,
+ *        rowPitch, drop, side, procGap, procW, procLabel, proc, cmdN, cmdGap}) -> {g, chips[{g, rect, cx}], wires[path],
+ *        wireGroup, cmd, cmdLines, drops, proc, procRect, band{x0,x1,y0,y1}, rowY(k), cmdY, n, x0, x1, y0, y1}:
+ *        chips side by side, their data wires merging into one band to the processor, one set of command wires above.
+ *   P.atomBrick(parent, x, y, {wires, beats, cell, gap, color, empty, frame, filled}) -> {g, cells (column-major),
+ *        frame, w, h, pitch, fill(nBeats), setColor(c), reflow(u, wires2)}: rows = wires, columns = beats, one cell
+ *        = one bit; same cell size everywhere (areas compare); reflow keeps the cell count (the fixed atom).
+ *
  * Caution: a CSS transform (every anim.js preset except fadeIn/fadeOut/dim/wipe*) REPLACES an SVG transform
  * attribute. Groups placed with transform="translate(...)" (P.cell, P.chip, P.stack, P.module, ...) must be animated
  * with opacity-only presets, or wrapped in a plain <g> that carries the animation.
@@ -1149,4 +1166,226 @@
     return { g, fits, counter, model: fits.model, sweep: (u) => fits.model.sweep(u) };
   };
   window.P = P;
+})();
+
+/* ---- Added with s0_1 "Four packages, one kind of cell": THE PACKAGE DRAWINGS, side cut-away (storyboard recurring
+ * component 1; returns in 4.3 and 6.2). Own block (appended), so concurrent additions above stay untouched.
+ * Absolute coordinates, no transform attribute on any returned group: every anim.js preset is safe on them. ---- */
+(function () {
+  const P = window.P, el = P.el, col = P.col;
+  const KINDS = {
+    ddr5: { color: '--ddr', name: 'DDR5', what: 'x8 chip: one die, BGA balls' },
+    lpddr5x: { color: '--lp', name: 'LPDDR5X', what: 'package: several dies, wire-bonded in a staircase, BGA balls' },
+    gddr7: { color: '--gddr', name: 'GDDR7', what: 'chip: one die, flip-chip bumps, BGA balls' },
+    hbm3e: { color: '--hbmc', name: 'HBM3E', what: 'stack: 12 core dies on a grey base die, TSV columns, microbumps' },
+  };
+
+  /** One memory package seen from the side, cut open. kind: 'ddr5' | 'lpddr5x' | 'gddr7' | 'hbm3e' (P.pkgSide.ORDER).
+   *  cx = centre x, y = top of the body. All four share one body size (o.w 280 × o.h 170) on purpose: the real parts are
+   *  all about 1 mm thick and 10-15 mm across, so the drawing is schematic (vertical exaggerated) but does not suggest
+   *  that one is bigger. Inside: memory dies in the family colour (DDR5 one die; LPDDR5X o.dies (4) staircase dies with
+   *  gold bond wires; GDDR7 one flip-chip die on bumps; HBM3E o.dies (12) thin core dies filling the height, TSV
+   *  columns, on a wider GREY base die (holds no cells) with a fringe of microbumps). The BGA parts sit on a brown
+   *  organic substrate with solder balls. Closed state: a dark mould "lid" (#2b2f36, family-colour edge, the P.chip
+   *  look) covers the inside; open(tl, at, dur) lifts it away (translateY -70 px + fade) to show the cut face.
+   *  o: w, h, dies, color, id.
+   *  Returns {g, kind, color, lid, shell, inner, under, contacts (balls / microbumps), dies: [rect] (index 0 = bottom
+   *  die), base (HBM base die or null), sub (substrate or null), tsv, bonds, x0, x1, y0, y1 (bottom of the contacts),
+   *  bodyBottom, dieCenter(i) -> [x, y] (default: the DDR5/GDDR7 die, the LPDDR5X top die, an HBM3E middle core die),
+   *  dieBox(i) -> {x, y, w, h}, open(tl, at, dur), openNow()}. */
+  P.pkgSide = function (parent, kind, cx, y, o) {
+    o = o || {};
+    const K = KINDS[kind];
+    if (!K) throw new Error('P.pkgSide: unknown kind ' + kind);
+    const w = o.w || 280, h = o.h || 170, c = col(o.color || K.color), ink = col('--cell');
+    const x0 = cx - w / 2, x1 = cx + w / 2, yB = y + h, hbm = kind === 'hbm3e';
+    const g = el('g', { id: o.id, class: 'pkgside ' + kind }, parent);
+    const shell = el('g', { class: 'pk-shell' }, g), under = el('g', { class: 'pk-under' }, g);
+    const inner = el('g', { class: 'pk-inner' }, g), lid = el('g', { class: 'pk-lid' }, g);
+    // mould region (HBM: the moulded core-die stack sits inside the wider base die)
+    const mx0 = hbm ? x0 + 14 : x0, mx1 = hbm ? x1 - 14 : x1, my1 = hbm ? yB - 24 : yB;
+    el('rect', { x: mx0, y, width: mx1 - mx0, height: my1 - y, rx: 6, fill: '#efeee8', stroke: c, 'stroke-width': 3,
+      'stroke-dasharray': '10 7', class: 'pk-cut' }, shell);
+    const dies = [];
+    let base = null, sub = null, tsv = null, bonds = null;
+    const contacts = el('g', { class: 'pk-contacts' }, under);
+    const die = (dx, dy, dw, dh, i) => { const r = el('rect', { x: dx, y: dy, width: dw, height: dh, rx: 2, fill: c, class: 'pk-die', 'data-i': i }, inner); dies.push(r); return r; };
+    if (hbm) {
+      base = el('rect', { x: x0, y: yB - 24, width: w, height: 24, rx: 3, fill: col('--grey'), class: 'pk-base' }, under);
+      const n = o.dies || 12, top = y + 10, pitch = (my1 - 3 - top) / n, dh = Math.max(4, pitch - 3);
+      for (let i = 0; i < n; i++) die(mx0 + 8, my1 - 3 - (i + 1) * pitch + (pitch - dh), mx1 - mx0 - 16, dh, i);
+      tsv = el('g', { class: 'pk-tsv' }, inner);
+      for (let k = 0; k < 4; k++) {
+        const tx = mx0 + 8 + (mx1 - mx0 - 16) * (k + 0.5) / 4;
+        el('line', { x1: tx, y1: top, x2: tx, y2: yB - 4, stroke: '#3a1233', 'stroke-width': 3 }, tsv);
+      }
+      for (let bx = x0 + 8; bx <= x1 - 7; bx += 8) el('circle', { cx: bx, cy: yB + 4, r: 3, fill: ink, class: 'pk-ball' }, contacts);
+    } else {
+      sub = el('rect', { x: x0, y: yB, width: w, height: 22, rx: 3, fill: '#7d6b4f', class: 'pk-sub' }, under);
+      for (let bx = x0 + 22; bx <= x1 - 20; bx += 30) el('circle', { cx: bx, cy: yB + 33, r: 10, fill: '#b9b8b0', stroke: ink, 'stroke-width': 2, class: 'pk-ball' }, contacts);
+      if (kind === 'ddr5') die(cx - w * 0.34, yB - 26, w * 0.68, 22, 0);
+      else if (kind === 'gddr7') {
+        die(cx - w * 0.3, yB - 38, w * 0.6, 28, 0);
+        for (let bx = cx - w * 0.3 + 10; bx < cx + w * 0.3 - 4; bx += 14) el('circle', { cx: bx, cy: yB - 5, r: 3.5, fill: ink }, inner);
+      } else {                                   // lpddr5x: staircase stack, bond wires from each exposed left edge
+        const n = o.dies || 4, dw = w * 0.58, dh = 16, gp = 6, st = 16;
+        bonds = el('g', { class: 'pk-bonds' }, inner);
+        for (let i = 0; i < n; i++) {
+          const dx = x0 + 56 + i * st, dy = yB - 4 - (i + 1) * dh - i * gp;
+          die(dx, dy, dw, dh, i);
+          el('path', { d: `M${dx + 6},${dy + 3} Q${dx - 10 - i * 4},${dy - 16} ${x0 + 14 + i * 10},${yB - 1}`, fill: 'none', stroke: '#b08d3c', 'stroke-width': 2.5 }, bonds);
+        }
+      }
+    }
+    el('rect', { x: mx0, y, width: mx1 - mx0, height: my1 - y, rx: 6, fill: '#2b2f36', stroke: c, 'stroke-width': 4, class: 'pk-mold' }, lid);
+    el('line', { x1: mx0 + 14, y1: y + 12, x2: mx1 - 14, y2: y + 12, stroke: '#ffffff', 'stroke-width': 2, opacity: 0.18 }, lid);
+    const box = (i) => {
+      const r = dies[i === undefined ? (hbm ? Math.floor(dies.length / 2) : dies.length - 1) : i];
+      return { x: +r.getAttribute('x'), y: +r.getAttribute('y'), w: +r.getAttribute('width'), h: +r.getAttribute('height') };
+    };
+    const api = {
+      g, kind, color: c, lid, shell, inner, under, contacts, dies, base, sub, tsv, bonds,
+      x0, x1, y0: y, y1: hbm ? yB + 7 : yB + 43, bodyBottom: yB,
+      dieBox: box,
+      dieCenter(i) { const b = box(i); return [b.x + b.w / 2, b.y + b.h / 2]; },
+      open(tl, at, dur) {
+        tl.add(lid, { kf: [{ transform: 'translateY(0px)', opacity: 1 }, { transform: 'translateY(-70px)', opacity: 0 }], at, dur: dur || 0.9, ease: 'inout' });
+        return api;
+      },
+      openNow() { lid.setAttribute('opacity', 0); return api; },
+    };
+    return api;
+  };
+  P.pkgSide.KINDS = KINDS;
+  P.pkgSide.ORDER = ['ddr5', 'lpddr5x', 'gddr7', 'hbm3e'];
+})();
+
+/* ---- Added with s1_3 "Doing more at once": THE CHANNEL and THE ATOM (reused in 2.1 and 2.5). Absolute coordinates, no
+ * transform attribute on any returned group, so every anim.js preset is safe on them. ---- */
+(function () {
+  const P = window.P, el = P.el, col = P.col;
+
+  /** A channel as a schematic: chips side by side (top view, the P.chip look), each with its data wires dropping
+   *  down and turning into ONE horizontal band that runs to a processor box; above the chips, one set of command
+   *  wires (a thin bundle) leaves the processor and drops to every chip. No crossings: the chip nearest the processor
+   *  takes the top rows of the band. x, y = top-left of the first chip.
+   *  o: chips (count, default 4, or an array of {wires, color, label} for mixed chips, e.g. check chips in 2.1),
+   *     wires (per chip, 8), color ('--ddr'), chipW 170, chipH 110, chipPitch 220, chipLabel ('chip'), wirePitch 9,
+   *     rowPitch 7, drop 70 (chip bottom to the first band row), side ('right' | 'left': where the processor sits),
+   *     procGap 90 (from the last chip to the processor), procW 170, procLabel ('processor'), proc (true),
+   *     cmdN 3 (lines in the command bundle), cmdGap 60 (bundle height above the chips), wireColor (chip colour),
+   *     cmdColor ('--ink').
+   *  Returns {g, chips:[{g, rect, x, y, w, h, cx}], wires:[<path>] (band rows top to bottom), wireGroup (use with
+   *  P.flow or your own dots), cmd (group: bundle + drops), cmdLines:[<line>], drops:[<line>], proc, procRect,
+   *  band:{x0, x1, y0, y1}, rowY(k), cmdY, x0, x1, y0, y1, n (wires in all)}. */
+  P.channel = function (parent, x, y, o) {
+    o = o || {};
+    const fam = o.color || '--ddr';
+    const specs = Array.isArray(o.chips) ? o.chips : Array.from({ length: o.chips || 4 }, () => ({}));
+    const cw = o.chipW || 170, chH = o.chipH || 110, cp = o.chipPitch || 220, wp = o.wirePitch || 9, rp = o.rowPitch || 7;
+    const drop = o.drop === undefined ? 70 : o.drop, side = o.side || 'right', procW = o.procW || 170;
+    const procGap = o.procGap === undefined ? 90 : o.procGap, cmdN = o.cmdN || 3, cmdGap = o.cmdGap || 60;
+    const ink = col('--ink');
+    const g = el('g', { id: o.id, class: o.cls || 'channel' }, parent);
+    const nC = specs.length, per = specs.map((s) => s.wires || o.wires || 8), n = per.reduce((a, b) => a + b, 0);
+    const chipsX1 = x + (nC - 1) * cp + cw;
+    const row0 = y + chH + drop, rowY = (k) => row0 + k * rp, bandY1 = rowY(n - 1);
+    const procX = side === 'right' ? chipsX1 + procGap : x - procGap - procW;
+    const cmdY = y - cmdGap;
+    // processor
+    let proc = null, procRect = null;
+    if (o.proc !== false) {
+      proc = el('g', { class: 'chproc' }, g);
+      procRect = el('rect', { x: procX, y: cmdY - 34, width: procW, height: bandY1 + 34 - (cmdY - 34), rx: 10, fill: '#3b4252' }, proc);
+      P.label(proc, procX + procW / 2, cmdY + 4, o.procLabel || 'processor', { anchor: 'middle', color: '#ffffff', weight: 600 });
+    }
+    // data wires: chip i, wire j -> row k; the chip nearest the processor takes the top rows
+    const order = side === 'right' ? specs.map((_, i) => nC - 1 - i) : specs.map((_, i) => i);
+    const wireGroup = el('g', { class: 'chwires' }, g);
+    const wires = new Array(n);
+    let k = 0;
+    order.forEach((i) => {
+      const cx = x + i * cp + cw / 2, c = col(specs[i].wireColor || specs[i].color || o.wireColor || fam);
+      for (let jj = 0; jj < per[i]; jj++) {
+        const j = side === 'right' ? per[i] - 1 - jj : jj;        // the wire nearest the processor turns first
+        const wx = cx + (j - (per[i] - 1) / 2) * wp, ry = rowY(k);
+        const xEnd = side === 'right' ? procX : procX + procW;
+        wires[k] = el('path', { d: `M${wx},${y + chH} V${ry} H${xEnd}`, fill: 'none', stroke: c, 'stroke-width': 3,
+          'stroke-linejoin': 'round', class: 'wire', 'data-chip': i }, wireGroup);
+        k++;
+      }
+    });
+    // command wires: one bundle from the processor over all chips, a drop to each chip
+    const cmd = el('g', { class: 'chcmd' }, g), cmdLines = [], drops = [];
+    const farX = side === 'right' ? x + cw / 2 : x + (nC - 1) * cp + cw / 2;
+    const nearX = side === 'right' ? procX : procX + procW;
+    const cc = col(o.cmdColor || '--ink');
+    for (let m = 0; m < cmdN; m++) {
+      const yy = cmdY + (m - (cmdN - 1) / 2) * 6;
+      cmdLines.push(el('line', { x1: nearX, y1: yy, x2: farX - 4, y2: yy, stroke: cc, 'stroke-width': 2.5, class: 'cmdline' }, cmd));
+    }
+    // chips
+    const chips = specs.map((s, i) => {
+      const cx0 = x + i * cp, c = col(s.color || fam);
+      drops.push(el('line', { x1: cx0 + cw / 2, y1: cmdY + (cmdN - 1) * 3, x2: cx0 + cw / 2, y2: y, stroke: cc, 'stroke-width': 5, class: 'cmddrop' }, cmd));
+      const cg = el('g', { class: 'chchip' }, g);
+      const rect = el('rect', { x: cx0, y, width: cw, height: chH, rx: 8, fill: '#2b2f36', stroke: c, 'stroke-width': 4 }, cg);
+      el('circle', { cx: cx0 + 14, cy: y + 14, r: 5, fill: '#6b6f78' }, cg);
+      const lab = s.label !== undefined ? s.label : (o.chipLabel === undefined ? 'chip' : o.chipLabel);
+      if (lab) P.label(cg, cx0 + cw / 2, y + chH / 2 + 10, lab, { anchor: 'middle', color: '#ffffff', weight: 600 });
+      return { g: cg, rect, x: cx0, y, w: cw, h: chH, cx: cx0 + cw / 2 };
+    });
+    const bx0 = side === 'right' ? x : procX + procW, bx1 = side === 'right' ? procX : chipsX1;
+    return { g, chips, wires, wireGroup, cmd, cmdLines, drops, proc, procRect, rowY, cmdY, n,
+      band: { x0: bx0, x1: bx1, y0: row0, y1: bandY1 },
+      x0: Math.min(x, procX), x1: Math.max(chipsX1, procX + procW), y0: cmdY - 34, y1: bandY1 };
+  };
+
+  /** THE ATOM as a brick: `wires` rows × `beats` columns of square cells, one bit per wire per beat (row = wire,
+   *  column = beat). Same cell size in every scene, so bricks of different memories compare by area.
+   *  x, y = top-left. o: wires 32, beats 16, cell 11, gap 1, color ('--ddr'), empty ('#ffffff'), frame (true),
+   *  filled (false: start empty).
+   *  Returns {g, cells:[rect] (column-major: index = beat * wires + wire), frame, w, h, x, y, pitch,
+   *  fill(nBeats) (columns 0..n-1 coloured, the rest empty), setColor(c),
+   *  reflow(u, wires2) (u 0..1: the same cells rearranged into wires2 rows, bottom-left fixed: the lower rows slide to
+   *  the end of the burst (u 0-0.5), then the upper rows drop (u 0.5-1): the rule "wires × beats = atom (fixed)")}. */
+  P.atomBrick = function (parent, x, y, o) {
+    o = o || {};
+    const R = o.wires || 32, C = o.beats || 16, cs = o.cell || 11, gp = o.gap === undefined ? 1 : o.gap, p = cs + gp;
+    let fc = col(o.color || '--ddr');
+    const empty = o.empty || '#ffffff', ink = col('--ink');
+    const g = el('g', { id: o.id, class: o.cls || 'atombrick' }, parent);
+    const w = C * p - gp, h = R * p - gp, yb = y + h;
+    const bg = el('rect', { x: x - 3, y: y - 3, width: w + 6, height: h + 6, fill: col('--grid'), class: 'atombg' }, g);
+    const cells = [];
+    for (let c = 0; c < C; c++) for (let r = 0; r < R; r++) {
+      cells.push(el('rect', { x: x + c * p, y: y + r * p, width: cs, height: cs, fill: o.filled ? fc : empty, class: 'atomcell' }, g));
+    }
+    const frame = el('rect', { x: x - 3, y: y - 3, width: w + 6, height: h + 6, fill: 'none', stroke: fc, 'stroke-width': 3,
+      rx: 2, class: 'atomframe', opacity: o.frame === false ? 0 : 1 }, g);
+    let nFilled = o.filled ? C : 0;
+    const sm = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+    const api = {
+      g, cells, frame, bg, w, h, x, y, pitch: p, wires: R, beats: C,
+      fill(n) {
+        nFilled = n;
+        cells.forEach((e, i) => e.setAttribute('fill', Math.floor(i / R) < n ? fc : empty));
+      },
+      setColor(c) { fc = col(c); frame.setAttribute('stroke', fc); api.fill(nFilled); },
+      reflow(u, R2) {
+        // the rows from R2 down slide right (to the end of the burst), then the rows above them drop to the bottom:
+        // two clean moves, no overlap; works for any R2 (rows r go to column c + floor(r / R2) * beats, row r % R2)
+        const sx = sm(2 * u), sy = sm(2 * u - 1), q = Math.ceil(R / R2);
+        const C2 = C * q, w2 = C2 * p - gp, h2 = R2 * p - gp;
+        cells.forEach((e, i) => {
+          const c0 = Math.floor(i / R), r0 = i % R, c1 = c0 + Math.floor(r0 / R2) * C, r1 = r0 % R2;
+          const xa = x + c0 * p, ya = yb - (R - r0) * p + gp, xb = x + c1 * p, yb2 = yb - (R2 - r1) * p + gp;
+          e.setAttribute('x', xa + (xb - xa) * sx); e.setAttribute('y', ya + (yb2 - ya) * sy);
+        });
+        const W = w + (w2 - w) * sx, H = h + (h2 - h) * sy;
+        [frame, bg].forEach((r) => { r.setAttribute('y', yb - H - 3); r.setAttribute('width', W + 6); r.setAttribute('height', H + 6); });
+      },
+    };
+    return api;
+  };
 })();

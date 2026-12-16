@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>s0_2 Two numbers and one job</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>
+  .src { left: 80px; right: 80px; }
+</style>
+</head>
+<body><div class="stage">
+  <div class="kicker" id="kick">Two numbers and one job</div>
+  <svg id="s" class="fig" style="left:0;top:0" width="1920" height="1080"></svg>
+  <div class="src" id="src">Model config: Meta Llama 3.3 70B; measurements: llama.cpp community benchmark, 2023</div>
+  <div id="progress"></div>
+</div>
+<script src="../lib/anim.js"></script>
+<script src="../lib/parts.js"></script>
+<script>
+/* Scene 0.2 "Two numbers and one job" (docs/script.md 0.2; storyboard row s0_2). Narration cues (build/audio/s0_2.json):
+ *  c0 two numbers describe any memory: memory tank, wires, processor draw
+ *  c1 capacity: the tank fills with 1 GB squares          c2 bandwidth: bits flow through the wires
+ *  c3 the job: the 70.6 GB model fills the tank (80 layer slices) + label
+ *  c4 each token reads every byte once: read passes start, one word comes out per pass ("token ≈ a word")
+ *  c5 capacity → fits? gauge (does not fit → fits); bandwidth → the counter "tokens per second, at most"; formula
+ *  c6 measured 60–80 %: the counter track as the ceiling, measured share bars, validation strip
+ *  c7 many users: one pass serves them all; each user's working memory (KV cache, 2.7 GB) in the tank
+ *  c8 more capacity, more users: the tank widens, 8 more users
+ *  c9 every byte comes out of memory; why not a faster chip?   c10 zoom into the tank: the cell
+ * Scale: the tank is drawn in 1 GB squares (40 × 40 px); the model block is 70.6 GB wide at that scale, each working
+ * memory column 2.7 GB. The read passes run at a slowed, illustrative clock (no bandwidth is implied). */
+window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 4.0, 7.8, 11.9, 20.7, 27.2, 37.5, 41.55, 48.65, 52.35, 57.85];
+window.DUR = window.DUR || 62.3;
+
+window.build = function (tl) {
+  const T = tl.T, s = document.getElementById('s'), col = P.col, el = P.el;
+  const ink = col('--ink'), amber = col('--amber'), grid = col('--grid'), green = col('--green');
+  const fadeIn = (sel, at, dur) => tl.add(sel, { preset: 'fadeIn', at, dur: dur || 0.5 });
+  const fadeOut = (sel, at, dur) => tl.add(sel, { preset: 'fadeOut', at, dur: dur || 0.4, fill: 'forwards' });
+  const span = (sel, a, b, preset) => { tl.add(sel, { preset: preset || 'fadeUp', at: a, dur: 0.5 }); fadeOut(sel, b); };
+  const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  const slotY = 250;                                   // label slot baseline (second line); first line at 206
+
+  tl.add('#kick', { preset: 'fadeIn', at: 0, dur: 0.4 });
+  tl.add('#src', { preset: 'fadeIn', at: 0, dur: 0.4 });
+
+  /* ---------------- geometry ---------------- */
+  const GB = 40, gx = 130, gy = 310, rowsN = 5, cols0 = 17, cols1 = 21, pad = 12;   // 1 GB = one 40 × 40 square
+  const mW = P.JOB_GB / rowsN * GB;                     // 564.8 px = 70.6 GB
+  const kvW = 2.7 / rowsN * GB;                         // 21.6 px = 2.7 GB (8,192 tokens × 320 KiB)
+  const procX = 1150, procY = 340, procW = 180, procH = 140, pipeY = procY + procH / 2;
+  const tWiden0 = T('c8+0.2'), tWiden1 = T('c8+1.1');
+  const tankW = (t) => (cols0 + (cols1 - cols0) * smooth((t - tWiden0) / (tWiden1 - tWiden0))) * GB;
+
+  /* ---------------- c0: memory tank, wires, processor ---------------- */
+  const world = P.g(s, { id: 'world' });                // everything except the panel; fades at c10
+  const tankG = P.g(world, { id: 'tankG' });
+  tankG.style.transformBox = 'view-box'; tankG.style.transformOrigin = `${gx + 270}px ${gy + 100}px`;
+  const sqG = P.g(tankG, { id: 'squares' });
+  const sq = [];                                        // sq[c][r]
+  for (let c = 0; c < cols1; c++) {
+    sq.push([]);
+    for (let r = 0; r < rowsN; r++) {
+      sq[c].push(el('rect', { x: gx + c * GB + 2, y: gy + r * GB + 2, width: GB - 4, height: GB - 4, rx: 3,
+        fill: col('--grid'), class: 'gbsq' }, sqG));
+    }
+  }
+  const tank = el('rect', { x: gx - pad, y: gy - pad, width: cols0 * GB + 2 * pad, height: rowsN * GB + 2 * pad, rx: 14,
+    fill: 'none', stroke: ink, 'stroke-width': 5 }, tankG);
+  tl.draw(tank, { at: 'c0+0.1', dur: 1.0 });
+  const tankDash = tank.style.strokeDasharray, tDrawn = T('c0+1.15');   // drop the draw dash once drawn (the tank widens in c8)
+  const memLab = P.label(world, gx - pad, gy + rowsN * GB + pad + 46, 'memory', { weight: 600 });
+  fadeIn(memLab, 'c0+0.6');
+
+  const pipeG = P.g(world, { id: 'pipe' });
+  const nW = 8, pitch = 12, wires = [];
+  for (let i = 0; i < nW; i++) {
+    const y = pipeY + (i - (nW - 1) / 2) * pitch;
+    wires.push(el('line', { x1: gx + cols0 * GB + pad, y1: y, x2: procX, y2: y, stroke: col('--grey'), 'stroke-width': 3 }, pipeG));
+  }
+  tl.add(pipeG, { preset: 'wipeRight', at: 'c0+0.9', dur: 0.7 });
+  const procG = P.g(world, { id: 'proc' });
+  el('rect', { x: procX, y: procY, width: procW, height: procH, rx: 12, fill: '#ffffff', stroke: ink, 'stroke-width': 4 }, procG);
+  P.label(procG, procX + procW / 2, pipeY + 10, 'processor', { anchor: 'middle', weight: 600 });
+  tl.add(procG, { preset: 'fadeLeft', at: 'c0+1.4', dur: 0.6 });
+
+  /* ---------------- c1: capacity ---------------- */
+  for (let c = 0; c < cols0; c++) tl.add(sq[c], { preset: 'pop', at: T('c1+0.3') + c * 0.07, dur: 0.35 });
+  sq.slice(cols0).flat().forEach((e) => e.setAttribute('opacity', 0));          // the widened part (c8), driven below
+  [].concat(...sq).forEach((e) => { e.style.transformBox = 'fill-box'; e.style.transformOrigin = '50% 50%'; });
+  const capLab = P.label(world, gx - pad, slotY, 'capacity: GB that fit', { size: 34, weight: 700 });
+  tl.add(capLab, { preset: 'fadeUp', at: 'c1+0.2', dur: 0.5 });
+  const legend = P.g(world);
+  el('rect', { x: 330, y: gy + rowsN * GB + pad + 20, width: GB - 4, height: GB - 4, rx: 3, fill: grid, stroke: ink, 'stroke-width': 2 }, legend);
+  P.label(legend, 330 + GB + 6, gy + rowsN * GB + pad + 46, '= 1 GB', { color: '--muted' });
+  fadeIn(legend, 'c1+1.8');
+
+  /* ---------------- c2: bandwidth (bits run through the wires) ---------------- */
+  const bwLab = P.label(world, 990, slotY, 'bandwidth: GB/s that come out', { size: 34, weight: 700, anchor: 'middle' });
+  tl.add(bwLab, { preset: 'fadeUp', at: 'c2+0.2', dur: 0.5 });
+  tl.add(wires, { kf: [{ stroke: col('--grey') }, { stroke: ink }], at: 'c2+0.3', dur: 0.4, fill: 'forwards' });
+  const dotsG = P.g(world, { id: 'dots' });
+  const perWire = 3, dots = [];
+  for (let i = 0; i < nW; i++) for (let k = 0; k < perWire; k++) {
+    dots.push({ d: el('circle', { r: 5.5, fill: amber, opacity: 0 }, dotsG), i, ph: k / perWire + (i * 0.618 + (i % 3) * 0.21) % 1 });
+  }
+  const tFlow0 = T('c2+0.5'), tFlow1 = T('c10+0.3'), dotSpeed = 1.1;     // passes along the wire per second
+
+  /* ---------------- c3: the job, the model block ---------------- */
+  fadeOut([capLab, bwLab], 'c3+0.1');
+  const M = P.jobModel(tankG, gx, gy, { w: mW, h: rowsN * GB, slices: 80, gap: 1.5 });
+  tl.add(M.g, { preset: 'wipeRight', at: 'c3+0.5', dur: 1.8, ease: 'inout' });
+  const lj = P.g(world, { id: 'llama' });
+  const lj1 = P.label(lj, gx - pad, slotY, 'Llama 3.3 70B, 1 byte per parameter', { size: 34, weight: 700 });
+  const lj2 = P.labelTag(lj, gx - pad + lj1.getComputedTextLength(), slotY, ': 70.6 GB', 'model', { tag: 'model', size: 34, weight: 700, gap: 16 });
+  const brk = el('path', { d: `M${gx},${gy - pad - 4} V${gy - pad - 16} H${gx + mW} V${gy - pad - 4}`, fill: 'none', stroke: ink, 'stroke-width': 3 }, lj);
+  tl.add(lj1, { preset: 'fadeUp', at: 'c3+3.2', dur: 0.5 });
+  tl.draw(brk, { at: 'c3+6.4', dur: 0.6 });
+  tl.add(lj2, { preset: 'fadeUp', at: 'c3+6.8', dur: 0.5 });
+  fadeOut(lj, 'c5+5.0');
+
+  /* ---------------- c4: one read pass per token ---------------- */
+  const clock = P.jobClock(tl, { at: 'c4+0.4', until: 'c10+0.2', period: 2.4 });
+  const once = P.label(world, gx + cols0 * GB + pad, gy + rowsN * GB + pad + 46, 'read once per token', { anchor: 'end', color: '--muted', weight: 600 });
+  span(once, 'c4+3.6', 'c7+0.2', 'fadeIn');
+  // output: one word per pass, a sentence builds left to right (single user)
+  const outX0 = 1380, outX1 = 1810;
+  const arrowOut = P.g(world);
+  el('path', { d: `M${procX + procW + 6},${pipeY} H${outX0 - 14}`, stroke: ink, 'stroke-width': 4, fill: 'none' }, arrowOut);
+  el('path', { d: `M${outX0 - 26},${pipeY - 10} L${outX0 - 12},${pipeY} L${outX0 - 26},${pipeY + 10}`, stroke: ink, 'stroke-width': 4, fill: 'none' }, arrowOut);
+  fadeIn(arrowOut, 'c4+0.2');
+  const clip = el('clipPath', { id: 'tickClip' }, s);
+  el('rect', { x: outX0, y: pipeY - 40, width: outX1 - outX0, height: 80 }, clip);
+  const tick = P.g(world, { 'clip-path': 'url(#tickClip)', id: 'ticker' });
+  const words = ['Every', 'token', 'reads', 'every', 'byte', 'of', 'the', 'model', 'once', '.'];
+  const chips = []; let cx = 0;
+  words.forEach((w, i) => {
+    const cg = el('g', { opacity: 0 }, tick);
+    const bg = el('rect', { x: 0, y: pipeY - 26, height: 52, rx: 8, fill: i % 2 ? col('--cxl-l') : '#f1e3c8' }, cg);
+    const tx = P.label(cg, 0, pipeY + 10, w, { size: 30, weight: 600, color: '--ink' });
+    const ww = tx.getComputedTextLength() + 22;
+    bg.setAttribute('width', ww);
+    chips.push({ cg, bg, tx, x: cx, w: ww });
+    cx += ww + 8;
+  });
+  const tokLab = P.label(world, outX0, pipeY + 78, 'token ≈ a word', { weight: 600, color: '--muted' });
+  span(tokLab, 'c4+1.6', 'c7+0.2', 'fadeUp');
+  fadeOut(tick, 'c7+0.2');
+
+  /* ---------------- c5: the instrument: fits? gauge and the counter ---------------- */
+  const J = P.job(s, 110, 640, { fits: { bw: 200, h: 64 }, counter: { w: 560, max: 30, ticks: [] } });
+  const capGB = (t) => {                                // illustrative: a too-small memory grows to the tank above
+    const a = T('c5+1.2'), b = T('c5+2.6');
+    if (t < a) return 35;
+    if (t < b) return 35 + (85 - 35) * smooth((t - a) / (b - a));
+    return 85 + 20 * smooth((t - tWiden0) / (tWiden1 - tWiden0));            // widens with the tank in c8
+  };
+  tl.add(J.fits.g, { preset: 'fadeUp', at: 'c5+0.2', dur: 0.5 });
+  tl.add(J.counter.g, { preset: 'fadeUp', at: 'c5+3.4', dur: 0.5 });
+  const fG = P.g(s, { id: 'formula' });
+  const f1 = P.label(fG, gx - pad, slotY, 'tokens/s ≤ bandwidth ÷ 70.6 GB', { size: 40, weight: 700, mono: true });
+  const f2 = P.labelTag(fG, gx - pad + f1.getComputedTextLength() + 22, slotY, '(one user)', 'model', { tag: 'model', size: 34, weight: 600, color: '--muted' });
+  tl.add(f1, { preset: 'fadeUp', at: 'c5+5.4', dur: 0.6 });
+  tl.add(f2, { preset: 'fadeUp', at: 'c5+7.7', dur: 0.5 });
+  fadeOut(fG, 'c7+0.2');
+
+  /* ---------------- c6: measured machines reach 60–80 % of the ceiling ---------------- */
+  const K = J.counter.track;
+  const vG = P.g(s, { id: 'valid' });
+  const ceil = el('rect', { x: K.x, y: K.y, width: K.w, height: K.h, rx: 6, fill: ink, opacity: 0.22 }, vG);
+  const ceilEnd = el('line', { x1: K.x + K.w, y1: K.y - 12, x2: K.x + K.w, y2: K.y + K.h + 12, stroke: ink, 'stroke-width': 6 }, vG);
+  const ceilLab = P.label(vG, K.x + K.w + 24, K.y + K.h - 4, 'ceiling', { size: 34, weight: 700 });
+  tl.add(ceil, { kf: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], at: 'c6+0.1', dur: 0.6 });
+  tl.add([ceilEnd, ceilLab], { preset: 'fadeIn', at: 'c6+0.6', dur: 0.4 });
+  const m80 = el('rect', { x: K.x, y: K.y + 6, width: K.w * 0.8, height: K.h - 12, rx: 4, fill: green }, vG);
+  tl.add(m80, { kf: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], at: 'c6+0.9', dur: 0.9 });
+  const m60 = el('line', { x1: K.x + K.w * 0.6, y1: K.y - 14, x2: K.x + K.w * 0.6, y2: K.y + K.h + 14, stroke: '#1f6a40', 'stroke-width': 5, 'stroke-dasharray': '8 6' }, vG);
+  tl.add(m60, { preset: 'fadeIn', at: 'c6+2.4', dur: 0.4 });
+  const r1 = P.g(vG), r2 = P.g(vG), ry1 = 846, ry2 = 948;
+  el('rect', { x: 110, y: ry1 - 24, width: 34, height: 24, rx: 4, fill: green }, r1);
+  P.label(r1, 160, ry1, 'measured, smaller models, processors with memory in the package:');
+  P.labelTag(r1, 160, ry1 + 44, '≈ 80 % of this ceiling', 'measured, community benchmark', { tag: 'measured', weight: 700 });
+  el('line', { x1: 127, y1: ry2 - 30, x2: 127, y2: ry2 + 4, stroke: '#1f6a40', 'stroke-width': 5, 'stroke-dasharray': '8 6' }, r2);
+  P.labelTag(r2, 160, ry2, 'one measured server: ≈ 60 % of its rated bandwidth', 'press, measured; model', { tag: 'press', color: '--muted' });
+  tl.add(r1, { preset: 'fadeUp', at: 'c6+1.1', dur: 0.5 });
+  tl.add(r2, { preset: 'fadeUp', at: 'c6+2.5', dur: 0.5 });
+  tl.add(J.fits.g, { kf: [{ opacity: 1 }, { opacity: 0.35 }], at: 'c6+0.3', dur: 0.4, fill: 'forwards' });
+  tl.add(J.fits.g, { kf: [{ opacity: 0.35 }, { opacity: 1 }], at: 'c7+0.2', dur: 0.4, fill: 'forwards' });
+  fadeOut(vG, 'c7+0.1', 0.5);
+
+  /* ---------------- c7–c8: many users, one read; each keeps its own working memory ---------------- */
+  const nU = 12, users = [];
+  const uG = P.g(world, { id: 'users' });
+  for (let i = 0; i < nU; i++) {
+    const c = i % 3, r = Math.floor(i / 3);
+    const ux = outX0 + 24 + c * 148, uy = gy + 18 + r * 56;
+    const g = el('g', { class: 'user' }, uG);
+    el('circle', { cx: ux, cy: uy - 9, r: 9, fill: ink }, g);
+    el('path', { d: `M${ux - 15},${uy + 18} Q${ux - 15},${uy + 2} ${ux},${uy + 2} Q${ux + 15},${uy + 2} ${ux + 15},${uy + 18} Z`, fill: ink }, g);
+    const toks = [0, 1, 2].map((j) => el('rect', { x: ux + 28 + j * 26, y: uy - 9, width: 20, height: 20, rx: 3, fill: grid }, g));
+    const dot = el('circle', { r: 6, fill: amber, opacity: 0 }, uG);
+    g.style.transformBox = 'fill-box'; g.style.transformOrigin = '50% 50%';
+    const tJoin = i < 4 ? T('c7+0.6') + i * 0.18 : T('c8+1.2') + (i - 4) * 0.17;
+    const tBatch = i < 4 ? T('c7+0.6') : T('c8+1.2');    // a batch of users is served from the same pass on
+    tl.add(g, { preset: 'pop', at: tJoin, dur: 0.35 });
+    users.push({ g, toks, dot, ux, uy, tJoin, tBatch });
+  }
+  // working memory columns, one per user, in the free part of the tank
+  const kvG = P.g(tankG, { id: 'kv' });
+  const kvs = [];
+  for (let i = 0; i < nU; i++) {
+    const kx = gx + mW + 6 + i * kvW;
+    const k = el('rect', { x: kx + 1, y: gy + 2, width: kvW - 2, height: rowsN * GB - 4, rx: 2, fill: col('--muted') }, kvG);
+    k.style.transformBox = 'fill-box'; k.style.transformOrigin = '50% 100%';
+    const tK = i < 4 ? T('c7+4.6') + i * 0.2 : T('c8+1.2') + (i - 4) * 0.17;
+    tl.add(k, { preset: 'growY', at: tK, dur: 0.35 });
+    kvs.push(k);
+  }
+  const kvLab = P.g(world, { id: 'kvlab' });
+  P.label(kvLab, gx - pad, slotY - 44, 'working memory per user (KV cache):', { size: 34, weight: 700 });
+  P.labelTag(kvLab, gx - pad, slotY, '320 KiB per token; 8,192 tokens ≈ 2.7 GB', 'model', { tag: 'model', size: 34, weight: 600 });
+  const oneRead = P.label(world, gx - pad, slotY, 'one read of the model serves every user', { size: 34, weight: 700 });
+  span(oneRead, 'c7+1.6', 'c7+4.7');
+  span(kvLab, 'c7+5.0', 'c9+0.1');
+  const more = P.label(world, gx + cols1 * GB + pad, gy + rowsN * GB + pad + 46, 'more capacity, more users', { anchor: 'end', weight: 700 });
+  span(more, 'c8+0.4', 'c9+0.1', 'fadeIn');
+
+  /* ---------------- c9: every byte comes out of memory; a faster chip? ---------------- */
+  const q1 = P.label(world, gx - pad, slotY, 'every byte comes out through the memory’s wires', { size: 34, weight: 700 });
+  span(q1, 'c9+0.4', 'c9+3.2');
+  const q2 = P.label(world, gx - pad, slotY, 'why not a faster memory chip?', { size: 34, weight: 700 });
+  tl.add(q2, { preset: 'fadeUp', at: 'c9+3.4', dur: 0.5 });
+  tl.add([uG, J.g], { kf: [{ opacity: 1 }, { opacity: 0.3 }], at: 'c9+0.3', dur: 0.5, fill: 'forwards' });
+  tl.add(wires, { kf: [{ strokeWidth: 3 }, { strokeWidth: 7 }, { strokeWidth: 3 }], at: 'c9+0.6', dur: 1.2, fill: 'none' });
+  tl.add(tank, { kf: [{ strokeWidth: 5 }, { strokeWidth: 10 }, { strokeWidth: 5 }], at: 'c9+3.5', dur: 1.0, fill: 'none' });
+
+  /* ---------------- c10: into the memory, to the cell ---------------- */
+  fadeOut([J.g, pipeG, procG, arrowOut, uG, dotsG, memLab, legend, q2], 'c10+0.1', 0.5);
+  tl.add(tankG, { kf: [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(4)', opacity: 0 }], at: 'c10+0.3', dur: 1.3, ease: 'inout', fill: 'forwards' });
+  const cellG = P.g(s, { id: 'cellG' });
+  P.cell(cellG, 850, 400, 2.6, { color: '--cell' });
+  P.label(cellG, 960, 760, 'the cell', { anchor: 'middle', size: 40, weight: 700 });
+  tl.add(cellG, { preset: 'fadeIn', at: 'c10+1.2', dur: 0.8 });
+
+  /* ---------------- one writer per frame for every continuous quantity ---------------- */
+  const tTok0 = clock.t0;
+  tl.fn(0, 1e6, (p, t) => {
+    // tank width (c8), the extra squares, the wires' left end
+    const W = tankW(t);
+    tank.setAttribute('width', W + 2 * pad);
+    tank.style.strokeDasharray = t < tDrawn ? tankDash : 'none';
+    const xr = gx + W + pad;
+    for (let c = cols0; c < cols1; c++) {
+      const a = smooth((t - tWiden0 - (c - cols0) * 0.12) / 0.4);
+      sq[c].forEach((e) => e.setAttribute('opacity', a));
+    }
+    wires.forEach((w) => w.setAttribute('x1', xr));
+    // bits on the wires: towards the processor
+    const live = t >= tFlow0 && t <= tFlow1;
+    const L = procX - xr;
+    dots.forEach((d) => {
+      if (!live) { d.d.setAttribute('opacity', 0); return; }
+      const u = ((t - tFlow0) * dotSpeed + d.ph) % 1;
+      d.d.setAttribute('cx', xr + u * L);
+      d.d.setAttribute('cy', pipeY + (d.i - (nW - 1) / 2) * pitch);
+      d.d.setAttribute('opacity', Math.max(0, Math.min(1, (t - tFlow0) / 0.4, (tFlow1 - t) / 0.3, u / 0.08, (1 - u) / 0.08)));
+    });
+    // the read pass (big block and the instrument's small block, same clock)
+    const u = clock.u(t);
+    M.sweep(u); J.sweep(u);
+    // single user: words appear, one per completed pass
+    const k = clock.k(t);
+    const kk = Math.min(k, chips.length);
+    const sh = (n) => {                                 // left end of the first whole chip that keeps the last n in view
+      if (n <= 0) return 0;
+      const right = chips[n - 1].x + chips[n - 1].w;
+      const c0 = chips.find((c) => right - c.x <= outX1 - outX0);
+      return c0 ? c0.x : 0;
+    };
+    const tArrK = tTok0 + kk * clock.period;
+    const shift = sh(kk - 1) + (sh(kk) - sh(kk - 1)) * smooth((t - tArrK) / 0.35);
+    chips.forEach((c, i) => {
+      const tArr = tTok0 + (i + 1) * clock.period;
+      const a = Math.max(0, Math.min(1, (t - tArr) / 0.3));
+      const gone = Math.max(0, Math.min(1, 1 - (shift - c.x) / (0.5 * c.w)));   // chips sliding out on the left fade
+      c.cg.setAttribute('opacity', i < k ? a * gone : 0);
+      c.cg.setAttribute('transform', `translate(${outX0 + c.x - shift},0)`);
+    });
+    // many users: at the end of every pass, one token goes to every user who has joined
+    users.forEach((U) => {
+      const kU = Math.max(0, k - Math.ceil((U.tBatch - tTok0) / clock.period));   // passes completed since joining
+      U.toks.forEach((r, j) => r.setAttribute('fill', j < Math.min(3, kU) ? amber : grid));
+      if (kU > 3) U.toks.forEach((r, j) => r.setAttribute('fill', j < ((kU - 1) % 3) + 1 ? amber : grid));
+      const tEnd = tTok0 + k * clock.period, dt = t - tEnd;
+      if (k > 0 && kU > 0 && dt >= 0 && dt < 0.45 && t < tFlow1) {
+        const f = smooth(dt / 0.45), x0 = procX + procW, y0 = pipeY;
+        U.dot.setAttribute('cx', x0 + (U.ux - 22 - x0) * f); U.dot.setAttribute('cy', y0 + (U.uy - y0) * f);
+        U.dot.setAttribute('opacity', 1);
+      } else U.dot.setAttribute('opacity', 0);
+    });
+    // the fits? gauge: a container at the same GB scale as the tank
+    J.fits.set(t < T('c5+0.4') ? null : capGB(t));
+  });
+};
+</script>
+</body></html>
