@@ -1,0 +1,15 @@
+system,family,GB_lo,GB_hi,GBps_lo,GBps_hi,GBps_per_GB_hi_cap,s_to_read_all,bw_tag,bw_src,cap_tag,cap_src
+"Laptop SoC, on-package LPDDR5X (M4 Max)",LPDDR,128.0,128.0,546.0,546.0,4.27,0.234,vendor spec,S-LP-28,vendor spec,S-LP-28
+"Desktop/workstation SoC, LPDDR5X 512-bit (M3 Ultra)",LPDDR,512.0,512.0,819.0,819.0,1.6,0.625,press,S-LP-30,vendor spec,S-LP-29
+"PC APU, LPDDR5X 256-bit (Strix Halo)",LPDDR,128.0,128.0,256.0,256.0,2.0,0.5,vendor spec,S-LP-31,vendor spec,S-LP-31
+"Server CPU, LPDDR5X (Grace)",LPDDR,120.0,480.0,384.0,512.0,1.07,0.938,vendor spec,S-LP-22,vendor spec,S-LP-22
+"Server CPU, SOCAMM2 (Vera)",LPDDR,384.0,1536.0,960.0,1229.0,0.8,1.25,vendor spec,S-LP-20,vendor spec,S-LP-20
+"Server socket, 12 ch DDR5 (EPYC 9005)",DDR,6144.0,6144.0,614.0,614.0,0.1,10.007,vendor spec,S-DDR-20,vendor spec,S-DDR-23
+"Server socket, 16 ch MRDIMM (EPYC 9006)",DDR,4096.0,4096.0,1024.0,1638.4,0.4,2.5,vendor spec,S-DDR-22,vendor spec,S-DDR-21
+"Server socket, Xeon 6",DDR,4096.0,4096.0,844.8,844.8,0.21,4.848,vendor spec,S-DDR-22,vendor spec,S-DDR-24
+"Console, GDDR6 (PS5)",GDDR,16.0,16.0,448.0,448.0,28.0,0.036,press,S-GD-32,press,S-GD-32
+"Graphics card, GDDR7 (RTX 5090)",GDDR,32.0,32.0,1792.0,1792.0,56.0,0.018,vendor spec,S-GD-09,vendor spec,S-GD-11
+"Workstation card, GDDR7 clamshell (RTX PRO 6000)",GDDR,96.0,96.0,1792.0,1792.0,18.67,0.054,vendor spec,S-GD-10,vendor spec,S-GD-12
+"Accelerator, HBM3 (H100)",HBM,80.0,80.0,3350.0,3350.0,41.88,0.024,vendor spec,S-HBM-23,vendor spec,S-HBM-22
+"Accelerator, HBM3E (B300)",HBM,288.0,288.0,8000.0,8000.0,27.78,0.036,vendor spec,S-HBM-23,vendor spec,S-HBM-23
+"Accelerator, HBM4 (MI455X, announced)",HBM,432.0,432.0,23300.0,23300.0,53.94,0.019,press,S-HBM-25,press,S-HBM-25

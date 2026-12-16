@@ -1,0 +1,14 @@
+attach,family,GB_lo,GB_hi,GBps_lo,GBps_hi,bw_tag,bw_src,cap_tag,cap_src,status,note
+DDR5 RDIMM,DDR,16.0,256.0,38.4,73.6,model,S-DDR-20,press,S-DDR-35,shipping,"one module, 4800-9200 MT/s"
+DDR5 3DS RDIMM,DDR,128.0,512.0,38.4,73.6,model,S-DDR-20,press,S-DDR-36,shipping,bandwidth as RDIMM
+DDR5 MRDIMM (12800),DDR,32.0,256.0,102.4,102.4,vendor spec,S-DDR-20,vendor spec,S-DDR-33,sampling/shipping,capacity range of gen 1 modules
+DDR5 UDIMM/SODIMM,DDR,8.0,128.0,38.4,51.2,model,S-DDR-30,press,S-DDR-39,shipping,client capacity range taken from CAMM2 row (8-128 GB)
+LPCAMM2,LPDDR,16.0,96.0,120.0,153.6,estimate,S-LP-08,vendor spec,S-LP-08,shipping,128-bit LPDDR5X module
+SOCAMM2,LPDDR,192.0,256.0,153.6,153.6,vendor spec,S-LP-18,press,S-LP-17,shipping,128-bit LPDDR5X server module
+GDDR6 device,GDDR,1.0,2.0,56.0,80.0,model,S-GD-06,vendor spec,S-GD-06,shipping,x32 device
+GDDR7 device,GDDR,2.0,3.0,112.0,192.0,JEDEC,S-GD-01,vendor spec,S-GD-21,shipping,x32 device
+HBM3E stack,HBM,24.0,36.0,1180.0,1280.0,vendor spec,S-HBM-27,press,S-HBM-31,shipping,1024-bit stack
+HBM4 stack,HBM,24.0,64.0,2048.0,3300.0,JEDEC,S-HBM-01,JEDEC,S-HBM-01,shipping (2026),2048-bit stack
+CXL E3.S expander,CXL,96.0,256.0,36.0,72.0,vendor spec,S-BX-11,vendor spec,S-BX-11,shipping,x8 PCIe 5 link
+CXL add-in card,CXL,2048.0,4096.0,52.0,52.0,paper,S-BX-02,vendor spec,S-BX-12,shipping,card with DIMM slots
+High Bandwidth Flash stack,flash,512.0,512.0,1600.0,1600.0,vendor spec,S-BX-203,vendor spec,S-BX-203,planned (samples 2027),vendor target
