@@ -36,7 +36,6 @@ window.build = function (tl) {
   const fadeIn = (sel, at, dur) => tl.add(sel, { preset: 'fadeIn', at, dur: dur || 0.5 });
   const fadeOut = (sel, at, dur) => tl.add(sel, { preset: 'fadeOut', at, dur: dur || 0.4, fill: 'forwards' });
   const span = (sel, a, b, preset) => { tl.add(sel, { preset: preset || 'fadeUp', at: a, dur: 0.5 }); fadeOut(sel, b); };
-  const halo = (t) => { t.setAttribute('stroke', '#FBFBF8'); t.setAttribute('stroke-width', 10); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke-linejoin', 'round'); };
   const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   const hbit = (i, salt) => ((Math.imul(i + 1 + salt * 7919, 2654435761) >>> 11) & 1);
 
@@ -370,13 +369,13 @@ window.build = function (tl) {
   fadeOut([ch.g, bdots, cmdDot], 'c11+0.0', 0.5);
 
   /* ================= Phase E (c11-c12): the brick per memory; the rule ================= */
-  const YB = 800, X5 = 170;
+  const YB = 730, X5 = 170;
   tl.add(bwA, { kf: [{ transform: 'translate(0px,0px)' }, { transform: `translate(${X5 - BX}px,${YB - (BY + 384)}px)` }], at: 'c11+0.2', dur: 1.0, ease: 'inout' });
   const famLab = (x, name, eq, tag, cls, color) => {
     const g = P.g(s);
-    P.label(g, x, 850, name, { weight: 700, color });
-    P.label(g, x, 893, eq, { weight: 600 });
-    P.tag(g, x, 940, tag, { cls });
+    P.label(g, x, YB + 50, name, { weight: 700, color });
+    P.label(g, x, YB + 93, eq, { weight: 600 });
+    P.tag(g, x, YB + 140, tag, { cls });
     return g;
   };
   const l5 = famLab(X5, 'DDR5', '32 × 16 = 64 B', 'model', 'model', '--ddr');
@@ -398,9 +397,9 @@ window.build = function (tl) {
     famG.push(b.g, lab);
   });
   const g7 = P.g(s);
-  P.label(g7, 1470, 850, 'GDDR7', { weight: 700, color: '--gddr' });
-  P.label(g7, 1470, 893, 'four channels per chip', { weight: 600 });
-  P.tag(g7, 1470, 940, 'JEDEC via press', { cls: 'press' });
+  P.label(g7, 1470, YB + 50, 'GDDR7', { weight: 700, color: '--gddr' });
+  P.label(g7, 1470, YB + 93, 'four channels per chip', { weight: 600 });
+  P.tag(g7, 1470, YB + 140, 'JEDEC via press', { cls: 'press' });
   tl.add(g7, { preset: 'fadeUp', at: 'c11+4.2', dur: 0.5 });
   famG.push(g7);
 
@@ -416,10 +415,10 @@ window.build = function (tl) {
   fadeIn(ghost, 'c12+2.6', 0.4);
   const tR0 = T('c12+2.8');
   tl.fn(0, 1e6, (p, t) => { if (t > tR0 - 0.05) brick.reflow((t - tR0) / 2.0, 16); });
-  const beatsL = P.label(s, XC, 850, 'beats →', { color: '--muted', weight: 600 });
+  const beatsL = P.label(s, XC, YB + 50, 'beats →', { color: '--muted', weight: 600 });
   const wiresL = P.label(s, XC - 24, YB - 180, 'wires', { anchor: 'end', color: '--muted', weight: 600 });
   span(beatsL, 'c12+1.8', 'c12+3.0', 'fadeIn'); span(wiresL, 'c12+1.8', 'c12+4.4', 'fadeIn');
-  const longer = P.label(s, XC, 850, 'longer burst →', { weight: 700, color: '--ddr' });
+  const longer = P.label(s, XC, YB + 50, 'longer burst →', { weight: 700, color: '--ddr' });
   const narrow = P.label(s, XC - 24, YB - 80, 'narrower channel', { anchor: 'end', weight: 700, color: '--ddr' });
   tl.add(longer, { preset: 'fadeIn', at: 'c12+3.1', dur: 0.5 });
   tl.add(narrow, { preset: 'fadeIn', at: 'c12+4.5', dur: 0.5 });
