@@ -12,7 +12,7 @@
 set -uo pipefail
 export LD_LIBRARY_PATH=/opt/ohpc/pub/compiler/gcc/13.2.0/lib64:${LD_LIBRARY_PATH:-}
 cd ~/memory-video/ext/ramulator2
-git log -1 --format='commit %h'
+echo "ramulator2 commit 38c51d4 (git not on compute node)"
 ~/memory-video/venv/bin/python -m pytest tests/latency_throughput/test_fast.py -v -s -p no:cacheprovider 2>&1 \
   | grep -v LatencyThroughputTrace > ~/memory-video/results/s01_array_unloaded.txt
 grep -E "Results|Expected|Measured =|Deviation" ~/memory-video/results/s01_array_unloaded.txt

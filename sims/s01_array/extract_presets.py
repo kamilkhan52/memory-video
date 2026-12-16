@@ -21,6 +21,7 @@ PICKS = [
     ("DDR5", "DDR5_16Gb_x8", "DDR5_4800BN"),
     ("DDR5", "DDR5_32Gb_x8", "DDR5_6400AN"),
     ("LPDDR5", "LPDDR5_16Gb_x16", "LPDDR5_6400"),
+    ("LPDDR5", "LPDDR5_8Gb_x16", "LPDDR5_6400"),
     ("LPDDR6", "LPDDR6_16Gb_x12", "LPDDR6_10667_BL24"),
     ("GDDR6", "GDDR6_16Gb_x16", "GDDR6_14000_1350mV_double"),
     ("GDDR6", "GDDR6_16Gb_x16", "GDDR6_14000_1250mV_quad"),

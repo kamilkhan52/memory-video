@@ -22,3 +22,20 @@ Ramulator 2.1 presets at 38c51d4 (org / timing): DDR5 8–32 Gb x4/x8/x16, 3200�
 | GDDR7_28000_PAM3 | 0.571 ns | 30 → 17 ns | 90 → 51 ns | **the preset itself says "CI/smoke/regression only, not a vendor timing table"**: do not quote GDDR7 absolute latency; bandwidth-efficiency trends only, with the caveat |
 | HBM3_6400Mbps | 0.625 ns | 31 → 19.4 ns | 72 → 45 ns | plausible for HBM3; no public vendor table to check against yet |
 | HBM4_8000Mbps | 0.5 ns | 39 → 19.5 ns | 90 → 45 ns | same ns as HBM3 (array unchanged), plausible; 16000 preset is the 8000 one scaled ×2 in cycles |
+
+S01 update (2026-12-15, `docs/studies/s01_array.md`, `results/s01_array/preset_vs_source.csv`): DDR4-3200AA matches the
+Micron datasheet exactly; LPDDR5 row timings match the LPDDR4X datasheet within CK rounding and LPDDR5 8 Gb tRFC
+matches the LPDDR5X datasheet. **Wrong in the DDR5 preset:** tFAW resolves to 20 ns (64 nCK at 6400) against 32 nCK
+(10 ns) in the datasheet tables, and tRRD_S falls back to 5 ns against 8 nCK: override `nFAW=32`, `nRRDS=8` (x4/x8) in
+activation-bound runs. DDR4 16 Gb tRFC 550 vs 350 ns (conflict). GDDR7 preset = GDDR6 1.25 V numbers (placeholder).
+LPDDR6 tRP 40 ns = tACU 22 + 18 ns with tRAS 20 ns (tRC 63 ns as LPDDR5); its random-access latency (79 ns) must
+not be quoted. Unloaded latency in the simulator is within +3 to +11 % of (nRP+nRCD+nCL)·tCK for all standards.
+
+## Study models (2026-12-15)
+| Study | Tool | Rerun |
+|---|---|---|
+| S01 array timings | datasheet table + Ramulator presets | `sims/s01_array/README.md` |
+| S02 efficiency | Ramulator 2.1 sweep on Cashew (DDR5 rerun with S01 timing fix: nRRDS 8, nFAW 32 nCK) | `sbatch sims/s02_sweep.sbatch`, then `python3 sims/s02_efficiency/analyze.py` |
+| S04 energy | own IDD-based model (TN-41-01 / DRAMPower equations) + published breakdowns | `python3 sims/s04_energy/energy_model.py` |
+| S05 measuring stick | own model, validated on 43 llama.cpp measurements | `python3 sims/s05_stick/stick.py` |
+| S06 map | table from `data/memory_types.yaml` | `python3 sims/s06_map/map.py` |

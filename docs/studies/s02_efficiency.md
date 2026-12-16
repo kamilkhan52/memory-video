@@ -1,13 +1,19 @@
 # S02: how much of pins × rate do you get?
 
-**Verdict: IN (two mechanisms), refresh as a validated side number; per-bank refresh results excluded.**
+**Verdict: IN for read/write turnaround and refresh; SOFTEN for row opening (qualitative only); per-bank refresh and HBM activation-bound results excluded.**
 Differences larger than 10 % of peak, each with a mechanism we can draw:
-1. **Opening rows is the limit for scattered access.** If every 32–64 B access opens a new row (banks rotated
-   perfectly, the best case for random traffic), one channel delivers only **50 %** of its pin bandwidth for DDR5-6400
-   and LPDDR5-6400, **33 %** for an HBM3-6400 pseudo-channel and **27 %** for HBM4-8000 (no refresh, reads) `[sim]`.
-   The limit is the activation rate (tRRD, tFAW: how many rows may open per window, a power-delivery limit) against
-   how few bytes each opened row gives up. Faster pins make it worse: the array did not speed up (S01). This supports
-   scene 1.3 ("speed comes from doing more at once") and 1.2 (the array is the slow part).
+1. **Opening rows: how many rows may open per time window, times the bytes each access takes.** *(Revised after
+   S01 found the DDR5 preset's tRRD_S and tFAW twice the datasheet values; DDR5 rerun with nRRDS = 8, nFAW = 32 nCK,
+   rows marked `_S01fix`.)* If every access opens a new row and the accesses rotate perfectly over the banks (the best
+   case for scattered traffic), **DDR5-6400 still delivers 100 %** of its pin bandwidth `[sim]`: 32 banks in 8 groups
+   and a 64 B access let it open a new row every burst (four activates per 10 ns window × 64 B = the pin rate). With
+   the preset's doubled limits it delivered 50 %, which was the artifact. **LPDDR5-6400 delivers 50 %** `[sim]` (32 B per
+   access under a 20 ns window: 4 × 32 B ÷ 20 ns = 6.4 GB/s of 12.8). The HBM3/HBM4 values (33 %, 27 %) rest on
+   activation limits that public sources disagree about (S01) and are **not used**. Message for scene 1.3, if used at
+   all: many banks and bank groups exist so that the pins never wait for a row to open; the limit is the number of
+   rows the chip is allowed to open per window (a power-delivery rule, tFAW), and a narrower access hits it sooner.
+   Truly random traffic also collides in the same bank (one row cycle, ~46 ns, per access to that bank); this sweep
+   does not model that, so no number for "random access" goes on screen.
 2. **Shared read/write wires cost turnaround.** Streaming with 50 % reads delivers 82 % of peak on DDR5-6400, 76 % on
    LPDDR5, 86 % on GDDR7 (preset not vendor-timed), 64 % on HBM3 and HBM4 (no refresh) `[sim]`. Every switch of
    direction idles the bus for tWTR/tRTW. Use in scene 5.1 (a serial link is full duplex; a DDR bus is not) and,
@@ -41,12 +47,12 @@ only), HBM3_6400Mbps (16 Gb 8-high), HBM4_8000Mbps (32 Gb 8-high).
 - Mixed traffic: the earlier project found Ramulator 2 15.3 % low on mixed read/write against measurement (older
   commit). Treat the turnaround losses as an upper bound on the effect; say "up to about a fifth" for DDR5, not the
   exact number.
-- Not validated: random-access efficiency against a measurement. Real random traffic also suffers bank conflicts,
-  so the 50/33/27 % numbers are best cases; present them as "at most half" / "at most a third".
+- Not validated: random-access efficiency against a measurement; not used on screen (see finding 1).
 
 ## On screen
-- Scene 1.3: one animated bar per family: streaming ≈ full; one access per row opened ≈ half (DDR5, LPDDR5) or a
-  third (HBM3) `[sim]`, labelled "best case, one channel, Ramulator 2.1".
+- Scene 1.3 (optional, qualitative): banks taking turns keep the pins busy while each row opens; the chip may open
+  only four rows per short window, so a narrower access (LPDDR's 32 B) caps out at half the pins `[sim]`, DDR5's 64 B
+  does not.
 - Scene 5.1: DDR5 at 50 % writes ≈ 80 % of peak `[sim]` against a full-duplex serial link.
 - Scene 1.1 (optional): refresh 8 % → 11 % from 16 to 32 Gb dies `[sim]` agreeing with the datasheet arithmetic.
 

@@ -1,0 +1,41 @@
+family,preset,param,source_ns,source_tag,source,preset_ns,dev_pct,flag_gt10pct,note
+DDR4,DDR4_16Gb_x8/DDR4_3200AA,tCL,13.75,[vendor spec],S-DDR-03,13.75,+0.0,,same bin as the datasheet
+DDR4,DDR4_16Gb_x8/DDR4_3200AA,tRCD,13.75,[vendor spec],S-DDR-03,13.75,+0.0,,same bin as the datasheet
+DDR4,DDR4_16Gb_x8/DDR4_3200AA,tRP,13.75,[vendor spec],S-DDR-03,13.75,+0.0,,same bin as the datasheet
+DDR4,DDR4_16Gb_x8/DDR4_3200AA,tRAS,32.0,[vendor spec],S-DDR-03,32.50,+1.6,,same bin as the datasheet
+DDR4,DDR4_16Gb_x8/DDR4_3200AA,tRC,45.75,[model],S-DDR-03,46.25,+1.1,,same bin as the datasheet
+DDR4,DDR4_16Gb_x8/DDR4_3200AA,tCCD_S,2.5,[model],S-DDR-03,2.50,+0.0,,same bin as the datasheet
+DDR4,DDR4_16Gb_x8/DDR4_3200AA,tCCD_L,5.0,[vendor spec],S-DDR-03,5.00,+0.0,,same bin as the datasheet
+DDR4,DDR4_16Gb_x8/DDR4_3200AA,tRRD_S,2.5,[vendor spec],S-DDR-03,2.50,+0.0,,same bin as the datasheet
+DDR4,DDR4_16Gb_x8/DDR4_3200AA,tFAW,21.0,[vendor spec],S-DDR-03,21.25,+1.2,,same bin as the datasheet
+DDR4,DDR4_16Gb_x8/DDR4_3200AA,tRFC,350,[vendor spec],S-DDR-03,550.00,+57.1,FLAG,same bin as the datasheet
+DDR4,DDR4_16Gb_x8/DDR4_3200AA,tREFI,7800,[vendor spec],S-DDR-03,7800.00,+0.0,,same bin as the datasheet
+DDR5,DDR5_16Gb_x8/DDR5_6400AN,tCL,16.0,[vendor spec],S-DDR-01,14.35,-10.3,FLAG,"preset is the JEDEC AN bin (46-46-46 = 14.4 ns); datasheet part is the B bin (52-52-52 = 16 ns): tCL/tRCD/tRP gap is a bin choice, not an error"
+DDR5,DDR5_16Gb_x8/DDR5_6400AN,tRCD,16.0,[vendor spec],S-DDR-01,14.35,-10.3,FLAG,"preset is the JEDEC AN bin (46-46-46 = 14.4 ns); datasheet part is the B bin (52-52-52 = 16 ns): tCL/tRCD/tRP gap is a bin choice, not an error"
+DDR5,DDR5_16Gb_x8/DDR5_6400AN,tRP,16.0,[vendor spec],S-DDR-01,14.35,-10.3,FLAG,"preset is the JEDEC AN bin (46-46-46 = 14.4 ns); datasheet part is the B bin (52-52-52 = 16 ns): tCL/tRCD/tRP gap is a bin choice, not an error"
+DDR5,DDR5_16Gb_x8/DDR5_6400AN,tRAS,32.0,[vendor spec],S-DDR-04,32.14,+0.4,,"preset is the JEDEC AN bin (46-46-46 = 14.4 ns); datasheet part is the B bin (52-52-52 = 16 ns): tCL/tRCD/tRP gap is a bin choice, not an error"
+DDR5,DDR5_16Gb_x8/DDR5_6400AN,tRC,48.0,[model],S-DDR-01; S-DDR-04,46.49,-3.1,,"preset is the JEDEC AN bin (46-46-46 = 14.4 ns); datasheet part is the B bin (52-52-52 = 16 ns): tCL/tRCD/tRP gap is a bin choice, not an error"
+DDR5,DDR5_16Gb_x8/DDR5_6400AN,tCCD_S,2.5,[model],S-DDR-04,2.50,+0.0,,"preset is the JEDEC AN bin (46-46-46 = 14.4 ns); datasheet part is the B bin (52-52-52 = 16 ns): tCL/tRCD/tRP gap is a bin choice, not an error"
+DDR5,DDR5_16Gb_x8/DDR5_6400AN,tCCD_L,5.0,[vendor spec],S-DDR-04,4.99,-0.2,,"preset is the JEDEC AN bin (46-46-46 = 14.4 ns); datasheet part is the B bin (52-52-52 = 16 ns): tCL/tRCD/tRP gap is a bin choice, not an error"
+DDR5,DDR5_16Gb_x8/DDR5_6400AN,tRRD_S,2.5,[model],S-DDR-04,4.99,+99.6,FLAG,"preset is the JEDEC AN bin (46-46-46 = 14.4 ns); datasheet part is the B bin (52-52-52 = 16 ns): tCL/tRCD/tRP gap is a bin choice, not an error"
+DDR5,DDR5_16Gb_x8/DDR5_6400AN,tFAW,10.0,[model],S-DDR-04,19.97,+99.7,FLAG,"preset is the JEDEC AN bin (46-46-46 = 14.4 ns); datasheet part is the B bin (52-52-52 = 16 ns): tCL/tRCD/tRP gap is a bin choice, not an error"
+DDR5,DDR5_16Gb_x8/DDR5_6400AN,tRFC,295,[vendor spec],S-DDR-02; S-DDR-04,295.15,+0.1,,"preset is the JEDEC AN bin (46-46-46 = 14.4 ns); datasheet part is the B bin (52-52-52 = 16 ns): tCL/tRCD/tRP gap is a bin choice, not an error"
+DDR5,DDR5_16Gb_x8/DDR5_6400AN,tREFI,3900,[vendor spec],S-DDR-01; S-DDR-04,3900.00,+0.0,,"preset is the JEDEC AN bin (46-46-46 = 14.4 ns); datasheet part is the B bin (52-52-52 = 16 ns): tCL/tRCD/tRP gap is a bin choice, not an error"
+LPDDR4X,LPDDR5_16Gb_x16/LPDDR5_6400,tRCD,18.0,[vendor spec],S-LP-07,18.75,+4.2,,different standard (LPDDR5 preset vs LPDDR4X datasheet): row timings only
+LPDDR4X,LPDDR5_16Gb_x16/LPDDR5_6400,tRP,18.0,[vendor spec],S-LP-07,18.75,+4.2,,different standard (LPDDR5 preset vs LPDDR4X datasheet): row timings only
+LPDDR4X,LPDDR5_16Gb_x16/LPDDR5_6400,tRAS,42.0,[vendor spec],S-LP-07,42.50,+1.2,,different standard (LPDDR5 preset vs LPDDR4X datasheet): row timings only
+LPDDR4X,LPDDR5_16Gb_x16/LPDDR5_6400,tRC,60.0,[model],S-LP-07,61.25,+2.1,,different standard (LPDDR5 preset vs LPDDR4X datasheet): row timings only
+LPDDR4X,LPDDR5_16Gb_x16/LPDDR5_6400,tREFI,3906,[vendor spec],S-LP-07,3906.25,+0.0,,different standard (LPDDR5 preset vs LPDDR4X datasheet): row timings only
+LPDDR5X,LPDDR5_8Gb_x16/LPDDR5_6400,tRFC,210,[vendor spec],S-LP-06,210.00,+0.0,,"8Gb channel, as the Y52Q datasheet"
+GDDR6,GDDR6_16Gb_x16/GDDR6_14000_1350mV_double,tRC,45.0,[paper],S-ST01-01,45.03,+0.1,,
+GDDR6,GDDR6_16Gb_x16/GDDR6_14000_1350mV_double,tREFI,1900,[paper],S-ST01-01,1899.81,-0.0,,
+HBM2,HBM2_8Gb/HBM2_2400Mbps,tCL,16.0,[paper],S-HBM-12,14.16,-11.5,FLAG,"paper values are NVIDIA model parameters (S-HBM-12), not a datasheet"
+HBM2,HBM2_8Gb/HBM2_2400Mbps,tRCD,16.0,[paper],S-HBM-12,14.16,-11.5,FLAG,"paper values are NVIDIA model parameters (S-HBM-12), not a datasheet"
+HBM2,HBM2_8Gb/HBM2_2400Mbps,tRP,16.0,[paper],S-HBM-12,14.16,-11.5,FLAG,"paper values are NVIDIA model parameters (S-HBM-12), not a datasheet"
+HBM2,HBM2_8Gb/HBM2_2400Mbps,tRAS,29.0,[paper],S-ST01-02; S-HBM-12,33.32,+14.9,FLAG,"paper values are NVIDIA model parameters (S-HBM-12), not a datasheet"
+HBM2,HBM2_8Gb/HBM2_2400Mbps,tRC,45.0,[paper],S-HBM-12,47.48,+5.5,,"paper values are NVIDIA model parameters (S-HBM-12), not a datasheet"
+HBM2,HBM2_8Gb/HBM2_2400Mbps,tCCD_S,2.0,[paper],S-HBM-12,1.67,-16.5,FLAG,"paper values are NVIDIA model parameters (S-HBM-12), not a datasheet"
+HBM2,HBM2_8Gb/HBM2_2400Mbps,tCCD_L,4.0,[paper],S-HBM-12,3.33,-16.8,FLAG,"paper values are NVIDIA model parameters (S-HBM-12), not a datasheet"
+HBM2,HBM2_8Gb/HBM2_2400Mbps,tRRD_S,2.0,[paper],S-HBM-12,4.17,+108.5,FLAG,"paper values are NVIDIA model parameters (S-HBM-12), not a datasheet"
+HBM2,HBM2_8Gb/HBM2_2400Mbps,tFAW,12.0,[paper],S-HBM-12,15.83,+31.9,FLAG,"paper values are NVIDIA model parameters (S-HBM-12), not a datasheet"
+HBM2,HBM2_8Gb/HBM2_2400Mbps,tREFI,3900,[paper],S-ST01-02,3900.11,+0.0,,"paper values are NVIDIA model parameters (S-HBM-12), not a datasheet"

@@ -1,0 +1,311 @@
+# S04 energy model inputs. Every value carries a tag and a source id (docs/sources/*.md or S-ST04-nn in
+# docs/studies/s04_energy.md). Uncertain values have lo / nom / hi, where "lo" is the end that gives LOWER energy.
+# Currents in mA, voltages in V, times in ns, energies in pJ, powers in W, rates in Gb/s per pin.
+
+# ---------------------------------------------------------------------------------------------------------------
+# Datasheet currents (worst-case maxima unless noted). Read from the PDFs on 2026-12-15 (pdftotext + page render).
+# ---------------------------------------------------------------------------------------------------------------
+ddr5_16gb_revD:      # Micron 16Gb DDR5 die rev D, Rev. F 04/2024, Table 8. [vendor spec] S-DDR-01 (quotes in S-ST04-01)
+  V: {VDD: 1.1, VPP: 1.8, VDDQ: 1.1}
+  # columns: DDR5-5600, DDR5-6400. x4 and x8 share a cell where the table merges them.
+  "5600":
+    x8: {IDD0: 53, IPP0: 9, IDDQ0: 71, IDD2N: 49, IPP2N: 7, IDDQ2N: 73, IDD2P: 47, IPP2P: 7, IDDQ2P: 58,
+         IDD3N: 91, IPP3N: 8, IDDQ3N: 70, IDD4R: 218, IPP4R: 10, IDDQ4R: 218, IDD5B: 377, IPP5B: 33, IDDQ5B: 76}
+    x4: {IDD0: 53, IPP0: 9, IDDQ0: 71, IDD2N: 49, IPP2N: 7, IDDQ2N: 73, IDD2P: 47, IPP2P: 7, IDDQ2P: 58,
+         IDD3N: 91, IPP3N: 8, IDDQ3N: 70, IDD4R: 191, IPP4R: 9, IDDQ4R: 161, IDD5B: 377, IPP5B: 33, IDDQ5B: 76}
+  "6400":
+    x8: {IDD0: 53, IPP0: 9, IDDQ0: 71, IDD2N: 49, IPP2N: 7, IDDQ2N: 75, IDD2P: 47, IPP2P: 7, IDDQ2P: 58,
+         IDD3N: 92, IPP3N: 8, IDDQ3N: 72, IDD4R: 238, IPP4R: 10, IDDQ4R: 246, IDD5B: 377, IPP5B: 33, IDDQ5B: 77}
+    x4: {IDD0: 53, IPP0: 9, IDDQ0: 71, IDD2N: 49, IPP2N: 7, IDDQ2N: 75, IDD2P: 47, IPP2P: 7, IDDQ2P: 58,
+         IDD3N: 92, IPP3N: 8, IDDQ3N: 72, IDD4R: 208, IPP4R: 9, IDDQ4R: 180, IDD5B: 377, IPP5B: 33, IDDQ5B: 77}
+  timing: {tRAS: 32.0, tRP: 16.0, tREFI: 3900.0, tRFC_16Gb: 295.0, tRFC_32Gb: 410.0}
+  # tRP 16.0 ns: S-DDR-01 Table 2 (-64B bin). tRAS 32 ns: JEDEC DDR5 via Ramulator 2.1 preset DDR5_6400AN (103 tCK).
+  # tREFI 3.9 us: S-DDR-01. tRFC1 295 / 410 ns (16 / 32 Gb): S-DDR-02 (295) and Ramulator 2.1 ddr5.py (JEDEC table).
+  banks: 32
+  page_bytes: 1024   # x4 and x8: S-DDR-01 Table 1
+
+lpddr5x_y52q:        # Micron Y52Q LPDDR5X, Rev. G 05/2025, Table 16 (WT, one x16 channel of a 2-channel 16 Gb die)
+  V: {VDD1: 1.8, VDD2H: 1.05, VDD2L: 0.9, VDDQ: 0.5}       # [vendor spec] S-LP-06
+  "8533": {IDD0_1: 3.5, IDD0_2H: 40, IDD0_2L: 0.2, IDD0_Q: 0.6,
+           IDD2P_1: 1.4, IDD2P_2H: 2.3, IDD2P_2L: 0.2, IDD2P_Q: 0.6,
+           IDD2N_1: 1.3, IDD2N_2H: 28, IDD2N_2L: 0.2, IDD2N_Q: 0.6,
+           IDD3N_1: 2.7, IDD3N_2H: 35, IDD3N_2L: 0.2, IDD3N_Q: 0.6,
+           IDD4R_1: 16, IDD4R_2H: 382, IDD4R_2L: 0.2, IDD4R_Q: 121,
+           IDD5_1: 14, IDD5_2H: 124, IDD5_2L: 0.2, IDD5_Q: 0.6}
+  "9600": {IDD0_1: 3.5, IDD0_2H: 40, IDD0_2L: 0.2, IDD0_Q: 0.6,
+           IDD2P_1: 1.4, IDD2P_2H: 2.3, IDD2P_2L: 0.2, IDD2P_Q: 0.6,
+           IDD2N_1: 1.3, IDD2N_2H: 28, IDD2N_2L: 0.2, IDD2N_Q: 0.6,
+           IDD3N_1: 2.7, IDD3N_2H: 35, IDD3N_2L: 0.2, IDD3N_Q: 0.6,
+           IDD4R_1: 17, IDD4R_2H: 416, IDD4R_2L: 0.2, IDD4R_Q: 121.5,
+           IDD5_1: 14, IDD5_2H: 124, IDD5_2L: 0.2, IDD5_Q: 0.6}
+  # IDD4R_Q is "reference only. Typical value. Output load = 5pF; RON = 40 ohms; TC = 25C" (note 4); all others max.
+  timing: {tRAS: 42.0, tRP: 18.0, tREFI: 3906.0, tRFCab: 210.0}
+  # tRFCab 210 ns: S-LP-06 Table 5 (8 Gb channel). tRAS 42 / tRPpb 18 ns: JESD209-5B via Ramulator 2.1 LPDDR5_6400
+  # preset (34 and 15 tCK at 1.25 ns; rounded to the JEDEC ns values). tREFI 3.906 us: JESD209-5B via Ramulator 2.1.
+  banks: 16
+  page_bytes: 2048   # S-LP-06 (2 KB page)
+  gb_per_channel_die: 1.0   # 16 Gb die = 2 x 8 Gb channels (S-LP-06)
+
+# ---------------------------------------------------------------------------------------------------------------
+# Uncertain parameters (lo = lower-energy end).
+# ---------------------------------------------------------------------------------------------------------------
+params:
+  idd_typ_factor:
+    lo: 0.5
+    nom: 0.75
+    hi: 1.0
+    unit: "fraction of datasheet maximum"
+    tag: "[estimate]"
+    src: "S-LP-08 vs S-DDR-01"
+    note: >-
+      Datasheet IDD values are worst-case PVT maxima. Micron's measured 1-beta DDR5-5600 x8 currents (IDD0 32,
+      IDD2N 23 mA, S-LP-08) are 0.60 and 0.47 of the 16Gb rev D maxima (53, 49 mA, S-DDR-01). Applied to every
+      datasheet-maximum current (not to LPDDR5X IDD4RQ, which is already typical).
+  ddr5_bankwise_rho:
+    lo: 0.05
+    nom: 0.025
+    hi: 0.0
+    unit: "-"
+    tag: "[model]"
+    src: "S-ST04-02 (DRAMPower 5 core_calculation_DDR5.cpp)"
+    note: >-
+      DRAMPower 5 bank-wise background factor. The DDR5 table has IDD3N (92, all banks open) > IDD0 (53), so the
+      classic TN-41-01 form (rho = 1) gives a negative activate energy. E_act >= 0 requires rho < 0.11; we bracket 0..0.05.
+  lpddr5x_bankwise_rho:
+    lo: 1.0
+    nom: 0.5
+    hi: 0.0
+    unit: "-"
+    tag: "[model]"
+    src: "S-ST04-02"
+    note: "rho = 1 is the classic Micron TN-41-01 / DRAMPower 4 form; rho = 0 charges only 1/B of (IDD3N-IDD2N) to the open bank."
+  lpddr5x_ioq_factor_onpkg:
+    lo: 0.5
+    nom: 0.75
+    hi: 1.0
+    unit: "x IDD4RQ (5 pF typical)"
+    tag: "[estimate]"
+    src: "S-LP-06 note 4"
+    note: "On-package load is a few pF, below the 5 pF test load; the fixed serializer/pre-driver part does not shrink."
+  lpddr5x_ioq_factor_module:
+    lo: 0.8
+    nom: 1.0
+    hi: 1.2
+    unit: "x IDD4RQ"
+    tag: "[estimate]"
+    src: "S-LP-06 note 4"
+    note: "Connector + board trace: about the 5 pF test load."
+  zero_one_fraction:
+    lo: 0.35
+    nom: 0.42
+    hi: 0.5
+    unit: "fraction of bits at the current-drawing level"
+    tag: "[estimate]"
+    src: "mechanism (POD draws on 0s, LVSTL VSS-terminated on 1s); DBI caps it at 0.5"
+    note: "Random data 0.5; data-bus inversion and typical data lower it."
+  active_bg_frac:
+    lo: 0.25
+    nom: 0.6
+    hi: 1.0
+    unit: "share of (IDD3N - IDD2N) paid by the rank being accessed"
+    tag: "[estimate]"
+    src: "IDD3N is all banks open (S-DDR-01, S-LP-06); in streaming only a few banks are open"
+  idle_mix:
+    lo: 0.0
+    nom: 0.5
+    hi: 1.0
+    unit: "0 = idle ranks/dies in precharge power-down (IDD2P), 1 = precharge standby (IDD2N)"
+    tag: "[estimate]"
+    src: "controller policy; S-DDR-01 and S-LP-06 IDD2P / IDD2N"
+  ddr5_ron_ohm: {val: 34, unit: ohm, tag: "[JEDEC]", src: "DDR5 default driver impedance (JESD79-5 via S-DDR-01 RZQ/7=34 ohm option); [estimate] that it is used"}
+  ddr5_rtt_ohm:
+    lo: 60
+    nom: 48
+    hi: 40
+    unit: ohm
+    tag: "[estimate]"
+    src: "typical host ODT settings for POD (40-60 ohm)"
+  lp5x_ron_ohm: {val: 40, unit: ohm, tag: "[vendor spec]", src: "S-LP-06 IDD4RQ test condition RON = 40 ohm"}
+  lp5x_rtt_ohm:
+    lo: 60
+    nom: 48
+    hi: 40
+    unit: ohm
+    tag: "[estimate]"
+    src: "VSS ODT (S-LP-06 'Programmable VSS ODT'); value assumed"
+  lp5x_onpkg_odt_on:
+    lo: 0
+    nom: 0.5
+    hi: 1
+    unit: "0 = ODT off, 1 = on"
+    tag: "[estimate]"
+    src: "S-LP-06: VDDQ 0.3 V allowed with ODT off at low speed; at 8.5-9.6 Gb/s ODT is assumed on in the hi case"
+  rcd_power_w:
+    lo: 0.5
+    nom: 0.9
+    hi: 1.5
+    unit: W per RDIMM
+    tag: "[estimate]"
+    src: "S-ST04-04 (RG5R256: 2 channels, PLL, two copies of 14-bit CA + CS); no public power figure"
+    note: >-
+      Physics: ~64 CA/CS outputs at 1.6 Gb/s, 25 % toggle, ~7.5 pF each at 1.1 V (~0.25 W) + CA termination
+      at the DRAMs (~0.5 W) + 4 differential clock outputs, PLL and receivers (~0.2-0.3 W).
+  vr_efficiency:
+    lo: 0.92
+    nom: 0.88
+    hi: 0.85
+    unit: "-"
+    tag: "[estimate]"
+    src: "S-ST04-03 (TPS53830: one PMIC makes VDD, VDDQ, VPP from 4.5-15 V on the DIMM); no public efficiency curve found"
+    note: "12 V to ~1 V multiphase buck at 1-10 A. Applied to every family (on-module PMIC for DDR5; board VRs elsewhere)."
+  host_phy_ddr5_pj:
+    lo: 1.5
+    nom: 2.5
+    hi: 4.0
+    unit: pJ/bit
+    tag: "[estimate]"
+    src: "S-XC-01 (GDDR5 system 14.0) - S-XC-07 (GDDR5X device 8.0) = ~6 pJ/bit host side in the GDDR5 era; x (1.1/1.5)^2 for 1.1 V and a newer node"
+    note: "Host PHY (TX/RX, clocking, equalisation), excluding termination (computed separately) and controller logic."
+  host_phy_lp5x_pj:
+    lo: 0.6
+    nom: 1.0
+    hi: 1.5
+    unit: pJ/bit
+    tag: "[estimate]"
+    src: "decode-chassis tech_envelope lpddr_subsystem_energy note ('Host PHY alone ~0.6-1.5 pJ/bit (repo estimate)')"
+  host_phy_gddr_pj:
+    lo: 2.0
+    nom: 3.5
+    hi: 5.0
+    unit: pJ/bit
+    tag: "[estimate]"
+    src: "S-XC-01 - S-XC-07 (~6 pJ/bit host side, GDDR5 era); lower for newer nodes; PAM3 adds equalisation"
+  host_phy_hbm3e_pj:
+    lo: 0.5
+    nom: 0.63
+    hi: 0.8
+    unit: pJ/bit
+    tag: "[vendor spec]"
+    src: "S-XC-05 (GUC: HBM3E PHY 6 W at 1.2 TB/s = 0.63 pJ/bit); band [estimate]"
+  host_phy_hbm2_pj:
+    lo: 0.3
+    nom: 0.5
+    hi: 0.8
+    unit: pJ/bit
+    tag: "[estimate]"
+    src: "S-XC-05 scaled; S-XC-01 counts 0.3 pJ/bit for the interposer I/O (DRAM side + wire)"
+  # --- HBM ---
+  hbm2_act_pj_per_row: {val: 909, unit: "pJ per 1 KB row", tag: "[paper]", src: "S-XC-01 Table 3"}
+  hbm2_datapath_pj:
+    lo: 2.24
+    nom: 2.46
+    hi: 2.68
+    unit: pJ/bit
+    tag: "[paper]"
+    src: "S-XC-01: 2.24 at actual GPU toggle rates; Table 3 1.51 + 1.17 = 2.68 at 50 % toggle"
+  hbm2_io_pj:
+    lo: 0.3
+    nom: 0.55
+    hi: 0.8
+    unit: pJ/bit
+    tag: "[paper]"
+    src: "S-XC-01: 0.3 at actual toggle rates; Table 3 0.80 at 50 % toggle"
+  hbm2_bg_w_per_stack:
+    lo: 0.3
+    nom: 0.7
+    hi: 1.5
+    unit: W per stack (standby + refresh)
+    tag: "[estimate]"
+    src: "S-XC-04 (Olgun): measured HBM2 idle IDD2N ~0.27 A per chip at 1.2 V, 1.2 Gb/s; hi end allows 2 Gb/s, refresh, VPP"
+  hbm3e_act_nj_per_row:
+    lo: 0.91
+    nom: 1.35
+    hi: 1.8
+    unit: "nJ per 1 KB row (pseudo-channel)"
+    tag: "[model]"
+    src: "lo: S-XC-01 909 pJ (HBM2); hi: S-XC-04 (IDD0 - IDD2N/3N) 30.5-40.8 mA per pseudo-channel (~36 mA at 6.4 Gb/s) x tRC 45 ns x 1.1 V"
+  hbm3e_datapath_io_pj:
+    lo: 2.54
+    nom: 3.0
+    hi: 3.48
+    unit: pJ/bit (bank -> TSV -> base die -> interposer, DRAM side)
+    tag: "[model]"
+    src: "HBM2 values of S-XC-01 (2.24 + 0.30 actual toggles; 2.68 + 0.80 at 50 % toggle) carried to HBM3E unchanged"
+    note: "Bottom-up guess; validation shows HBM3E needs more (see study). The calibrated variant replaces it."
+  hbm3e_idle_w_6stacks:
+    lo: 35
+    nom: 38.5
+    hi: 45
+    unit: W for 6 stacks (idle + refresh, measured on H200)
+    tag: "[paper]"
+    src: "S-XC-04 Fig. 22 right, H200 bar read from the figure (~38-39 W, error bar ~35-45 W)"
+  hbm3e_meas_w: {val: 248, unit: W, tag: "[paper]", src: "S-XC-04: 248 W average, high-throughput read microbenchmark, 3 x H200"}
+  hbm3e_meas_tbps: {val: 4.52, unit: TB/s, tag: "[paper]", src: "S-XC-04: 4.52 TB/s measured, 94 % of 4.8"}
+  hbm3e_meas_bytes_per_act: {val: 128, unit: B, tag: "[paper]", src: "S-XC-04 footnote 15: four reads to consecutive columns per activate (32 B each)"}
+  # --- GDDR (published device figures; no public IDD table) ---
+  gddr6_device_pj:
+    lo: 5.5
+    nom: 6.5
+    hi: 7.5
+    unit: pJ/bit (device, average at full bandwidth)
+    tag: "[vendor spec via press] / [paper]"
+    src: "S-XC-07 (Micron 7.5, snippet only); S-GD-24 (5.5, secondary citing TN-ED-03)"
+  gddr7_device_pj:
+    lo: 4.0
+    nom: 5.0
+    hi: 6.5
+    unit: pJ/bit
+    tag: "[estimate]"
+    src: "gddr.md: no absolute GDDR7 figure; GDDR6 7.5 less vendor-claimed gains (S-GD-05, S-GD-20)"
+  gddr_bg_share_full:
+    lo: 0.15
+    nom: 0.25
+    hi: 0.35
+    unit: "fraction of device power at full bandwidth that is standby + refresh"
+    tag: "[estimate]"
+    src: "no public GDDR6/7 IDD table; HBM3E idle/load = 38.5/248 = 0.16 (S-XC-04); DDR5 model 0.3-0.5"
+  gddr_core_share_dyn:
+    lo: 0.35
+    nom: 0.45
+    hi: 0.55
+    unit: "fraction of the dynamic device energy on core rails"
+    tag: "[estimate]"
+    src: "DDR5 x16 6400 datasheet split: (IDD4R-IDD3N) 2.7 pJ/bit core vs (IDDQ4R-IDDQ3N) 3.5 pJ/bit I/O = 0.44 core (S-DDR-01)"
+  # --- CXL ---
+  serdes_pj:
+    lo: 5.0
+    nom: 5.5
+    hi: 6.0
+    unit: pJ/bit (TX + RX + PLL, one lane end to end)
+    tag: "[vendor spec]"
+    src: "S-BX-21 (OpenCAPI/OMI 32 Gb/s PHY target 5-6 pJ/b); S-XC-10 (112G LR 4.5-6.5)"
+  cxl_flit_overhead:
+    lo: 1.06
+    nom: 1.15
+    hi: 1.25
+    unit: "link bits per payload bit"
+    tag: "[estimate]"
+    src: "CXL 68 B flit carries 64 B (1.06); headers, requests and credits raise it"
+  cxl_ctrl_logic_w:
+    lo: 3.0
+    nom: 6.0
+    hi: 10.0
+    unit: W (controller core logic, excl. PHYs)
+    tag: "[estimate]"
+    src: "no public figure; cross-checked against CZ120 module power 27/31 W (S-BX-09) in the study"
+  cxl_module_w:
+    lo: 27
+    nom: 29
+    hi: 31
+    unit: W (128 / 256 GB module, typical)
+    tag: "[vendor spec via press]"
+    src: "S-BX-09 (Micron CZ120: 36 GB/s with 2:1 read/write; power typical 27 W / 31 W)"
+  cxl_module_gbps: {val: 36, unit: GB/s, tag: "[vendor spec via press]", src: "S-BX-09"}
+
+# ---------------------------------------------------------------------------------------------------------------
+# Utilization (fraction of peak data bandwidth) per pattern.
+# ---------------------------------------------------------------------------------------------------------------
+loads:
+  stream_high: 1.0     # "100 % of peak"; S02: 92 % with refresh (DDR5) - we keep 1.0 as the stated idealisation
+  random_high: 0.5     # S02 [sim]: one access per opened row delivers at most ~0.46-0.50 (DDR5, LPDDR5)
+  low: 0.1

@@ -1,0 +1,10 @@
+family,label,tRCD_ns,tCL_ns,tRP_ns,tRAS_ns,tRC_ns,tFAW_ns,tRFC_ns,tREFI_ns,page_B,banks,bank_groups,channel_bits,burst,atom_B,row_timing_basis,scene_1_2_bars
+DDR4,DDR4-3200 22-22-22 (x8),13.75,13.75,13.75,32.0,45.75,21.0,350,7800,1024,16,4,64,8,64,model/vendor spec,"tRCD,tRC"
+DDR5,DDR5-6400 52-52-52 (x8),16.0,16.0,16.0,32.0,48.0,10.0,295,3900,1024,32,8,32,16,64,model/vendor spec,"tRCD,tRC"
+LPDDR4X,LPDDR4X-4267 (x16 ch),18.0,16.9,18.0,42.0,60.0,30.0,280,3906,2048,8,,16,16,32,model/vendor spec,"tRCD,tRC"
+LPDDR5X,LPDDR5/5X (x16 ch),18.0,21.25,18.0,42.0,60.0,20.0,210,3906,2048,16,4,16,16,32,sim preset,none (or label as simulator preset)
+GDDR6,GDDR6 (x16 ch),15.4,,15.4,30.2,45.0,,,1900,2048,16,,16,16,32,paper/sim preset,tRC only
+GDDR7,GDDR7 (x8 ch),,,,,,,,,,,,8,32,32,none public,none
+HBM2,HBM2 (pseudo-channel),16.0,16.0,16.0,29.0,45.0,12.0,220,3900,1024,16,,64,4,32,paper,"tRCD,tRC (tRCD whisker 12-16)"
+HBM3,HBM3/3E (pseudo-channel),19.4,12.5,16.25,28.1,45.0,15.0,,3900,,16,4,32,8,32,sim preset,none
+HBM4,HBM4 (pseudo-channel),19.5,,16.5,28.5,45.0,,,,,16,2,32,,32,sim preset,none

@@ -38,6 +38,11 @@ CONFIGS = {
     "HBM4-8000_32Gb_8Hi": ("HBM4", "HBM4_32Gb_8Hi", "HBM4_8000Mbps", "HBM34", 16, 32,
                            {"read_buffer_size": 64, "write_buffer_size": 64}),
 }
+# Timing overrides from S01 (datasheet S-DDR-04): DDR5 tRRD_S = 8 nCK and tFAW = 32 nCK (x4/x8); the preset's fallback
+# gives 16 and 64 nCK at 6400 (2x too long), which makes activation-bound traffic too pessimistic.
+OVERRIDES = {"DDR5-6400AN_16Gb_x8_S01fix": {"nRRDS": 8, "nFAW": 32}, "DDR5-6400AN_32Gb_x8_S01fix": {"nRRDS": 8, "nFAW": 32}}
+CONFIGS["DDR5-6400AN_16Gb_x8_S01fix"] = CONFIGS["DDR5-6400AN_16Gb_x8"]
+CONFIGS["DDR5-6400AN_32Gb_x8_S01fix"] = CONFIGS["DDR5-6400AN_32Gb_x8"]
 PATTERNS = ("rowhit", "rowmiss")
 READ_RATIOS = (100, 75, 50)
 REFRESH = ("none", "allbank", "perbank")
@@ -51,7 +56,7 @@ def run_point(name, pattern, rr, refresh):
     from tests.latency_throughput.utils.spec import resolve_spec
 
     dcls, org, timing, ctrl_name, fcr, scls, kw = CONFIGS[name]
-    dram = getattr(ramulator.dram, dcls)(org_preset=org, timing_preset=timing)
+    dram = getattr(ramulator.dram, dcls)(org_preset=org, timing_preset=timing, **OVERRIDES.get(name, {}))
     layout = extract_dram_layout(dram)
     frontend = ramulator.frontend.LatencyThroughputTrace(
         clock_ratio=fcr, nop_counter=1, num_probe_requests=0, num_streaming_requests=N_REQ,
@@ -76,11 +81,13 @@ def run_point(name, pattern, rr, refresh):
     cfg = {"name": name, "dram_class": dcls, "org_preset": org, "timing_preset": timing,
            "controller_class": ctrl_name, "frontend_clock_ratio": fcr, "stream_cls": scls}
     spec = resolve_spec(cfg)
+    tim = dram.resolve()[1] if hasattr(dram, "resolve") else {}
     keep = {k: v for k, v in c.items() if not isinstance(v, (dict, list))}
     return {"name": name, "pattern": pattern, "read_ratio": rr, "refresh": refresh,
             "throughput_GBps": c["total_throughput_MBps"] / 1000.0,
             "peak_GBps": spec.max_theoretical_throughput, "bytes_per_req": spec.bytes_per_req,
-            "tCK_ns": spec.tCK_ns, "controller": keep}
+            "tCK_ns": spec.tCK_ns, "controller": keep,
+            "timings": {k: tim.get(k) for k in ("nRRDS", "nRRDL", "nFAW", "nRCD", "nRP", "nRFC", "nREFI") if k in tim}}
 
 
 def job(args):

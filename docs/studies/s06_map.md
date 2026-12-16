@@ -6,7 +6,7 @@ notes' late-2026 prices are partly search snippets and the web-search budget was
 ## Finding: one number sorts the families, "seconds to read all of it once"
 Per processor, capacity ÷ bandwidth falls into separate bands by family `[model]` (from the sourced table):
 accelerators with HBM and graphics cards with GDDR read their whole memory in **0.02–0.05 s**; machines with LPDDR
-on the package or on SOCAMM in **0.2–1.3 s**; a DDR5 server socket at full capacity in **5–10 s**; a CXL add-in card
+on the package or on SOCAMM in **0.2–1.3 s**; a DDR5 or MRDIMM server socket at full capacity in **2.5–10 s**; a CXL add-in card
 (52 GB/s for 2–4 TB) in **40–80 s**. Each family sits on its own diagonal of the map. This gives Act 6 its closing
 chart and connects to the measuring stick (S05: reading 70 GB once is the time per token). Proposed for scene 6.3:
 the map with diagonal lines labelled "0.01 s, 0.1 s, 1 s, 10 s to read everything once".
