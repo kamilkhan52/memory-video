@@ -37,7 +37,7 @@ def fig_ddr4():
             lo, med, hi = np.percentile(m, [10, 50, 90], axis=0)
             ax.errorbar(x + off, med, yerr=[med - lo, hi - med], fmt="s", color=col, capsize=4,
                         label=f"model, ODT {'fixed' if var == 'fixed' else 'per population'}: median, p10-p90")
-            ax.plot(x + off, m[0], "x", color=col, ms=9, label="  nominal parameter set")
+            ax.plot(x + off, m[0], "x", color=col, ms=9, label=f"  nominal set, ODT {'fixed' if var == 'fixed' else 'per population'}")
         ax.axhline(0, color="0.6", lw=0.8)
         ax.set_xticks(x); ax.set_xlabel("DIMMs per channel"); ax.set_title(title, fontsize=11)
     axs[0].set_ylabel("read margin to mask at 2400 MT/s (mV)")
