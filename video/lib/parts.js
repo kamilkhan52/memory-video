@@ -103,6 +103,10 @@
  *        mrcd, mrcdLab, buffers:[{g, x, y}], bufY0, bufY1, x0, x1, y0, y1}: THE MRDIMM, front view (P.module look):
  *        two rank rows, the MRCD in the centre, ten data buffers (P.dbGlyph mark) along the edge, each wired to one
  *        chip of each rank (separate wires: both ranks work at once)
+ * Added with s3_2 "Three levels" (own block at the end of this file, documented there; absolute coordinates):
+ *   P.levelEye(parent, x, y, {w, h, levels, color, traces, seed, noise}) -> {g, box, traces[], openings[], ruler, set(n), D,
+ *        spacing, lv(k)}: THE MULTI-LEVEL EYE (P.marginEye look) with 2, 3 or 4 evenly spaced levels at the same swing
+ *        (swing per decision exactly 1, 1/2, 1/3); set(n) adds the same noise band to every eye of the same h
  * Caution: a CSS transform (every anim.js preset except fadeIn/fadeOut/dim/wipe*) REPLACES an SVG transform
  * attribute. Groups placed with transform="translate(...)" (P.cell, P.chip, P.stack, P.module, ...) must be animated
  * with opacity-only presets, or wrapped in a plain <g> that carries the animation.
@@ -2042,5 +2046,74 @@
       return { g: bg, x: cx, y: (bufY0 + bufY1) / 2 };
     });
     return { g, cols, ranks, rankLab, mrcd, mrcdLab, buffers, bufY0, bufY1, x0: x, x1: x + W, y0: y, y1: y + H };
+  };
+})();
+
+/* ---- Added with s3_2 "Three levels" (absolute coordinates; no transform attribute on any returned group; additive) --
+ * THE MULTI-LEVEL EYE (NRZ / PAM3 / PAM4 side by side, same total swing):
+ *   P.levelEye(parent, x, y, {w, h, levels, color, traces, seed, noise}) -> {g, box, traces[], openings[], ruler, set(n),
+ *        D, spacing, lv(k)}
+ *        The eye in P.marginEye's look (white box, rails at 12 % / 88 % of h, thin translucent traces with the same
+ *        transition shape, dashed ink openings, ink ruler with arrow heads) but with `levels` signal levels evenly
+ *        spaced between the rails, so the swing per decision is exactly D / (levels - 1): NRZ 1, PAM3 1/2, PAM4 1/3 of
+ *        the same swing D (draw all three with the same h). Every 3-symbol sequence is drawn `traces` times (time
+ *        jitter only). set(n): noise band half-width as a share of D, the same absolute amount for every eye drawn with
+ *        the same h (0 = ideal: traces exactly on the levels; rail levels spread inward only, inner levels both ways);
+ *        each opening and the ruler (on the top opening) follow the clear gap spacing - 2 n D. Call set() from ONE
+ *        tl.fn. Pieces start visible; fade box, traces, openings and ruler in yourself.
+ */
+(function () {
+  const P = window.P, el = P.el, col = P.col;
+  P.levelEye = function (parent, x, y, o) {
+    o = o || {};
+    const w = o.w || 240, h = o.h || 180, L = o.levels || 2, c = col(o.color || '--gddr'), K = o.traces || 3;
+    const ink = col('--ink');
+    const g = el('g', { id: o.id, class: o.cls || 'leveleye' }, parent);
+    const box = el('rect', { x, y, width: w, height: h, fill: '#ffffff', stroke: col('--grid'), 'stroke-width': 2, rx: 6 }, g);
+    const top = y + h * 0.12, bot = y + h * 0.88, D = bot - top, sp = D / (L - 1);
+    const lv = (k) => bot - k * sp;
+    let seed = o.seed || 13;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+    const tr = (x0, y0, y1, jx) => `C${x0 + w * 0.1 + jx},${y0} ${x0 + w * 0.1 + jx},${y1} ${x0 + w * 0.2 + jx},${y1}`;
+    const tg = el('g', { class: 'traces' }, g);
+    const traces = [], tdat = [];
+    for (let a = 0; a < L; a++) for (let b = 0; b < L; b++) for (let cc = 0; cc < L; cc++) for (let k = 0; k < K; k++) {
+      // u in [0, 1]: depth into the noise band; s: side (rails spread inward only)
+      const side = (q) => (q === 0 ? -1 : q === L - 1 ? 1 : (rnd() > 0 ? 1 : -1));
+      const d = { a, b, c: cc, ua: Math.pow(rnd() + 0.5, 1.4), ub: K > 1 ? k / (K - 1) : 1, uc: Math.pow(rnd() + 0.5, 1.4),
+        sa: side(a), sb: side(b), sc: side(cc), j1: rnd() * w * 0.05, j2: rnd() * w * 0.05 };
+      d.p = el('path', { d: '', fill: 'none', stroke: c, 'stroke-width': 2, opacity: 0.4, class: 'trace' }, tg);
+      tdat.push(d); traces.push(d.p);
+    }
+    const openings = [];
+    for (let k = 0; k < L - 1; k++) openings.push(el('ellipse', { cx: x + w / 2, cy: lv(k) - sp / 2, rx: w * 0.2, ry: 2,
+      fill: '#ffffff', 'fill-opacity': 0.75, stroke: ink, 'stroke-width': 3, 'stroke-dasharray': '6 5', class: 'opening' }, g));
+    const ruler = el('g', { class: 'eyeruler' }, g);
+    const rx = x + w / 2;
+    const rl = el('line', { x1: rx, y1: 0, x2: rx, y2: 0, stroke: ink, 'stroke-width': 3 }, ruler);
+    const t1 = el('line', { x1: rx - 22, y1: 0, x2: rx + 22, y2: 0, stroke: ink, 'stroke-width': 3 }, ruler);
+    const t2 = el('line', { x1: rx - 22, y1: 0, x2: rx + 22, y2: 0, stroke: ink, 'stroke-width': 3 }, ruler);
+    const a1 = el('path', { d: '', fill: ink }, ruler), a2 = el('path', { d: '', fill: ink }, ruler);
+    const api = {
+      g, box, traces, openings, ruler, D, spacing: sp, lv,
+      set(n) {
+        const nb = Math.max(0, n) * D;
+        const yv = (q, u, sgn) => lv(q) - sgn * u * nb;       // sgn +1 = upward (toward smaller y)
+        for (const d of tdat) {
+          const ya = yv(d.a, d.ua, d.sa), yb = yv(d.b, d.ub, d.sb), yc = yv(d.c, d.uc, d.sc);
+          d.p.setAttribute('d', `M${x},${ya} L${x + w * 0.1},${ya} ${tr(x + w * 0.1, ya, yb, d.j1)} L${x + w * 0.7},${yb} ` +
+            `${tr(x + w * 0.7, yb, yc, d.j2)} L${x + w},${yc}`);
+        }
+        const gap = Math.max(0, sp - 2 * nb);
+        openings.forEach((e) => e.setAttribute('ry', Math.max(2, gap / 2)));
+        const yB = lv(L - 2) - nb, yT = lv(L - 1) + nb, ah = Math.min(10, gap / 3);
+        rl.setAttribute('y1', yT + ah); rl.setAttribute('y2', yB - ah);
+        t1.setAttribute('y1', yT); t1.setAttribute('y2', yT); t2.setAttribute('y1', yB); t2.setAttribute('y2', yB);
+        a1.setAttribute('d', `M${rx},${yT} L${rx - 7},${yT + ah} L${rx + 7},${yT + ah} Z`);
+        a2.setAttribute('d', `M${rx},${yB} L${rx - 7},${yB - ah} L${rx + 7},${yB - ah} Z`);
+      },
+    };
+    api.set(o.noise || 0);
+    return api;
   };
 })();
