@@ -1468,8 +1468,8 @@
     // drawn inner edge is exactly the stated opening; the box never overflows
     const traces = [];
     for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) for (let cc = 0; cc < 2; cc++) for (let k = 0; k < K; k++) {
-      const nb = K > 1 ? k / (K - 1) : 0;
-      traces.push({ a, b, c: cc, na: rnd() + 0.5, nb, nc: rnd() + 0.5, j1: rnd() * w * 0.05, j2: rnd() * w * 0.05,
+      const nb = K > 1 ? Math.pow(k / (K - 1), 1.6) : 0;   // denser near the rail, a few traces at the inner edge
+      traces.push({ a, b, c: cc, na: Math.pow(rnd() + 0.5, 1.6), nb, nc: Math.pow(rnd() + 0.5, 1.6), j1: rnd() * w * 0.05, j2: rnd() * w * 0.05,
         p: el('path', { d: '', fill: 'none', stroke: c, 'stroke-width': 2, opacity: 0.3, class: 'trace' }, g) });
     }
     const tr = (x0, y0, y1, jx) => `C${x0 + w * 0.1 + jx},${y0} ${x0 + w * 0.1 + jx},${y1} ${x0 + w * 0.2 + jx},${y1}`;
@@ -1478,13 +1478,17 @@
     const rl = el('line', { x1: rx, y1: 0, x2: rx, y2: 0, stroke: ink, 'stroke-width': 3 }, ruler);
     const t1 = el('line', { x1: rx - 30, y1: 0, x2: rx + 30, y2: 0, stroke: ink, 'stroke-width': 3 }, ruler);
     const t2 = el('line', { x1: rx - 30, y1: 0, x2: rx + 30, y2: 0, stroke: ink, 'stroke-width': 3 }, ruler);
+    // the opening as in P.eye (dashed ink ellipse over the flat middle, where no trace crosses), under the ruler
+    const openEl = el('ellipse', { cx: x + w / 2, cy: y + h / 2, rx: w * 0.2, ry: 2, fill: '#ffffff', 'fill-opacity': 0.75,
+      stroke: ink, 'stroke-width': 3, 'stroke-dasharray': '6 5', class: 'opening' }, g);
+    g.insertBefore(openEl, ruler);
     const a1 = el('path', { d: '', fill: ink }, ruler), a2 = el('path', { d: '', fill: ink }, ruler);
     const readout = P.label(g, x + w / 2, y + h + 50, '', { anchor: 'middle', size: 38, weight: 600, mono: true, color: '--ink' });
     const api = {
       g, readout, ruler,
       opening(mv) { return D * Math.max(0, Math.min(1, mv / full)); },
       set(mv) {
-        const op = api.opening(mv), spread = D - op;
+        const op = api.opening(mv), spread = (D - op) / 2;          // each band's depth inward from its rail
         for (const t of traces) {
           const yl = (k, u) => lv(k) + (k ? 1 : -1) * u * spread;
           const ya = yl(t.a, t.na), yb = yl(t.b, t.nb), yc = yl(t.c, t.nc);
@@ -1496,6 +1500,7 @@
         t1.setAttribute('y1', yT); t1.setAttribute('y2', yT); t2.setAttribute('y1', yB); t2.setAttribute('y2', yB);
         a1.setAttribute('d', `M${rx},${yT} L${rx - 8},${yT + ah} L${rx + 8},${yT + ah} Z`);
         a2.setAttribute('d', `M${rx},${yB} L${rx - 8},${yB - ah} L${rx + 8},${yB - ah} Z`);
+        openEl.setAttribute('ry', Math.max(2, op / 2));
         readout.textContent = mv.toFixed(o.dec || 0) + ' mV';
       },
     };

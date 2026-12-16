@@ -46,7 +46,9 @@ window.build = function (tl) {
   const front = P.g(s, { id: 'front' });
   const mod = P.module(front, MX, MY, { w: 1200, h: 230, chips: 18, chipW: 44, chipH: 100, rcd: true, db: true });
   const chips = Array.from(mod.querySelectorAll('.mchip')).map((r) => ({ r, x: +r.getAttribute('x') + 22, y: 124 }));
-  const dbs = P.moduleBuffers(mod, { s: 14 });                // 9 buffers, each between chips 2k and 2k+1
+  // the middle buffer serves chips 8 and 9, which sit either side of the RCD: centre it under the RCD
+  { const r = mod.querySelectorAll('.mdb')[4]; r.setAttribute('x', (chips[8].x + chips[9].x) / 2 - 26); }
+  const dbs = P.moduleBuffers(mod, { s: 14 });                // 9 buffers, buffer k serves chips 2k and 2k+1
   const dbParts = dbs.map((d) => { const g = P.g(mod); g.appendChild(d.rect); g.appendChild(d.glyph); return g; });
   dbParts.forEach((g) => { g.style.transformBox = 'fill-box'; g.style.transformOrigin = '50% 50%'; });
   // data lines on the module: direct (RDIMM) and through the buffers (LRDIMM); local coords of the module group
@@ -54,37 +56,41 @@ window.build = function (tl) {
   const direct = P.g(mod, { class: 'direct' }), viaDB = P.g(mod, { class: 'viadb' });
   mod.insertBefore(direct, mod.querySelector('.mchip')); mod.insertBefore(viaDB, mod.querySelector('.mchip'));
   const dLines = chips.map((c) => el('line', { x1: c.x, y1: c.y, x2: c.x, y2: FY, stroke: ddrL, 'stroke-width': 4 }, direct));
-  const bLines = [];
-  dbs.forEach((d, k) => {
-    bLines.push(el('line', { x1: d.x, y1: d.y + 12, x2: d.x, y2: FY, stroke: ddrL, 'stroke-width': 4 }, viaDB));
-    [chips[2 * k], chips[2 * k + 1]].forEach((c, q) => el('path', { d: `M${d.x + (q ? 14 : -14)},${d.y - 12} L${c.x},${c.y}`,
-      stroke: ddrL, 'stroke-width': 4, fill: 'none' }, viaDB));
+  // route of chip i through its buffer: A = edge finger up to the buffer, B = buffer side across and up to the chip
+  const route = chips.map((c, i) => {
+    const d = dbs[Math.floor(i / 2)], sx = d.x + (i % 2 ? 26 : -26);
+    return { d, sx, a: FY - (d.y + 12), bh: Math.abs(c.x - sx), bv: d.y - c.y };
   });
+  dbs.forEach((d) => el('line', { x1: d.x, y1: d.y + 12, x2: d.x, y2: FY, stroke: ddrL, 'stroke-width': 4 }, viaDB));
+  chips.forEach((c, i) => { const R = route[i];
+    el('path', { d: `M${R.sx},${R.d.y} H${c.x} V${c.y}`, stroke: ddrL, 'stroke-width': 4, fill: 'none' }, viaDB); });
   // the whole module fades in at the start; the buffers wait for c1
   fadeIn(front, 0.1, 0.6);
   tl.add(dbParts, { preset: 'pop', at: 'c1+2.4', dur: 0.45, stagger: 0.09 });
   fadeIn(viaDB, 'c1+2.8', 0.5);
   fadeOut(direct, 'c1+2.8', 0.5);
 
-  // bits on the module's data lines (one writer): up the direct lines in c0, through the buffers from c1+3.4
+  // bits on the module's data lines (one writer): up the direct lines in c0, through the buffers from c1+3.4,
+  // direct again once the buffers are gone (c3)
   const fdots = P.g(mod);
-  const nd = chips.length;
-  const fd = Array.from({ length: nd }, () => el('circle', { r: 5, fill: amber, opacity: 0 }, fdots));
+  const fd = chips.map(() => el('circle', { r: 5, fill: amber, opacity: 0 }, fdots));
   const tF0 = T('c0+1.4'), tF1 = T('c1+2.6'), tF2 = T('c1+3.4'), tF3 = T('c3+0.6'), tF4 = T('c3+1.4'), tF5 = T('c4');
   tl.fn(0, 1e6, (p, t) => {
-    fd.forEach((d, i) => {
-      const u = ((t * 0.7 + (i * 0.37) % 1) % 1);
-      const c = chips[i];
+    fd.forEach((dot, i) => {
+      const u = (t * 0.7 + (i * 0.37) % 1) % 1, c = chips[i];
       let on = 0, x = c.x, y = FY - u * (FY - c.y);
       if (t >= tF0 && t < tF1) on = Math.min(1, (t - tF0) / 0.4, (tF1 - t) / 0.3);
       else if (t >= tF2 && t < tF3) {
         on = Math.min(1, (t - tF2) / 0.4, (tF3 - t) / 0.3);
-        const d = dbs[Math.floor(i / 2)], bx = d.x + (i % 2 ? 14 : -14);
-        if (u < 0.6) { x = d.x; y = FY - (u / 0.6) * (FY - d.y - 12); }
-        else { const v = (u - 0.6) / 0.4; x = bx + (c.x - bx) * v; y = d.y - 12 + (c.y - d.y + 12) * v; }
-        if (u > 0.55 && u < 0.62) on *= 0;                 // hidden while inside the buffer
+        const R = route[i];
+        if (u < 0.45) { x = R.d.x; y = FY - (u / 0.45) * R.a; }
+        else if (u < 0.55) on = 0;                         // inside the buffer
+        else {
+          const L = (u - 0.55) / 0.45 * (R.bh + R.bv);
+          if (L < R.bh) { x = R.sx + Math.sign(c.x - R.sx) * L; y = R.d.y; } else { x = c.x; y = R.d.y - (L - R.bh); }
+        }
       } else if (t >= tF4 && t < tF5) on = Math.min(1, (t - tF4) / 0.4, (tF5 - t) / 0.3);
-      d.setAttribute('cx', x); d.setAttribute('cy', y); d.setAttribute('opacity', on);
+      dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('opacity', on);
     });
   });
 
@@ -143,11 +149,11 @@ window.build = function (tl) {
   const bl0 = P.g(s);
   P.label(bl0, PX1 + 30, WY + 60, 'one data wire, three modules', { color: '--muted' });
   const bl1 = P.g(s);
-  P.label(bl1, SX[2] + 44, 730, 'load', { weight: 600 });
-  el('path', { d: `M${SX[2] + 40},722 L${SX[2] + 30},748`, stroke: ink, 'stroke-width': 3, fill: 'none' }, bl1);
+  P.label(bl1, SX[2] + 64, 812, 'load', { weight: 600 });
+  el('path', { d: `M${SX[2] + 60},792 L${SX[2] + 31},772`, stroke: ink, 'stroke-width': 3, fill: 'none' }, bl1);
   fadeIn(bl0, 'c0+3.8', 0.5);
   fadeIn(bl1, 'c0+4.6', 0.5);
-  fadeOut(bl0, 'c2+0.3');
+  fadeOut(bl0, 'c1+4.3');
   // c1: the bus sees one buffer per module instead of the ranks
   slots.forEach((x, i) => {
     fadeIn(x.viaB, `c1+${(4.2 + i * 0.25).toFixed(2)}`, 0.5);
@@ -270,10 +276,10 @@ window.build = function (tl) {
   tl.add(l5, { preset: 'fadeUp', at: 'c3+1.6', dur: 0.6 });
 
   /* ---------------- c4: remember this buffer ---------------- */
-  const rest = [front, bus, corner, l4, l5, bl4, bl5, bl6];
-  fadeTo(rest, 'c4+0.1', 1, 0.12, 0.7);
+  fadeTo([front, corner], 'c4+0.1', 1, 0.15, 0.7);
+  fadeOut([bus, l4, l5, bl4, bl5, bl6], 'c4+0.1', 0.6);
   const src = dbs[4];                                        // the middle buffer of the module
-  const BX = 960, BY = 560, BW = 300, BH = 180;
+  const BX = MX + dbs[4].x, BY = 705, BW = 300, BH = 180;
   const bigW = P.g(s, { id: 'bigdb' });
   const big = P.dataBuffer(bigW, BX, BY, { w: BW, h: BH, label: 'data buffer', labelSize: 40, pins: 9 });
   bigW.style.transformBox = 'view-box'; bigW.style.transformOrigin = '0px 0px';
@@ -282,7 +288,7 @@ window.build = function (tl) {
     { transform: `translate(${ax}px, ${ay}px) scale(${s0})`, opacity: 1, offset: 0.12 },
     { transform: 'translate(0px, 0px) scale(1)', opacity: 1 }], at: 'c4+0.1', dur: 1.3, ease: 'inout' });
   fadeIn(big.label, 'c4+1.3', 0.5);
-  const sub = P.label(s, BX, BY + BH / 2 + 130, 'between the bus and the chips', { anchor: 'middle', color: '--muted' });
+  const sub = P.label(s, BX, BY + BH / 2 + 126, 'between the bus and the chips', { anchor: 'middle', color: '--muted' });
   fadeIn(sub, 'c4+1.8', 0.5);
   tl.add(big.body, { kf: [{ strokeWidth: 6 }, { strokeWidth: 12 }, { strokeWidth: 6 }], at: 'c4+2.4', dur: 0.9, fill: 'none' });
 };

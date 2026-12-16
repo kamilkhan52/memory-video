@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>s2_2 Every load reflects</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>
+  .src { left: 80px; right: 80px; line-height: 1.25; }
+</style>
+</head>
+<body><div class="stage">
+  <div class="kicker" id="kick">Every load reflects</div>
+  <svg id="s" class="fig" style="left:0;top:0" width="1920" height="1080"></svg>
+  <div class="src" id="src">Sources: IDT and Micron, DDR4 LRDIMM white paper, 2016; Micron DDR5 datasheet; ServeTheHome 2026;
+    Intel Xeon 6 specifications; AMD EPYC 9006 white paper</div>
+  <div id="progress"></div>
+</div>
+<script src="../lib/anim.js"></script>
+<script src="../lib/parts.js"></script>
+<script>
+/* Scene 2.2 "Every load reflects" (docs/script.md 2.2; storyboard row s2_2). Narration cues (build/audio/s2_2.json):
+ *  c0 a pulse on one data wire passes every slot, one chip of every rank     c1 each load hangs off on a stub, reflects
+ *  c2 on-die termination absorbs the pulse, damps the echoes                c3 an eye diagram; its opening is the margin
+ *  c4 DDR4 server: ~160 mV with one module per memory channel               c5 with two, ~100 (screen: three, 56)
+ *  c6 one current server processor: 6,400 MT/s with one module              c7 with two, 5,200
+ *  c8 sharing buys capacity, the bill is speed: 9 tokens/s become about 7, and on many sockets fewer
+ * Phases: A (c0-c3) the shared wire seen from the side (P.dropBus): pulses, red returning reflections, ODT, the
+ * signal at the receiving chip; B (c3-c6) the measured eye (P.marginEye, the corner eye of Act 2) and the margin bars;
+ * C (c6-end) the eye in the corner, the rate dial, the job counter (P.job) stepping down from the 8.7 reference. */
+window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 7.55, 14.85, 22.25, 29.85, 38.2, 41.6, 50.45, 53.65];
+window.DUR = window.DUR || 65.3;
+
+window.build = function (tl) {
+  const T = tl.T, s = document.getElementById('s'), col = P.col, el = P.el;
+  const ink = col('--ink'), amber = col('--amber'), red = col('--red');
+  const fadeIn = (sel, at, dur) => tl.add(sel, { preset: 'fadeIn', at, dur: dur || 0.5 });
+  const fadeOut = (sel, at, dur) => tl.add(sel, { preset: 'fadeOut', at, dur: dur || 0.4, fill: 'forwards' });
+  const span = (sel, a, b, preset) => { tl.add(sel, { preset: preset || 'fadeIn', at: a, dur: 0.5 }); fadeOut(sel, b); };
+  const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+  const ramp = (t, a, b) => ease((t - T(a)) / (T(b) - T(a)));
+  const L1 = 205, L2 = 252, LX = 110;                    // label slot: two lines, top left
+
+  tl.add('#kick', { preset: 'fadeIn', at: 0, dur: 0.4 });
+  tl.add('#src', { preset: 'fadeIn', at: 0, dur: 0.4 });
+
+  /* ---------------- Phase A: the shared wire ---------------- */
+  const phA = P.g(s, { id: 'phA' });
+  const bus = P.dropBus(phA, { x0: 330, y: 820, slots: [640, 940, 1240], top: 430, chipY: 520, speed: 420 });
+  fadeIn(bus.proc, 'c0', 0.5);
+  tl.draw(bus.wire, { at: 'c0+0.2', dur: 0.8 });
+  tl.add(bus.slots.map((k) => k.g), { preset: 'fadeIn', at: 'c0+0.6', dur: 0.5, stagger: 0.18 });
+  // "load" on every chip input
+  const loads = [];
+  bus.slots.forEach((k) => {
+    loads.push(P.label(phA, k.x - 62, 601, 'load', { anchor: 'end', color: '--muted', weight: 600 }));
+    loads.push(P.label(phA, k.x + 62, 601, 'load', { color: '--muted', weight: 600 }));
+  });
+  tl.add(loads, { preset: 'fadeIn', at: 'c0+5.0', dur: 0.4, stagger: 0.12 });
+  const edge = P.label(phA, bus.slots[0].x, 405, 'module, seen edge-on', { anchor: 'middle', color: '--muted' });
+  fadeIn(edge, 'c0+1.4');
+  const a1 = P.label(s, LX, L1, 'one data wire passes every slot', { weight: 600 });
+  const a2 = P.label(s, LX, L2, 'in each slot: one chip of every rank', { weight: 600 });
+  span(a1, 'c0+1.0', 'c1+0.2', 'fadeUp'); span(a2, 'c0+3.8', 'c1+0.2', 'fadeUp');
+
+  // c1: the stubs, and each reflects
+  const stubs = bus.slots.map((k) => k.stub);
+  tl.add(stubs, { kf: [{ strokeWidth: 5 }, { strokeWidth: 12 }, { strokeWidth: 5 }], at: 'c1+3.8', dur: 1.4, ease: 'inout' });
+  const b1 = P.label(s, LX, L1, 'stub: the short branch to each chip', { weight: 600 });
+  const b2 = P.label(s, LX, L2, 'each stub reflects part of the pulse', { weight: 600, color: '--red' });
+  span(b1, 'c1+3.8', 'c2+0.2', 'fadeUp'); span(b2, 'c1+5.4', 'c2+0.2', 'fadeUp');
+
+  // the signal at the receiving chip (slot 3, back chip): schematic, no numbers
+  const rc = bus.chipBox(2, 1);
+  const recv = P.g(phA, { id: 'recv' });
+  el('rect', { x: rc.x - 7, y: rc.y - 7, width: rc.w + 14, height: rc.h + 14, rx: 8, fill: 'none', stroke: amber, 'stroke-width': 5 }, recv);
+  el('path', { d: `M${rc.x + rc.w + 7},${rc.y + 20} H1400`, fill: 'none', stroke: col('--muted'), 'stroke-width': 3, 'stroke-dasharray': '8 6' }, recv);
+  const pan = { x: 1400, y: 470, w: 440, h: 300 };
+  el('rect', { x: pan.x, y: pan.y, width: pan.w, height: pan.h, rx: 8, fill: '#ffffff', stroke: col('--grid'), 'stroke-width': 2 }, recv);
+  P.label(recv, pan.x, pan.y - 22, 'at the receiving chip', { weight: 600, color: '--ink' });
+  const base = pan.y + pan.h - 60, ux = (u) => pan.x + 16 + u * (pan.w - 32);
+  el('line', { x1: pan.x + 12, y1: base, x2: pan.x + pan.w - 12, y2: base, stroke: col('--grid'), 'stroke-width': 2 }, recv);
+  const wMain = el('path', { d: '', fill: 'none', stroke: ink, 'stroke-width': 5, 'stroke-linejoin': 'round' }, recv);
+  const wTail = el('path', { d: '', fill: 'none', stroke: red, 'stroke-width': 6, 'stroke-linejoin': 'round' }, recv);
+  const echoes = [[0.43, -0.42], [0.56, 0.3], [0.69, -0.22], [0.82, 0.14]];
+  const sig = (u, e) => {
+    let v = Math.exp(-Math.pow((u - 0.24) / 0.06, 2));
+    for (const [c, a] of echoes) v += e * a * Math.exp(-Math.pow((u - c) / 0.035, 2));
+    return base - 170 * v;
+  };
+  const wave = (e) => {
+    let dm = '', dt = '';
+    for (let i = 0; i <= 200; i++) {
+      const u = i / 200, p = ux(u).toFixed(1) + ',' + sig(u, e).toFixed(1);
+      if (u <= 0.36) dm += (dm ? ' L' : 'M') + p; else dt += (dt ? ' L' : 'M') + p;
+    }
+    wMain.setAttribute('d', dm + ' L' + dt.slice(1)); wTail.setAttribute('d', dt);
+  };
+  tl.fn(0, 1e6, (p, t) => wave(1 - 0.65 * ramp(t, 'c2+4.8', 'c2+5.8') - 0.23 * ramp(t, 'c2+6.8', 'c2+7.6')));
+  tl.add(recv, { preset: 'fadeIn', at: 'c1+5.0', dur: 0.6 });
+  const echoL = P.label(recv, pan.x + pan.w - 24, pan.y + 60, 'echoes', { anchor: 'end', weight: 600, color: '--red' });
+  span(echoL, 'c1+6.4', 'c2+6.4');
+  const eqL = P.g(recv);
+  P.label(eqL, pan.x + pan.w - 24, pan.y + 50, 'equaliser in the chip', { anchor: 'end', weight: 600, color: '--ink' });
+  P.label(eqL, pan.x + pan.w - 24, pan.y + 92, 'trims the tail', { anchor: 'end', weight: 600, color: '--ink' });
+  fadeIn(eqL, 'c2+6.6');
+
+  // c2: on-die termination in every chip
+  tl.add(bus.slots.flatMap((k) => k.odt), { preset: 'fadeIn', at: 'c2+0.4', dur: 0.4, stagger: 0.1 });
+  const c1l = P.label(s, LX, L1, 'on-die termination: a resistor in every chip', { weight: 600 });
+  const c2l = P.label(s, LX, L2, 'absorbs the pulse, damps the echoes', { weight: 600 });
+  span(c1l, 'c2+2.4', 'c3', 'fadeUp'); span(c2l, 'c2+4.6', 'c3', 'fadeUp');
+
+  bus.run(tl, [
+    { at: 'c0+1.6', refl: 0 },            // the pulse reaches every slot and both ranks' chips
+    { at: 'c1+0.4', refl: 1 },            // every stub reflects
+    { at: 'c1+4.6', refl: 1 },
+    { at: 'c2+1.8', refl: 0.3 },          // termination on: the echoes shrink
+    { at: 'c2+5.4', refl: 0.3 },
+  ]);
+  fadeOut(phA, 'c3', 0.6);
+
+  /* ---------------- Phase B: the measured eye ---------------- */
+  const phB = P.g(s, { id: 'phB' });
+  const eyeW = P.g(phB, { id: 'eyeW' });                 // wrapper: carries the shrink to the corner
+  eyeW.style.transformBox = 'view-box'; eyeW.style.transformOrigin = '0px 0px';
+  const EX = 150, EY = 300, EW = 620, EH = 440;
+  const eye = P.marginEye(eyeW, EX, EY, { w: EW, h: EH, traces: 8, mv: 159 });
+  const eyeBox = eye.g.querySelector('rect');
+  const traces = Array.from(eye.g.querySelectorAll('.trace'));
+  fadeIn(phB, 'c3+0.3', 0.3);                          // nothing of phase B shows before c3
+  fadeIn(eyeBox, 'c3+0.4', 0.5);
+  const openEl = eye.g.querySelector('.opening');        // P.marginEye's dashed opening (P.eye look)
+  if (openEl) fadeIn(openEl, 'c3+4.8');
+  tl.add(traces, { kf: [{ opacity: 0 }, { opacity: 0.3 }], at: 'c3+0.8', dur: 0.3, stagger: 0.05 });
+  const one = P.label(eyeW, EX - 22, EY + EH * 0.12 + 11, '1', { anchor: 'end', size: 34, weight: 700, mono: true });
+  const zero = P.label(eyeW, EX - 22, EY + EH * 0.88 + 11, '0', { anchor: 'end', size: 34, weight: 700, mono: true });
+  fadeIn([one, zero], 'c3+4.4');
+  fadeIn(eye.ruler, 'c3+4.8');
+  fadeIn(eye.readout, 'c4+4.0');
+  const e1 = P.label(s, LX, L1, 'eye diagram: thousands of bits overlaid', { weight: 600 });
+  const e2 = P.label(s, LX, L2, 'opening = margin for telling 1 from 0', { weight: 600 });
+  span(e1, 'c3+0.5', 'c4', 'fadeUp'); span(e2, 'c3+4.4', 'c4', 'fadeUp');
+  // the measured margins drive the eye (one writer)
+  tl.fn(0, 1e6, (p, t) => eye.set(159 - 56 * ramp(t, 'c5+0.2', 'c5+1.2') - 47 * ramp(t, 'c5+2.1', 'c5+3.0')));
+  // label slot + bars from zero on a real mV axis
+  const f1 = P.labelTag(s, LX, L1, 'read eye margin, DDR4 at 2,400 MT/s', 'vendor white paper, measured', { tag: 'measured', weight: 600 });
+  span(f1, 'c4+0.3', 'c6+2.4', 'fadeUp');
+  const bars = P.bars(phB, { x: 1290, y: 370, w: 440, max: 200, ticks: [0, 50, 100, 150, 200], rowH: 84,
+    rows: [
+      { label: '1 module', value: 159 },
+      { label: '2 modules', value: 103 },
+      { label: '3 modules', value: 56 },
+      { label: '3, at 2,133 MT/s', value: 70, color: '#7fb0e8' },
+    ] });
+  fadeIn(bars.g, 'c4+2.0');
+  const growAt = ['c4+4.2', 'c5+0.3', 'c5+2.2', 'c6+0.8'];
+  growAt.forEach((at, i) => { bars.grow(tl, i, at, 0.9); fadeIn(bars.rows[i].lab, T(at) - 0.3, 0.4); });
+  P.label(bars.grid, bars.xOf(100), bars.axisY + 86, 'margin, mV', { anchor: 'middle', color: '--muted' });
+  const permc = P.label(phB, 1290, 338, 'modules per memory channel', { color: '--muted' });
+  fadeIn(permc, 'c4+2.0');
+  fadeOut([bars.g, permc, one, zero, eye.ruler, eye.readout], 'c6+2.4');
+  // the eye shrinks into the corner (the corner eye of Act 2 takes over)
+  const CX = 1500, CY = 168, CW = 256, CH = 182, k = CH / EH;
+  tl.add(eyeW, { kf: [{ transform: 'translate(0px,0px) scale(1)', opacity: 1 }, { transform: `translate(${CX - EX * k}px,${CY - EY * k}px) scale(${k})`, opacity: 1, offset: 0.8 },
+    { transform: `translate(${CX - EX * k}px,${CY - EY * k}px) scale(${k})`, opacity: 0 }], at: 'c6+2.8', dur: 1.1, ease: 'inout', fill: 'forwards' });
+  const corner = P.g(s, { id: 'corner' });
+  const ce = P.marginEye(corner, CX, CY, { w: CW, h: CH, mv: 56, title: '3 modules, 2,400 MT/s' });
+  const cpill = P.tag(corner, 0, CY + CH + 50, 'measured', { cls: 'measured' });
+  const ceRo = ce.readout;
+  cpill.querySelector('rect').setAttribute('x', CX + CW / 2 + ceRo.getComputedTextLength() / 2 + 14);
+  cpill.querySelector('text').setAttribute('x', CX + CW / 2 + ceRo.getComputedTextLength() / 2 + 28);
+  fadeIn(corner, 'c6+3.6', 0.5);
+
+  /* ---------------- Phase C: the qualified rate, and the job ---------------- */
+  const phC = P.g(s, { id: 'phC' });
+  const dial = P.dial(phC, 520, 660, { r: 200, min: 0, max: 8000, ticks: [0, 2000, 4000, 6000, 8000], unit: 'MT/s',
+    title: 'Xeon 6 6700P', color: '--ddr', value: 0 });
+  fadeIn(dial.g, 'c6+3.0', 0.6);
+  tl.fn(0, 1e6, (p, t) => dial.set(6400 * ramp(t, 'c6+3.7', 'c6+4.7') - 1200 * ramp(t, 'c7+0.2', 'c7+1.1')));
+  // dashed mark at 8,000 (select models, announced)
+  const ghost = el('line', { x1: 548, y1: 660, x2: 690, y2: 660, stroke: col('--ddr'), 'stroke-width': 5, 'stroke-dasharray': '10 8', 'stroke-linecap': 'round' }, phC);
+  const R1 = P.labelTag(phC, 880, 520, '1 module per memory channel: 6,400 MT/s', 'press', { tag: 'press', weight: 600 });
+  const R2 = P.labelTag(phC, 880, 585, '2 modules: 5,200 MT/s', 'press', { tag: 'press', weight: 600 });
+  const R3a = P.label(phC, 880, 655, 'select models: 8,000 MT/s at 1 module', { color: '--muted' });
+  const R3b = P.labelTag(phC, 880, 700, 'per memory channel (announced July 2026)', 'press', { tag: 'press', color: '--muted' });
+  fadeIn(R1, 'c6+4.4'); fadeIn(R2, 'c7+0.3'); fadeIn([R3a, R3b, ghost], 'c7+1.8');
+  const gloss = P.label(phC, 520, 795, 'MT/s = million transfers per second, one bit per wire each', { anchor: 'middle', color: '--muted' });
+  span(gloss, 'c6+5.6', 'c8+1.8');
+  fadeOut([R1, R2, R3a, R3b], 'c8+3.2');
+  const item6 = P.labelTag(s, LX, L1, 'DDR5-8000 RDIMM, MRDIMM-12800: 1 module per memory channel only', 'vendor spec; press',
+    { tag: 'vendor', weight: 600 });
+  span(item6, 'c8+0.3', 'c8+5.2', 'fadeUp');
+
+  // the job: the counter of 2.1 steps down from the 8.7 reference
+  const job = P.job(phC, 110, 800, { counter: { w: 600, max: 30, ticks: [0, 10, 20, 30], color: '--ddr' } });
+  job.fits.set(3072);
+  job.counter.ref(P.JOB_REF.v, P.JOB_REF.label);
+  job.counter.tag('model');
+  fadeIn(job.g, 'c8+2.2', 0.6);
+  tl.fn(0, 1e6, (p, t) => job.counter.set(8.7 - 1.6 * ramp(t, 'c8+5.4', 'c8+6.6')));
+  // read passes: one per 2.4 s at 8.7 tokens/s, stretched by 8.7 / 7.1 after the step (same illustrative clock)
+  tl.fn(0, 1e6, (p, t) => {
+    const t0 = T('c8+2.4'), tS = T('c8+6.0');
+    if (t < t0) { job.sweep(null); return; }
+    const ph = t < tS ? (t - t0) / 2.4 : (tS - t0) / 2.4 + (t - tS) / (2.4 * 8.7 / 7.1);
+    job.sweep(ph % 1);
+  });
+  const K1 = P.label(phC, 880, 520, '12 memory channels at the 2-module rate', { weight: 600 });
+  const K2 = P.label(phC, 880, 565, 'of the processor above (5,200 MT/s):', { weight: 600 });
+  const K3 = P.labelTag(phC, 880, 625, '499 GB/s → at most 7.1 tokens/s', 'model', { tag: 'model', weight: 600 });
+  const K4 = P.label(phC, 880, 690, 'on many sockets: fewer', { color: '--muted', weight: 600 });
+  tl.add([K1, K2], { preset: 'fadeUp', at: 'c8+3.6', dur: 0.5, stagger: 0.2 });
+  tl.add(K3, { preset: 'fadeUp', at: 'c8+5.4', dur: 0.5 });
+  tl.add(K4, { preset: 'fadeUp', at: 'c8+7.6', dur: 0.5 });
+};
+</script>
+</body></html>
