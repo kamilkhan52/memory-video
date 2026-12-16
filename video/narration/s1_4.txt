@@ -4,4 +4,5 @@ The exit, the wires out of the chip, is the bottleneck: their bandwidth is data 
 Each memory type that follows is a different exit, and they form a ladder.
 Long wires shared by many chips; short private wires; thousands of very short wires inside one package.
 Each step buys bandwidth or energy, and gives up capacity or the freedom to swap a part.
+Each rung keeps the same cell, in a die built around its exit.
 Start with the longest, most shared wires.

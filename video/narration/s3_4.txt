@@ -6,10 +6,11 @@ And a DDR5 chip keeps its I/O powered while idle, where an idle LPDDR channel ne
 Every chip also draws power just to stay ready, so the more memory sits behind a wire, the more each delivered bit pays.
 So count both the same way, with the same memory per channel, including the processor's end of the wire.
 A DDR5 server module: about twenty-two picojoules per bit.
-LPDDR5X on a module with as much memory per channel: about six and a half.
+LPDDR5X on a module, which we meet shortly, with as much memory per channel: about six and a half.
 In the processor's package, with less memory behind each wire, under five.
-Reading bits out of the array costs about the same in both.
-The largest part of the gap is the wire: DDR5's pins drive a higher voltage into termination, and their circuits stay powered between bursts.
+Reading bits out of each chip's array costs about the same in both.
+The largest part of the gap is the wire.
+DDR5's pins drive a higher voltage into termination, and their circuits stay powered whether or not they are sending.
 Much of the rest is the power its chips and the RCD draw, busy or not.
 At a tenth of full load, closer to a phone's day, the gap widens, because that idle power is paid every second.
 DDR6, previewed in late 2026, borrows its ground-terminated wire.

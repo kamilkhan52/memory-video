@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>s2_4 Buffer the data too</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>
+  .src { left: 80px; right: 80px; }
+</style>
+</head>
+<body><div class="stage">
+  <div class="kicker" id="kick">Buffer the data too</div>
+  <svg id="s" class="fig" style="left:0;top:0" width="1920" height="1080"></svg>
+  <div class="src" id="src">Sources: IDT and Micron, DDR4 LRDIMM white paper, 2016; ServeTheHome 2023</div>
+  <div id="progress"></div>
+</div>
+<script src="../lib/anim.js"></script>
+<script src="../lib/parts.js"></script>
+<script>
+/* Scene 2.4 "Buffer the data too" (docs/script.md 2.4; storyboard row s2_4). Narration cues (build/audio/s2_4.json):
+ *  c0 the data wires are still direct: every rank and module loads them   (front RDIMM, direct data lines; side bus,
+ *     three slots, two rank loads each, a pulse runs)
+ *  c1 the LRDIMM buffers them too: the bus sees one buffer               (9 buffers pop in; each slot: one load)
+ *  c2 three DDR4 modules: 2,400 instead of 2,133; delay, power, price    (corner eye 56 -> 84 mV; dial 2,133 -> 2,400)
+ *  c3 DDR5 servers mostly dropped it: bigger and stacked dies             (slots thin to one; buffers fade; chips grow,
+ *     stack slices; EPYC 9004 list)
+ *  c4 "Remember this buffer; it comes back."                             (one buffer lifts out, large: THE DATA BUFFER)
+ * Layout: label slot top left (baselines 200 / 244); front-view module (P.module, rcd + db) at y 290-520; side-view
+ * bus with three slots at y 640-900; the Act 2 corner (eye + rate dial) at the right, x 1400-1840. */
+window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 7.1, 15.8, 26.0, 35.0];
+window.DUR = window.DUR || 39.15;
+
+window.build = function (tl) {
+  const T = tl.T, s = document.getElementById('s'), col = P.col, el = P.el;
+  const ink = col('--ink'), ddr = col('--ddr'), ddrL = col('--ddr-l'), amber = col('--amber'), grey = col('--grey');
+  const fadeIn = (sel, at, dur) => tl.add(sel, { preset: 'fadeIn', at, dur: dur || 0.5 });
+  const fadeOut = (sel, at, dur) => tl.add(sel, { preset: 'fadeOut', at, dur: dur || 0.4, fill: 'forwards' });
+  const fadeInF = (sel, at, dur) => tl.add(sel, { preset: 'fadeIn', at, dur: dur || 0.5, fill: 'forwards' });
+  const fadeTo = (sel, at, from, to, dur) => tl.add(sel, { kf: [{ opacity: from }, { opacity: to }], at, dur: dur || 0.5, fill: 'forwards' });
+  const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  const SLOT_X = 110, SL1 = 200, SL2 = 244;
+
+  tl.add('#kick', { preset: 'fadeIn', at: 0, dur: 0.4 });
+  tl.add('#src', { preset: 'fadeIn', at: 0, dur: 0.4 });
+
+  /* ---------------- The front-view module: an RDIMM that becomes an LRDIMM ---------------- */
+  const MX = 110, MY = 290;
+  const front = P.g(s, { id: 'front' });
+  const mod = P.module(front, MX, MY, { w: 1200, h: 230, chips: 18, chipW: 44, chipH: 100, rcd: true, db: true });
+  const chips = Array.from(mod.querySelectorAll('.mchip')).map((r) => ({ r, x: +r.getAttribute('x') + 22, y: 124 }));
+  const dbs = P.moduleBuffers(mod, { s: 14 });                // 9 buffers, each between chips 2k and 2k+1
+  const dbParts = dbs.map((d) => { const g = P.g(mod); g.appendChild(d.rect); g.appendChild(d.glyph); return g; });
+  dbParts.forEach((g) => { g.style.transformBox = 'fill-box'; g.style.transformOrigin = '50% 50%'; });
+  // data lines on the module: direct (RDIMM) and through the buffers (LRDIMM); local coords of the module group
+  const FY = 204;
+  const direct = P.g(mod, { class: 'direct' }), viaDB = P.g(mod, { class: 'viadb' });
+  mod.insertBefore(direct, mod.querySelector('.mchip')); mod.insertBefore(viaDB, mod.querySelector('.mchip'));
+  const dLines = chips.map((c) => el('line', { x1: c.x, y1: c.y, x2: c.x, y2: FY, stroke: ddrL, 'stroke-width': 4 }, direct));
+  const bLines = [];
+  dbs.forEach((d, k) => {
+    bLines.push(el('line', { x1: d.x, y1: d.y + 12, x2: d.x, y2: FY, stroke: ddrL, 'stroke-width': 4 }, viaDB));
+    [chips[2 * k], chips[2 * k + 1]].forEach((c, q) => el('path', { d: `M${d.x + (q ? 14 : -14)},${d.y - 12} L${c.x},${c.y}`,
+      stroke: ddrL, 'stroke-width': 4, fill: 'none' }, viaDB));
+  });
+  // the whole module fades in at the start; the buffers wait for c1
+  fadeIn(front, 0.1, 0.6);
+  tl.add(dbParts, { preset: 'pop', at: 'c1+2.4', dur: 0.45, stagger: 0.09 });
+  fadeIn(viaDB, 'c1+2.8', 0.5);
+  fadeOut(direct, 'c1+2.8', 0.5);
+
+  // bits on the module's data lines (one writer): up the direct lines in c0, through the buffers from c1+3.4
+  const fdots = P.g(mod);
+  const nd = chips.length;
+  const fd = Array.from({ length: nd }, () => el('circle', { r: 5, fill: amber, opacity: 0 }, fdots));
+  const tF0 = T('c0+1.4'), tF1 = T('c1+2.6'), tF2 = T('c1+3.4'), tF3 = T('c3+0.6'), tF4 = T('c3+1.4'), tF5 = T('c4');
+  tl.fn(0, 1e6, (p, t) => {
+    fd.forEach((d, i) => {
+      const u = ((t * 0.7 + (i * 0.37) % 1) % 1);
+      const c = chips[i];
+      let on = 0, x = c.x, y = FY - u * (FY - c.y);
+      if (t >= tF0 && t < tF1) on = Math.min(1, (t - tF0) / 0.4, (tF1 - t) / 0.3);
+      else if (t >= tF2 && t < tF3) {
+        on = Math.min(1, (t - tF2) / 0.4, (tF3 - t) / 0.3);
+        const d = dbs[Math.floor(i / 2)], bx = d.x + (i % 2 ? 14 : -14);
+        if (u < 0.6) { x = d.x; y = FY - (u / 0.6) * (FY - d.y - 12); }
+        else { const v = (u - 0.6) / 0.4; x = bx + (c.x - bx) * v; y = d.y - 12 + (c.y - d.y + 12) * v; }
+        if (u > 0.55 && u < 0.62) on *= 0;                 // hidden while inside the buffer
+      } else if (t >= tF4 && t < tF5) on = Math.min(1, (t - tF4) / 0.4, (tF5 - t) / 0.3);
+      d.setAttribute('cx', x); d.setAttribute('cy', y); d.setAttribute('opacity', on);
+    });
+  });
+
+  // label slot, c0: the data wires are still direct
+  const l0 = P.g(s);
+  P.label(l0, SLOT_X, SL1, 'RDIMM: the RCD buffers the commands;', { weight: 600 });
+  P.label(l0, SLOT_X, SL2, 'the data wires still run straight to the chips', { weight: 600, color: ddr });
+  tl.add(l0, { preset: 'fadeUp', at: 'c0+0.3', dur: 0.6 });
+  tl.add(dLines, { kf: [{ stroke: ddrL, strokeWidth: 4 }, { stroke: amber, strokeWidth: 6 }, { stroke: ddrL, strokeWidth: 4 }], at: 'c0+1.0', dur: 1.2, stagger: 0.03 });
+  fadeOut(l0, 'c1+0.3');
+
+  // c1: LRDIMM name, then the buffer count
+  const l1 = P.g(s), l1b = P.g(s);
+  P.label(l1, SLOT_X, SL1, 'LRDIMM = load-reduced DIMM', { weight: 700, color: ddr });
+  P.labelTag(l1b, SLOT_X, SL2, '9 data buffers along the edge', 'vendor spec', { tag: 'vendor', weight: 600 });
+  tl.add(l1, { preset: 'fadeUp', at: 'c1+0.6', dur: 0.6 });
+  tl.add(l1b, { preset: 'fadeUp', at: 'c1+2.6', dur: 0.6 });
+  fadeOut([l1, l1b], 'c2+0.3');
+
+  /* ---------------- The side view: one data wire past three slots ---------------- */
+  const WY = 840, PX0 = 110, PX1 = 270, WX1 = 1310, SX = [660, 910, 1160];
+  const bus = P.g(s, { id: 'bus' });
+  const proc = P.g(bus);
+  el('rect', { x: PX0, y: 760, width: PX1 - PX0, height: 140, rx: 10, fill: '#3b4252' }, proc);
+  P.label(proc, (PX0 + PX1) / 2, 842, 'processor', { anchor: 'middle', color: '#ffffff', weight: 600, size: 30 });
+  const wire = el('line', { x1: PX1, y1: WY, x2: WX1, y2: WY, stroke: ddr, 'stroke-width': 6, 'stroke-linecap': 'round' }, bus);
+  // each slot: connector on the wire, a module board standing in it, one chip of each rank (front and back face)
+  const slots = SX.map((sx, i) => {
+    const g = P.g(bus, { class: 'slot' });
+    const board = el('rect', { x: sx - 8, y: 650, width: 16, height: 168, rx: 3, fill: '#2f6b4a' }, g);
+    el('rect', { x: sx - 24, y: 806, width: 48, height: 30, rx: 4, fill: '#ffffff', stroke: grey, 'stroke-width': 3 }, g);
+    // the rank chips sit in a wrapper so they can grow (bigger dies) without touching the board
+    const chipG = P.g(g); chipG.style.transformBox = 'view-box'; chipG.style.transformOrigin = `${sx}px 760px`;
+    const cL = el('rect', { x: sx - 36, y: 680, width: 28, height: 80, rx: 3, fill: '#2b2f36', stroke: ddr, 'stroke-width': 3 }, chipG);
+    const cR = el('rect', { x: sx + 8, y: 680, width: 28, height: 80, rx: 3, fill: '#2b2f36', stroke: ddr, 'stroke-width': 3 }, chipG);
+    const slices = P.g(chipG);                               // stacked dies (3DS), shown in c3
+    [cL, cR].forEach((c) => { const x0 = +c.getAttribute('x'); for (let k = 1; k < 4; k++) el('line', { x1: x0 + 4, y1: 680 + k * 20, x2: x0 + 24, y2: 680 + k * 20, stroke: '#9aa3b5', 'stroke-width': 2 }, slices); });
+    slices.setAttribute('opacity', 0);
+    // stubs: direct (wire -> both rank chips) and through a buffer (wire -> buffer; buffer -> chips, behind it)
+    const stubD = el('path', { d: `M${sx},${WY} V772 M${sx},772 H${sx - 22} M${sx},772 H${sx + 22}`, fill: 'none', stroke: ddr, 'stroke-width': 4 }, g);
+    const loadsD = P.g(g);
+    [sx - 22, sx + 22].forEach((lx) => el('circle', { cx: lx, cy: 766, r: 8, fill: '#ffffff', stroke: ink, 'stroke-width': 3, class: 'ld' }, loadsD));
+    const viaB = P.g(g);
+    el('path', { d: `M${sx},${WY} V800`, fill: 'none', stroke: ddr, 'stroke-width': 4 }, viaB);
+    el('path', { d: `M${sx - 10},770 L${sx - 22},760 M${sx + 10},770 L${sx + 22},760`, fill: 'none', stroke: ddrL, 'stroke-width': 4 }, viaB);
+    el('rect', { x: sx - 26, y: 768, width: 52, height: 32, rx: 4, fill: '#ffffff', stroke: ddr, 'stroke-width': 3 }, viaB);
+    P.dbGlyph(viaB, sx, 784, 14);
+    const loadB = el('circle', { cx: sx, cy: 812, r: 8, fill: '#ffffff', stroke: ink, 'stroke-width': 3, class: 'ld' }, viaB);
+    viaB.setAttribute('opacity', 0);
+    return { g, sx, chipG, slices, stubD, loadsD, viaB, loadB, cL, cR };
+  });
+  fadeIn(proc, 'c0+3.0', 0.5);
+  tl.draw(wire, { at: 'c0+3.0', dur: 0.8 });
+  tl.add(slots.map((x) => x.g), { preset: 'fadeIn', at: 'c0+3.4', dur: 0.5, stagger: 0.25 });
+  // labels of the side view
+  const bl0 = P.g(s);
+  P.label(bl0, PX1 + 30, WY + 60, 'one data wire, three modules', { color: '--muted' });
+  const bl1 = P.g(s);
+  P.label(bl1, SX[2] + 44, 730, 'load', { weight: 600 });
+  el('path', { d: `M${SX[2] + 40},722 L${SX[2] + 30},748`, stroke: ink, 'stroke-width': 3, fill: 'none' }, bl1);
+  fadeIn(bl0, 'c0+3.8', 0.5);
+  fadeIn(bl1, 'c0+4.6', 0.5);
+  fadeOut(bl0, 'c2+0.3');
+  // c1: the bus sees one buffer per module instead of the ranks
+  slots.forEach((x, i) => {
+    fadeIn(x.viaB, `c1+${(4.2 + i * 0.25).toFixed(2)}`, 0.5);
+    fadeOut([x.stubD, x.loadsD], `c1+${(4.2 + i * 0.25).toFixed(2)}`, 0.5);
+  });
+  const bl2 = P.g(s);
+  P.label(bl2, PX1 + 30, WY + 60, 'the bus sees one buffer per module', { weight: 600, color: ddr });
+  fadeIn(bl2, 'c1+4.9', 0.5);
+  fadeOut(bl2, 'c2+0.3');
+  // the "load" pointer follows the buffer's input
+  fadeOut(bl1, 'c1+4.2', 0.3);
+  const bl3 = P.g(s);
+  P.label(bl3, SX[2] + 44, 900, 'load', { weight: 600 });
+  el('path', { d: `M${SX[2] + 40},880 L${SX[2] + 14},822`, stroke: ink, 'stroke-width': 3, fill: 'none' }, bl3);
+  fadeIn(bl3, 'c1+5.4', 0.4);
+  fadeOut(bl3, 'c3+0.4', 0.4);
+
+  // c2: three modules light in turn (as the narration names them)
+  tl.add(slots.map((x) => x.g), { kf: [{ opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }], at: 'c2+0.4', dur: 0.6, stagger: 0.3, fill: 'none' });
+
+  // c3: the slots thin out to one; its buffer goes; its chips grow (bigger dies), then show stacked dies
+  fadeOut([slots[1].g, slots[2].g], 'c3+0.6', 0.6);
+  fadeOut(slots[0].viaB, 'c3+0.8', 0.5);
+  fadeInF([slots[0].stubD, slots[0].loadsD], 'c3+0.8', 0.5);
+  tl.add(slots[0].chipG, { kf: [{ transform: 'scaleY(1)' }, { transform: 'scaleY(1.45)' }], at: 'c3+2.4', dur: 0.8, fill: 'forwards' });
+  fadeIn(slots[0].slices, 'c3+3.8', 0.5);
+  const bl4 = P.g(s), bl5 = P.g(s);
+  P.label(bl4, SX[0] + 64, 680, 'bigger dies', { weight: 600 });
+  P.label(bl5, SX[0] + 64, 724, 'stacks of dies', { weight: 600 });
+  tl.add(bl4, { preset: 'fadeLeft', at: 'c3+2.6', dur: 0.5 });
+  tl.add(bl5, { preset: 'fadeLeft', at: 'c3+3.9', dur: 0.5 });
+  const bl6 = P.g(s);
+  P.label(bl6, PX1 + 30, WY + 60, 'DDR5 server: RDIMM', { weight: 600, color: ddr });
+  fadeIn(bl6, 'c3+1.2', 0.5);
+  // the front module drops its buffers again
+  fadeTo(dbParts, 'c3+0.8', 1, 0.18, 0.6);
+  fadeInF(direct, 'c3+0.8', 0.5);
+  fadeOut(viaDB, 'c3+0.8', 0.5);
+
+  // the pulse on the side-view bus: one writer; loads flash amber when the pulse reaches them
+  const pulse = el('circle', { r: 10, fill: amber, opacity: 0 }, bus);
+  const up = slots.map(() => [el('circle', { r: 7, fill: amber, opacity: 0 }, bus), el('circle', { r: 7, fill: amber, opacity: 0 }, bus)]);
+  const tB0 = T('c0+4.2'), tB1 = T('c4'), per = 2.6, run = 1.5, tBuf = T('c1+4.2'), tThin = T('c3+0.6');
+  const lds = slots.map((x) => Array.from(x.loadsD.querySelectorAll('.ld')));
+  tl.fn(0, 1e6, (p, t) => {
+    const live = t >= tB0 && t < tB1;
+    const ph = live ? (t - tB0) % per : -1;
+    const xp = PX1 + (WX1 - PX1) * Math.min(1, ph / run);
+    pulse.setAttribute('cx', xp); pulse.setAttribute('cy', WY);
+    pulse.setAttribute('opacity', live && ph < run ? Math.min(1, (t - tB0) / 0.3, (tB1 - t) / 0.3) : 0);
+    slots.forEach((x, i) => {
+      const thinned = t >= tThin && i > 0, buffered = t >= tBuf && !(t >= T('c3+0.8') && i === 0);
+      const tReach = run * (x.sx - PX1) / (WX1 - PX1), v = (ph - tReach) / 0.45;
+      const go = live && !thinned && v >= 0 && v <= 1;
+      up[i].forEach((d, q) => {
+        let cx = x.sx, cy = WY - (WY - (buffered ? 812 : 772)) * Math.min(1, v * 1.4);
+        if (!buffered && v > 0.7) { cx = x.sx + (q ? 22 : -22) * (v - 0.7) / 0.3; cy = 772; }
+        d.setAttribute('cx', cx); d.setAttribute('cy', cy);
+        d.setAttribute('opacity', go && (q === 0 || !buffered) ? 1 : 0);
+      });
+      const flash = live && !thinned && v > 0.8 && v < 1.6;
+      lds[i].forEach((c) => c.setAttribute('stroke', flash && !buffered ? amber : ink));
+      x.loadB.setAttribute('stroke', flash && buffered && v < 1.4 ? amber : ink);
+      x.loadB.setAttribute('stroke-width', flash && buffered ? 5 : 3);
+      lds[i].forEach((c) => c.setAttribute('stroke-width', flash && !buffered ? 5 : 3));
+    });
+  });
+
+  /* ---------------- The Act 2 corner: eye and rate dial ---------------- */
+  const corner = P.g(s, { id: 'corner' });
+  const EX = 1440, EY = 230;
+  const eye = P.marginEye(corner, EX, EY, { w: 330, h: 210, title: 'read eye at 2,400 MT/s', mv: 56 });
+  const dial = P.dial(corner, EX + 165, 735, { r: 120, min: 0, max: 6400, ticks: [0, 3200, 6400], unit: 'MT/s',
+    title: 'fastest stable rate', value: 2133 });
+  const kind = P.label(corner, EX + 165, 842, 'RDIMM', { anchor: 'middle', weight: 700, color: ddr });
+  const kind2 = P.label(corner, EX + 165, 842, 'LRDIMM', { anchor: 'middle', weight: 700, color: ddr });
+  const cTag = P.tag(corner, EX + 165, 905, 'vendor white paper, measured', { cls: 'measured' });
+  // centre the pill under the column
+  { const w = cTag.w; cTag.querySelector('rect').setAttribute('x', EX + 165 - w / 2); cTag.querySelector('text').setAttribute('x', EX + 165 - w / 2 + 14); }
+  const cSub = P.label(corner, EX + 165, 165, '3 modules per memory channel', { anchor: 'middle', color: '--muted' });
+  fadeIn(corner, 0.2, 0.6);
+    fadeOut(kind, 'c2+4.4', 0.3);
+  fadeIn(kind2, 'c2+4.6', 0.4);
+  // one writer each: eye margin 56 -> 84 mV (c2+0.9 .. +2.9), rate 2,133 -> 2,400 MT/s (c2+4.4 .. +5.6)
+  const tE = T('c2+0.9'), tD = T('c2+4.4');
+  tl.fn(0, 1e6, (p, t) => {
+    eye.set(56 + 28 * smooth((t - tE) / 2.0));
+    dial.set(2133 + 267 * smooth((t - tD) / 1.2));
+  });
+  tl.add(eye.ruler, { kf: [{ opacity: 1 }, { opacity: 0.3 }, { opacity: 1 }], at: 'c2+3.0', dur: 0.8, fill: 'none' });
+
+  // label slot, c2: the measured result, then the rates
+  const l2 = P.g(s), l3 = P.g(s);
+  P.label(l2, SLOT_X, SL1, '3 modules per memory channel, both at 2,400 MT/s:', { weight: 600 });
+  P.labelTag(l2, SLOT_X, SL2, 'read eye 56 → 84 mV', 'vendor white paper, measured', { tag: 'measured', weight: 700, color: ddr });
+  P.label(l3, SLOT_X, SL1, 'fastest stable, 3 modules per memory channel:', { weight: 600 });
+  P.labelTag(l3, SLOT_X, SL2, 'RDIMM 2,133, LRDIMM 2,400 MT/s', 'vendor white paper, measured', { tag: 'measured', weight: 700, color: ddr });
+  tl.add(l2, { preset: 'fadeUp', at: 'c2+0.7', dur: 0.6 });
+  fadeOut(l2, 'c2+4.0');
+  tl.add(l3, { preset: 'fadeUp', at: 'c2+4.2', dur: 0.6 });
+  fadeOut(l3, 'c3+0.2');
+
+  // c2 end: what the buffer costs (our estimate), word by word as spoken
+  const cost = P.g(s);
+  const cy0 = 588;
+  P.label(cost, SLOT_X, cy0, 'the buffers cost:', { color: '--muted' });
+  const cw = ['delay', 'power', 'price'].map((w, i) => P.label(cost, SLOT_X + 250 + i * 140, cy0, w + (i < 2 ? ',' : ''), { weight: 700 }));
+  const cTagE = P.tag(cost, SLOT_X + 250 + 3 * 140 - 10, cy0, 'estimate', { cls: 'est' });
+  fadeIn(cost.firstChild, 'c2+7.6', 0.4);
+  tl.add(cw, { preset: 'fadeUp', at: 'c2+8.1', dur: 0.4, stagger: 0.5 });
+  fadeIn(cTagE, 'c2+9.4', 0.4);
+  tl.add(dbParts, { kf: [{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], at: 'c2+7.9', dur: 0.9, stagger: 0.05, fill: 'none' });
+  fadeOut(cost, 'c3+0.2');
+
+  // c3: the DDR5 server list
+  const l4 = P.g(s), l5 = P.g(s);
+  P.label(l4, SLOT_X, SL1, 'DDR5 servers mostly dropped the LRDIMM', { weight: 700 });
+  P.labelTag(l5, SLOT_X, SL2, 'AMD EPYC 9004 supported list: RDIMM, 3DS RDIMM', 'press', { tag: 'press', weight: 600 });
+  tl.add(l4, { preset: 'fadeUp', at: 'c3+0.3', dur: 0.6 });
+  tl.add(l5, { preset: 'fadeUp', at: 'c3+1.6', dur: 0.6 });
+
+  /* ---------------- c4: remember this buffer ---------------- */
+  const rest = [front, bus, corner, l4, l5, bl4, bl5, bl6];
+  fadeTo(rest, 'c4+0.1', 1, 0.12, 0.7);
+  const src = dbs[4];                                        // the middle buffer of the module
+  const BX = 960, BY = 560, BW = 300, BH = 180;
+  const bigW = P.g(s, { id: 'bigdb' });
+  const big = P.dataBuffer(bigW, BX, BY, { w: BW, h: BH, label: 'data buffer', labelSize: 40, pins: 9 });
+  bigW.style.transformBox = 'view-box'; bigW.style.transformOrigin = '0px 0px';
+  const s0 = 52 / BW, ax = (MX + src.x) - s0 * BX, ay = (MY + src.y) - s0 * BY;
+  tl.add(bigW, { kf: [{ transform: `translate(${ax}px, ${ay}px) scale(${s0})`, opacity: 0 },
+    { transform: `translate(${ax}px, ${ay}px) scale(${s0})`, opacity: 1, offset: 0.12 },
+    { transform: 'translate(0px, 0px) scale(1)', opacity: 1 }], at: 'c4+0.1', dur: 1.3, ease: 'inout' });
+  fadeIn(big.label, 'c4+1.3', 0.5);
+  const sub = P.label(s, BX, BY + BH / 2 + 130, 'between the bus and the chips', { anchor: 'middle', color: '--muted' });
+  fadeIn(sub, 'c4+1.8', 0.5);
+  tl.add(big.body, { kf: [{ strokeWidth: 6 }, { strokeWidth: 12 }, { strokeWidth: 6 }], at: 'c4+2.4', dur: 0.9, fill: 'none' });
+};
+</script>
+</body></html>

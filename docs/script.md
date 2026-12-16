@@ -1,7 +1,7 @@
 # Same cell, different wires
 
-**Script, Phase 4, draft 9 (2026-12-16), after review round 8.** Word budget at most 4,250 words of narration
-(`r8_decisions.md`); this draft: **4,245 words in 261 cues, about 32.2 min at 132 words per minute** including the
+**Script, Phase 4, draft 10 (2026-12-16), after review round 9 (clean).** Draft 10 applies only zero-risk round-9 minors by hand (`docs/reviews/r9_decisions.md`). Word budget at most 4,250 words of narration
+(`r8_decisions.md`); this draft: **4,238 words in 260 cues, about 32.1 min at 132 words per minute** including the
 narration pauses (calibrated from TTS on 2026-12-16: 610 words → 277 s; `video/tts.py`: 0.6 s before the first cue,
 0.35 s between cues, 1.2 s after the last cue of each scene). Per-scene counts: see the table at the end (spoken words,
 fact markers removed; numbers are written as words, so the count is close to what the voice says). Changes from draft 8
@@ -222,7 +222,7 @@ So speed has to come from doing more at once.
 Once a row is open, its sense amplifiers hold all of it. [F175]
 Each read takes a batch of bits per pin from that open row, a prefetch, and sends them out in turn as a burst. [F20] [F175]
 DDR5's pins run twice as fast as DDR4's, and each read fetches sixteen bits per pin instead of eight. [F22]
-Either way, the array hands over one batch about every two and a half nanoseconds: DDR5 doubled the batch, not the pace. [F22]
+In both, the chip hands over one batch about every two and a half nanoseconds: DDR5 doubled the batch, not the pace. [F22]
 Graphics memory pays for a faster pace, one batch about every nanosecond, with extra silicon on the path out of the array. [F21]
 Its rows open no faster. [F21]
 And a DDR5 chip has thirty-two banks that take turns: while one bank opens a row, others serve reads. [F25] [F175]
@@ -258,7 +258,7 @@ DDR4-3200 tCCD_L 5.0 ns (8 clocks) [vendor spec, S-DDR-03, as checked in S01's p
 `presets_ns.csv`), so 5 ns from DDR5-4800 to DDR5-8800 [model on vendor spec]. The 2.5 ns of draft 8 is tCCD_S
 (reads that alternate bank groups), set in clocks, so it follows the grade (3.3 ns at 4800, 1.8 ns at 8800); it stays on
 screen (item 2), and item 4 says what bank groups are for (ddr Mechanisms: "More groups → more chances to alternate →
-the pins stay busy"). GDDR's "one batch about every nanosecond" (next line, F21) is its pin-burst basis; no GDDR6
+the pins stay busy"). GDDR's "one batch about every nanosecond" (next line, F21) is Micron's array cycle at 16 Gb/s; the notes do not say how it relates to GDDR6 bank groups (architect r9 m1), so the spoken DDR line now says "the chip", not "the array"; no GDDR6
 same-group figure was added (not in the decision). Draft 8 (viewer r7 m6): "DDR5 doubled the batch, not the pace" and "Graphics memory pays for a faster pace…": the
 pace is a cost choice, not a limit of the array. Same bank group: wait about twice as long (tCCD_L ≈ 2 × tCCD_S) [vendor spec]; the 2.5 ns cadence holds for
 reads that alternate bank groups. GDDR5 32 × 8 = 32 B. GDDR7 per-channel pin count and access size are not stated in
@@ -624,7 +624,7 @@ costs silicon.
 
 The private wire pays in capacity.
 One chip per wire means the width of the bus caps the number of chips. [F79]
-Clamshell mode stretches the cap: two chips, front and back, share a channel's commands and split its data wires. [F80]
+Clamshell mode stretches the cap: two chips, front and back, share command wires and split the data wires. [F80]
 Capacity doubles; bandwidth does not. [F80]
 With today's largest chips, a five-hundred-and-twelve-bit bus tops out at ninety-six gigabytes. [F81]
 On our job, a thirty-two-gigabyte graphics card cannot hold the model at all. [F82]
@@ -670,14 +670,14 @@ Every chip also draws power just to stay ready, so the more memory sits behind a
 So count both the same way, with the same memory per channel, including the processor's end of the wire. [F88]
 A DDR5 server module: about twenty-two picojoules per bit. [F88]
 LPDDR5X on a module, which we meet shortly, with as much memory per channel: about six and a half. [F88]
-In the processor's package, with less memory behind each wire, under five. [F88]
+In the processor's package, with a quarter of the memory behind each wire, under five. [F88]
 Reading bits out of each chip's array costs about the same in both. [F174]
 The largest part of the gap is the wire. [F174]
 DDR5's pins drive a higher voltage into termination, and their circuits stay powered whether or not they are sending. [F174] [F86]
 Much of the rest is the power its chips and the RCD draw, busy or not. [F174]
 At a tenth of full load, closer to a phone's day, the gap widens, because that idle power is paid every second. [F88] [F177]
 DDR6, previewed in late 2026, borrows its ground-terminated wire. [F155] [F84]
-The price is reach and capacity: a low-voltage swing leaves little margin for echoes, so one package per channel, on a short, clean path. [F168] [F93]
+LPDDR's price is reach and capacity: a low-voltage swing leaves little margin for echoes, so one package per channel, on a short, clean path. [F168] [F93]
 
 **On screen.**
 1. Two I/O supply rails to scale: "VDDQ 1.1 V (DDR5) / 0.5 V (LPDDR5X) [vendor spec]".
@@ -808,7 +808,7 @@ On the wire card: three times a server module's bandwidth, on twice the data wir
 What it keeps from LPDDR is the limit: one package on each channel, and no second module. [F93] [F168]
 So a processor with eight SOCAMM2 modules tops out around one and a half to two terabytes. [F182]
 A DDR5 socket holds three, or six with two modules per memory channel. [F182]
-Shared or private, every wire so far crosses a circuit board or the board inside a chip package, and those carry only so many. [F102]
+Shared or private, every wire so far crosses a circuit board or the board inside a chip package, and those carry only so many wires. [F102]
 The widest ring of graphics memory today stops at about one point eight terabytes per second. [F169]
 
 **On screen.**
@@ -827,7 +827,7 @@ The widest ring of graphics memory today stops at about one point eight terabyte
    1 TB/s, not 1.2 [vendor spec]"; on the DDR5 bar's 6 TB tick "two modules per memory channel run slower (2.2)
    [press]".
 5. Silent protection strip (no narration; drawn in every cut, architect r5 m6): one sixteenth of a capacity bar
-   shaded "set aside": "768 GB raw, 720 GB usable [vendor spec]; likely check bits [estimate]"; beside it a burst of
+   shaded "set aside for check bits" as a schematic, no capacity figure (draft 10: the 768 → 720 GB pair belongs to a different system, 30 of 32 channels, accuracy r9); beside it a burst of
    12 lanes × 24 beats = 288 bits, 32 shaded: "LPDDR6: 32 of 288 bits for check bits and other metadata [press]".
    Next to the strip: "DDR5 RDIMM: 25 % check bits, survives a failed chip (2.5); here 1/16, scheme not published
    [vendor spec; estimate]".
@@ -956,7 +956,7 @@ One DDR5 chip has eight data wires; one stack has a thousand and twenty-four, a 
 Each runs at most about one and a half times as fast as a DDR5 pin: together, about two hundred times. [F4]
 Even shared over all twelve dies, that is about fifteen times a DDR5 chip per die: the gain is the wider exit, not just more dies. [F166]
 On the wire card: one stack, twenty times a server module's bandwidth, tens of gigabytes, bonded for good. [F106] [F112]
-On our job, that accelerator allows at most about a hundred and thirteen tokens per second, against the server socket's nine. [F124]
+On our job, the successor's eight terabytes per second allow at most about a hundred and thirteen tokens per second, against the server socket's nine. [F124]
 
 **On screen.**
 1. Dies descend onto a base die; TSV columns light: "> 20,000 TSVs in one HBM4 part [press]".
@@ -1096,7 +1096,7 @@ Yield: dies are tested first, and repair logic fixes some faults. [F109]
 But one bad bonding step can still scrap the stack. [F118]
 If each bonding step were ninety-nine percent good, a twelve-high stack would yield only eighty-nine percent. [F118]
 Density: vias and wide datapaths take area. [F119]
-One maker's HBM3 die held about half the bits per area of its standard DDR4 die, though on a different process. [F119]
+One maker's HBM3 die held about half the bits per area of its standard DDR4 die. [F119]
 In all, a gigabyte of HBM takes about three times the wafer of standard DRAM. [F120]
 
 **On screen.**
@@ -1254,8 +1254,8 @@ A whole rack of two hundred and fifty-six SRAM-based chips holds less than one a
 **Detail.** Draft 9 (decision K1, architect r8 M1): "No refresh, and a read from a small block costs about a hundredth of
 the energy of an off-chip one." The source is a 32 KB block; SRAM read energy grows with block size (longer bit- and
 wordlines, longer wires to reach it), so the hundredth is not carried to the megabyte-scale SRAM of the next lines
-[estimate]. The 640 pJ off-chip access is ≈ 20 pJ/bit (640 ÷ 32), a DDR-class access like 3.4's DDR5 bar, not
-in-package LPDDR (4.6 pJ/bit) [model on paper] (F137). Draft 8 (viewer r7 m2): "a read that costs about a hundredth of the energy of an off-chip one": 5 ÷ 640 = 1/128
+[estimate]. The 640 pJ off-chip access is ≈ 20 pJ/bit (640 ÷ 32), an off-chip LPDDR2 read in the source (accuracy r9; DDR-class energy per bit, like 3.4's DDR5 bar), not
+in-package LPDDR5X (4.6 pJ/bit) [model on paper] (F137). Draft 8 (viewer r7 m2): "a read that costs about a hundredth of the energy of an off-chip one": 5 ÷ 640 = 1/128
 [model on paper], a small (32 KB) on-chip SRAM against an off-chip DRAM read, 45 nm era (F137); "about a hundredth"
 rounds 1/128. The non-destructive read (F136) goes to the description. Draft 7: "At the near end, past HBM's short wires" (narrative r6 m9, viewer r6 m18). 296 ÷ 38.1 = 7.8× on the older node; 446.67 ÷ 38.1 = 11.7× on a 1b-class 16 Gb LPDDR5X die [model on
 analyst estimate]; "about ten times" spans both. SRAM cells leak all the time; the
@@ -1341,8 +1341,7 @@ chosen for one machine takes bits from every other.
 
 Put every machine on one map: gigabytes against gigabytes per second. [F153]
 The diagonals mark the time to read a whole memory once: the shorter it is, the more often each byte can be used. [F154]
-Hundredths of a second for HBM and GDDR, up to about a second and a half for LPDDR. [F154]
-Seconds for a server socket, over ten for a CXL card. [F154]
+From hundredths of a second for HBM, through seconds for a server socket, to over ten for a CXL card. [F154]
 Shared wires bought capacity and paid in speed and pins. [F37] [F65]
 One chip per wire bought speed and paid in capacity. [F81]
 A low-voltage wire bought energy and paid in reach. [F88] [F168]
@@ -1359,7 +1358,7 @@ Two hundred times the bandwidth, from the same kind of cell: what you choose is 
 2. Diagonal lines labelled "0.01 s, 0.1 s, 1 s, 10 s to read the whole memory once [model]"; the two tanks of 6.1
    slide onto their points.
 3. Bands appear one by one: "HBM and GDDR: 0.02–0.05 s"; "LPDDR: 0.2–1.5 s"; "DDR5 / MRDIMM socket: 2.5–5 s with 1 module
-   per memory channel; ≈ 12 s with 2" [model]; "one CXL add-in card: 15 s: room for bytes that sit idle" [model]. A second maker's
+   (up to 256 GB) per memory channel; ≈ 10–12 s with 2, or with 512 GB modules" [model]; "one CXL add-in card: 15 s: room for bytes that sit idle" [model]. A second maker's
    accelerator is plotted in the HBM band: "MI455X (announced, August 2026): 432 GB, 23.3 TB/s [press]".
 4. The recap as five short labels beside the family colours: "capacity / speed, pins"; "speed / capacity"; "energy /
    reach"; "bandwidth / wafer, replacement"; "idle capacity / latency".
@@ -1389,6 +1388,9 @@ TrendForce 2025 and 2026".
 ---------------------------------------------------------------------------------------------------------------------
 
 ## Word count
+
+**Draft 10 count (2026-12-16): 4,238 words, 260 cues, about 32.1 min at 132 wpm** (draft 9 table below; changed scenes: 1.3 ±0, 3.3 −2, 3.4 +3, 3.6 +1, 4.3 +3, 4.5 −4, 6.2 −8 words and −1 cue).
+
 
 **Draft 9 count (2026-12-16): 4,245 words after the 1.3 revert (the reviser's 4,250 below; scene 1.3 is 6 words lower than its row), 261 cues, about 32.2 min at 132 wpm**, counted with `python3
 tools/split_narration.py --check` (narration lines only; `[Fn]` and `(TV)` removed; whitespace-separated words; numbers

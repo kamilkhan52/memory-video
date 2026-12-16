@@ -1,4 +1,4 @@
-Command wires suffer first: every chip on a channel listens to them, up to twenty loads on each wire.
+Command wires suffer first: every chip on a channel listens to them; without help, up to twenty loads on each wire.
 The first fix, a registering clock driver, the RCD, re-times and re-drives them, so the processor sees one load per module instead of one per chip.
 That is a registered module, an RDIMM.
 It costs a chip, about a clock of delay, and a new RCD design for every speed step.

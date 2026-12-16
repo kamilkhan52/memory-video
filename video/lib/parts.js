@@ -58,6 +58,11 @@
  *        frame, w, h, pitch, fill(nBeats), setColor(c), reflow(u, wires2)}: rows = wires, columns = beats, one cell
  *        = one bit; same cell size everywhere (areas compare); reflow keeps the cell count (the fixed atom).
  *
+ * Added with s2_2 "Every load reflects": THE SHARED WIRE, side view (own block at the end of this file; absolute coords):
+ *   P.dropBus(parent, {x0, y, slots, top, chipY, chipW, chipH, color, speed, amp, proc}) -> {g, wire, proc, slots:[{x, conn, pcb,
+ *        stub, chips, odt, cx}], run(tl, [{at, refl}]), chipBox(k, j)}: processor, one data wire, modules edge-on with one
+ *        chip per rank, stubs; run() draws amber pulses and red returning reflections (dips + rings); refl 1 → 0.3 = ODT on.
+ *
  * Caution: a CSS transform (every anim.js preset except fadeIn/fadeOut/dim/wipe*) REPLACES an SVG transform
  * attribute. Groups placed with transform="translate(...)" (P.cell, P.chip, P.stack, P.module, ...) must be animated
  * with opacity-only presets, or wrapped in a plain <g> that carries the animation.
@@ -1384,6 +1389,232 @@
         });
         const W = w + (w2 - w) * sx, H = h + (h2 - h) * sy;
         [frame, bg].forEach((r) => { r.setAttribute('y', yb - H - 3); r.setAttribute('width', W + 6); r.setAttribute('height', H + 6); });
+      },
+    };
+    return api;
+  };
+})();
+
+/* ---- Added with s2_4 "Buffer the data too" (absolute coordinates unless stated; additive only) -------------------
+ * THE DATA BUFFER (the LRDIMM's buffer; 2.4 says "Remember this buffer; it comes back": reuse this look in 2.6, MRDIMM)
+ *   P.dbGlyph(parent, cx, cy, s, {color})     -> the buffer's mark: two opposed solid triangles (data goes both ways),
+ *        height s, width 1.76 s, centred at (cx, cy). On P.module's small buffers use s ≈ 14.
+ *   P.dataBuffer(parent, cx, cy, {w, h, color, pins, label, sw}) -> {g, body, glyph, pinsTop, pinsBot, label, w, h, cx, cy}
+ *        the buffer drawn large: white body, family-colour outline (storyboard rule), the dbGlyph inside, short pins on
+ *        top (to the chips) and bottom (to the bus); optional label under it in the family colour.
+ *   P.moduleBuffers(moduleGroup, {color, s}) -> [{rect, glyph, x, y, X, Y}] marks every 'mdb' buffer of a P.module
+ *        (db: true) with the dbGlyph; x, y = buffer centre in the module's local coords, X, Y = on the page.
+ * THE CORNER EYE of Act 2 (2.2–2.6: "each fix moves it"):
+ *   P.marginEye(parent, x, y, {w, h, color, full, mv, title, traces, dec}) -> {g, set(mv), readout, ruler, opening(mv)}
+ *        an NRZ eye in P.eye's look (white box, thin translucent traces, same transition shape) whose opening follows a
+ *        margin in mV: opening px = mv / full × rail separation (0.76 h). full (default 200 mV) is a drawing constant
+ *        (no claim about the swing): keep the default in every scene so openings compare. A ruler spans the opening;
+ *        the read-out ("56 mV", Plex Mono) sits under the box; title (optional) above it. set(mv) redraws (call it from
+ *        ONE tl.fn). */
+(function () {
+  const P = window.P, el = P.el, col = P.col;
+
+  P.dbGlyph = function (parent, cx, cy, s, o) {
+    o = o || {};
+    const c = col(o.color || '--ddr'), g = el('g', { class: o.cls || 'dbglyph' }, parent);
+    const hw = s * 0.38, dx = s * 0.5;
+    el('path', { d: `M${cx - dx - hw},${cy + s / 2} L${cx - dx + hw},${cy + s / 2} L${cx - dx},${cy - s / 2} Z`, fill: c }, g);
+    el('path', { d: `M${cx + dx - hw},${cy - s / 2} L${cx + dx + hw},${cy - s / 2} L${cx + dx},${cy + s / 2} Z`, fill: c }, g);
+    return g;
+  };
+
+  P.dataBuffer = function (parent, cx, cy, o) {
+    o = o || {};
+    const w = o.w || 240, h = o.h || 150, c = col(o.color || '--ddr'), np = o.pins === undefined ? 8 : o.pins, sw = o.sw || 6;
+    const g = el('g', { id: o.id, class: o.cls || 'databuffer' }, parent);
+    const pinsTop = el('g', { class: 'dbpins' }, g), pinsBot = el('g', { class: 'dbpins' }, g);
+    for (let i = 0; i < np; i++) {
+      const px = cx - w / 2 + w * (i + 0.5) / np;
+      el('line', { x1: px, y1: cy - h / 2 - 22, x2: px, y2: cy - h / 2, stroke: col('--grey'), 'stroke-width': 5 }, pinsTop);
+      el('line', { x1: px, y1: cy + h / 2, x2: px, y2: cy + h / 2 + 22, stroke: col('--grey'), 'stroke-width': 5 }, pinsBot);
+    }
+    const body = el('rect', { x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: Math.min(14, h * 0.1), fill: '#ffffff',
+      stroke: c, 'stroke-width': sw, class: 'dbbody' }, g);
+    const glyph = P.dbGlyph(g, cx, cy, h * 0.46, { color: c });
+    let label = null;
+    if (o.label) label = P.label(g, cx, cy + h / 2 + 76, o.label, { anchor: 'middle', size: o.labelSize || 34, weight: 700, color: c });
+    return { g, body, glyph, pinsTop, pinsBot, label, w, h, cx, cy };
+  };
+
+  P.moduleBuffers = function (mod, o) {
+    o = o || {};
+    const m = /translate\(\s*([-\d.]+)[\s,]+([-\d.]+)\s*\)/.exec(mod.getAttribute('transform') || '') || [0, 0, 0];
+    const ox = +m[1], oy = +m[2];
+    return Array.from(mod.querySelectorAll('.mdb')).map((r) => {
+      const x = +r.getAttribute('x') + +r.getAttribute('width') / 2, y = +r.getAttribute('y') + +r.getAttribute('height') / 2;
+      const glyph = P.dbGlyph(mod, x, y, o.s || 14, { color: o.color || '--ddr' });
+      return { rect: r, glyph, x, y, X: ox + x, Y: oy + y };
+    });
+  };
+
+  P.marginEye = function (parent, x, y, o) {
+    o = o || {};
+    const w = o.w || 320, h = o.h || 210, c = col(o.color || '--ddr'), full = o.full || 200, K = o.traces || 9;
+    const ink = col('--ink');
+    const g = el('g', { id: o.id, class: o.cls || 'margineye' }, parent);
+    if (o.title) P.label(g, x + w / 2, y - 18, o.title, { anchor: 'middle', size: 30, color: '--muted' });
+    el('rect', { x, y, width: w, height: h, fill: '#ffffff', stroke: col('--grid'), 'stroke-width': 2, rx: 6 }, g);
+    const top = y + h * 0.12, bot = y + h * 0.88, D = bot - top;
+    const lv = (k) => (k ? top : bot);
+    let seed = 11;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+    // each level's band grows inward from its rail (0 = on the rail, 1 = the inner edge); every trace keeps its own
+    // draws, and the centre symbols of each family of K traces span the whole band (k / (K - 1) runs 0..1), so the
+    // drawn inner edge is exactly the stated opening; the box never overflows
+    const traces = [];
+    for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) for (let cc = 0; cc < 2; cc++) for (let k = 0; k < K; k++) {
+      const nb = K > 1 ? k / (K - 1) : 0;
+      traces.push({ a, b, c: cc, na: rnd() + 0.5, nb, nc: rnd() + 0.5, j1: rnd() * w * 0.05, j2: rnd() * w * 0.05,
+        p: el('path', { d: '', fill: 'none', stroke: c, 'stroke-width': 2, opacity: 0.3, class: 'trace' }, g) });
+    }
+    const tr = (x0, y0, y1, jx) => `C${x0 + w * 0.1 + jx},${y0} ${x0 + w * 0.1 + jx},${y1} ${x0 + w * 0.2 + jx},${y1}`;
+    const ruler = el('g', { class: 'eyeruler' }, g);
+    const rx = x + w / 2;
+    const rl = el('line', { x1: rx, y1: 0, x2: rx, y2: 0, stroke: ink, 'stroke-width': 3 }, ruler);
+    const t1 = el('line', { x1: rx - 30, y1: 0, x2: rx + 30, y2: 0, stroke: ink, 'stroke-width': 3 }, ruler);
+    const t2 = el('line', { x1: rx - 30, y1: 0, x2: rx + 30, y2: 0, stroke: ink, 'stroke-width': 3 }, ruler);
+    const a1 = el('path', { d: '', fill: ink }, ruler), a2 = el('path', { d: '', fill: ink }, ruler);
+    const readout = P.label(g, x + w / 2, y + h + 50, '', { anchor: 'middle', size: 38, weight: 600, mono: true, color: '--ink' });
+    const api = {
+      g, readout, ruler,
+      opening(mv) { return D * Math.max(0, Math.min(1, mv / full)); },
+      set(mv) {
+        const op = api.opening(mv), spread = D - op;
+        for (const t of traces) {
+          const yl = (k, u) => lv(k) + (k ? 1 : -1) * u * spread;
+          const ya = yl(t.a, t.na), yb = yl(t.b, t.nb), yc = yl(t.c, t.nc);
+          t.p.setAttribute('d', `M${x},${ya} L${x + w * 0.1},${ya} ${tr(x + w * 0.1, ya, yb, t.j1)} L${x + w * 0.7},${yb} ` +
+            `${tr(x + w * 0.7, yb, yc, t.j2)} L${x + w},${yc}`);
+        }
+        const yT = top + spread, yB = bot - spread, ah = Math.min(12, op / 3);
+        rl.setAttribute('y1', yT + ah); rl.setAttribute('y2', yB - ah);
+        t1.setAttribute('y1', yT); t1.setAttribute('y2', yT); t2.setAttribute('y1', yB); t2.setAttribute('y2', yB);
+        a1.setAttribute('d', `M${rx},${yT} L${rx - 8},${yT + ah} L${rx + 8},${yT + ah} Z`);
+        a2.setAttribute('d', `M${rx},${yB} L${rx - 8},${yB - ah} L${rx + 8},${yB - ah} Z`);
+        readout.textContent = mv.toFixed(o.dec || 0) + ' mV';
+      },
+    };
+    api.set(o.mv === undefined ? full / 2 : o.mv);
+    return api;
+  };
+})();
+
+/* ---- Added with s2_2 "Every load reflects" (absolute coordinates; no transform attribute on any returned group, so
+ * every anim.js preset is safe on them; additive only) ----------------------------------------------------------------
+ * THE SHARED WIRE, side view (storyboard component 3, variant "shared multi-drop bus with stubs"; reuse in 2.4 "three
+ * loaded slots run again"):
+ *   P.dropBus(parent, {x0, y, slots:[x...], top, chipY, chipW, chipH, color, speed, amp, proc, procLabel})
+ *        -> {g, wire, proc, slots:[{x, conn, pcb, stub, chips:[rect, rect], odt:[g, g], cx:[x, x]}], branchY, xEnd,
+ *            run(tl, pulses), chipBox(k, j)}
+ *        One data wire from a processor (box left of x0) along a board, one connector per slot, each module seen edge-on
+ *        (a thin board standing in the slot) with a chip on each face (j = 0 front, 1 back: one chip of each rank on
+ *        this wire), the stub running up the module to them. ODT resistors (white zigzag inside each chip, `odt`) start
+ *        hidden: fade them in. run(tl, [{at, refl, absorb}]) registers ONE tl.fn that draws every pulse: an amber bump
+ *        travels right at `speed` px/s (slowed, schematic), an amber dot climbs each stub and the two chips flash when
+ *        it arrives; at each stub junction a red dip (a reflection from the lower impedance of the branch: negative)
+ *        returns to the processor and a red ring spreads (the "red returning ripple"; red = loss). refl (0..1) scales
+ *        the reflections (1 = unterminated, ≈ 0.3 with on-die termination); the forward bump loses a share at each slot.
+ *        Schematic: no voltages or times are implied.
+ */
+(function () {
+  const P = window.P, el = P.el, col = P.col;
+
+  P.dropBus = function (parent, o) {
+    o = o || {};
+    const x0 = o.x0 || 330, y = o.y || 820, slots = o.slots || [650, 910, 1170], top = o.top || 430;
+    const cw = o.chipW || 44, ch = o.chipH || 140, chipY = o.chipY || 520, c = col(o.color || '--ddr');
+    const ink = col('--ink'), amber = col('--amber'), red = col('--red');
+    const speed = o.speed || 420, amp = o.amp || 46, sig = o.sigma || 22;
+    const xEnd = slots[slots.length - 1], branchY = chipY + ch / 2;
+    const g = el('g', { id: o.id, class: o.cls || 'dropbus' }, parent);
+    let proc = null;
+    if (o.proc !== false) {
+      const pw = o.procW || 220, ph = o.procH || 170;
+      proc = el('g', { class: 'dbproc' }, g);
+      el('rect', { x: x0 - pw, y: y - ph / 2, width: pw, height: ph, rx: 10, fill: '#ffffff', stroke: ink, 'stroke-width': 4 }, proc);
+      P.label(proc, x0 - pw / 2, y + 11, o.procLabel || 'processor', { anchor: 'middle', size: 30, weight: 600, color: '--ink' });
+    }
+    const wire = el('line', { x1: x0, y1: y, x2: xEnd, y2: y, stroke: c, 'stroke-width': 6, 'stroke-linecap': 'round', class: 'dbwire' }, g);
+    const S = slots.map((sx) => {
+      const sg = el('g', { class: 'dbslot' }, g);
+      const conn = el('rect', { x: sx - 26, y: y - 52, width: 52, height: 44, rx: 4, fill: '#3a3f47', class: 'dbconn' }, sg);
+      const pcb = el('rect', { x: sx - 8, y: top, width: 16, height: y - 40 - top, rx: 3, fill: col('--ddr-l'), stroke: c, 'stroke-width': 2, class: 'dbpcb' }, sg);
+      const stub = el('line', { x1: sx, y1: y, x2: sx, y2: branchY, stroke: c, 'stroke-width': 5, class: 'dbstub' }, sg);
+      const cx = [sx - 8 - cw / 2, sx + 8 + cw / 2];
+      const chips = cx.map((x) => el('rect', { x: x - cw / 2, y: chipY, width: cw, height: ch, rx: 5, fill: '#2b2f36', stroke: c, 'stroke-width': 4, class: 'dbchip' }, sg));
+      const odt = cx.map((x) => {
+        const og = el('g', { class: 'dbodt', opacity: 0 }, sg);
+        const z0 = chipY + 30, z1 = chipY + ch - 30, n = 6, dz = (z1 - z0) / n;
+        let d = `M${x},${z0 - 14} V${z0}`;
+        for (let i = 0; i < n; i++) d += ` L${x + (i % 2 ? -9 : 9)},${z0 + dz * (i + 0.5)}`;
+        d += ` L${x},${z1} V${z1 + 14}`;
+        el('path', { d, fill: 'none', stroke: '#ffffff', 'stroke-width': 4, 'stroke-linejoin': 'round' }, og);
+        return og;
+      });
+      return { x: sx, g: sg, conn, pcb, stub, chips, odt, cx };
+    });
+    const fx = el('g', { class: 'dbfx' }, g);
+    const api = {
+      g, wire, proc, slots: S, branchY, xEnd, x0, y,
+      chipBox(k, j) { const r = S[k].chips[j]; return { x: +r.getAttribute('x'), y: chipY, w: cw, h: ch }; },
+      run(tl, pulses) {
+        const L = pulses.map((p) => {
+          const t0 = tl.T(p.at), refl = p.refl === undefined ? 1 : p.refl;
+          const fwd = el('path', { d: '', fill: 'none', stroke: amber, 'stroke-width': 7, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, fx);
+          const per = S.map((s) => ({
+            tk: t0 + (s.x - x0) / speed,
+            dot: el('circle', { r: 10, fill: amber, opacity: 0 }, fx),
+            dip: el('path', { d: '', fill: 'none', stroke: red, 'stroke-width': 6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, fx),
+            ring: el('circle', { cx: s.x, cy: y, r: 0, fill: 'none', stroke: red, 'stroke-width': 5, opacity: 0 }, fx),
+          }));
+          return { t0, refl, fwd, per };
+        });
+        const loss = (refl) => 1 - (0.06 + 0.16 * refl);
+        const bump = (xc, a, xa, xb) => {          // gaussian bump (a > 0 up, a < 0 down) drawn between xa and xb
+          const lo = Math.max(xa, xc - 3 * sig), hi = Math.min(xb, xc + 3 * sig);
+          if (hi <= lo || Math.abs(a) < 0.5) return '';
+          let d = '';
+          for (let xx = lo; xx <= hi + 0.01; xx += 4) d += (d ? ' L' : 'M') + xx.toFixed(1) + ',' + (y - a * Math.exp(-Math.pow((xx - xc) / sig, 2))).toFixed(1);
+          return d;
+        };
+        const climb = (branchY - y) / speed;      // negative distance; use its magnitude
+        const tClimb = Math.abs(climb);
+        tl.fn(0, 1e6, (p, t) => {
+          const flash = S.map(() => 0);
+          for (const P0 of L) {
+            const dt = t - P0.t0, xf = x0 + speed * dt;
+            // forward bump: amplitude after the slots it has passed
+            let a = amp;
+            S.forEach((s) => { if (xf > s.x) a *= loss(P0.refl); });
+            P0.fwd.setAttribute('d', dt >= 0 && xf < xEnd + 3 * sig ? bump(xf, a, x0, xEnd) : '');
+            P0.per.forEach((q, k) => {
+              const u = t - q.tk;
+              // dot climbing the stub to the chips
+              if (u >= 0 && u <= tClimb) {
+                q.dot.setAttribute('cx', S[k].x); q.dot.setAttribute('cy', y - (y - branchY) * (u / tClimb)); q.dot.setAttribute('opacity', 1);
+              } else q.dot.setAttribute('opacity', 0);
+              if (u >= tClimb && u < tClimb + 0.5) flash[k] = Math.max(flash[k], 1 - (u - tClimb) / 0.5);
+              // reflection: a red dip travelling back to the processor
+              let aIn = amp; for (let i = 0; i < k; i++) aIn *= loss(P0.refl);
+              const ar = -aIn * 0.5 * P0.refl, xr = S[k].x - speed * u;
+              const fade = Math.max(0, Math.min(1, (xr - x0) / 60));
+              q.dip.setAttribute('d', u >= 0 && P0.refl > 0 && xr > x0 - 3 * sig ? bump(xr, ar * fade, x0, S[k].x) : '');
+              // ring at the junction
+              if (u >= 0 && u < 0.7 && P0.refl > 0) {
+                q.ring.setAttribute('r', 8 + 46 * P0.refl * (u / 0.7)); q.ring.setAttribute('opacity', 0.9 * (1 - u / 0.7));
+              } else q.ring.setAttribute('opacity', 0);
+            });
+          }
+          S.forEach((s, k) => s.chips.forEach((r) => {
+            r.setAttribute('stroke', flash[k] > 0 ? amber : c); r.setAttribute('stroke-width', 4 + 4 * flash[k]);
+          }));
+        });
+        return api;
       },
     };
     return api;

@@ -21,7 +21,7 @@
  *  c0 speed has to come from doing more at once (the open-row array of 1.2 reopens its row)
  *  c1 the sense amplifiers hold the whole open row          c2 a batch per pin (prefetch) leaves as a burst (one pin lane)
  *  c3 DDR5: pins twice as fast, 16 bits per pin (DDR4 + DDR5 lanes on one time scale)
- *  c4 either way one batch per 2.5 ns (guides through the batch edges; DDR5 grades)
+ *  c4 either way one batch per 2.5 ns (guides through the batch edges; same-group 5 ns; DDR5 grades)
  *  c5 graphics: one batch per ns, extra silicon on the path out (GDDR6 lane)   c6 its rows open no faster (tRC watches)
  *  c7 32 banks take turns (bank die: opening / serving)     c8 channel = chips sharing command wires (P.channel)
  *  c9 4 x 8 = 32 data wires                                  c10 one burst = 64 B = a cache line: the atom (P.atomBrick)
@@ -215,12 +215,13 @@ window.build = function (tl) {
   });
   tl.add(guides, { kf: [{ opacity: 0 }, { opacity: 1 }], at: 'c4+0.6', dur: 0.6 });
   fadeOut(guides, 'c6+0.1');
-  const both = P.labelTag(lanesG, 760, 672, 'both: one batch per 2.5 ns', 'model on vendor spec', { tag: 'model', weight: 600, color: '--ddr' });
-  span(both, 'c4+2.4', 'c6+0.1');
-  { const bb = both.getBBox(); both.insertBefore(el('rect', { x: bb.x - 10, y: bb.y - 4, width: bb.width + 20, height: bb.height + 8, rx: 8, fill: '#FBFBF8' }), both.firstChild); }
+  // label slot (top, free once the lanes have moved up): the alternating-group pace (what the lanes show), the
+  // same-group pace, and the DDR5 grades
+  const paceA = P.labelTag(s, 110, 196, 'alternating groups: one batch per 2.5 ns at DDR4-3200 and DDR5-6400', 'vendor spec', { tag: 'vendor', weight: 600, color: '--ddr' });
+  const paceB = P.labelTag(s, 110, 244, 'same bank group: one batch per 5 ns (DDR4 and DDR5)', 'vendor spec', { tag: 'vendor', weight: 600 });
+  const grades = P.labelTag(s, 110, 292, 'alternating groups, DDR5-4800: 3.3 ns; DDR5-8800: 1.8 ns', 'model on vendor spec; JEDEC via press', { tag: 'model', color: '--muted' });
+  span(paceA, 'c4+3.8', 'c6-0.2'); span(paceB, 'c4+5.6', 'c5+1.6'); span(grades, 'c4+7.0', 'c5+1.6');
   tl.add(L2.box, { kf: [{ strokeWidth: 4 }, { strokeWidth: 10 }, { strokeWidth: 4 }], at: 'c4+5.6', dur: 0.9 });
-  const grades = P.labelTag(lanesG, 720, 838, 'DDR5-4800: 3.3 ns; DDR5-8800: 1.8 ns', 'model on vendor spec; JEDEC via press', { tag: 'model' });
-  span(grades, 'c4+6.8', 'c5+0.2');
 
   // c5: GDDR6 lane: one batch per ns; the path out of the array costs extra silicon
   const g3 = P.labelTag(lanesG, 760, L3.y - 46, 'one batch per 1 ns → 16 Gb/s per pin', 'vendor spec', { tag: 'vendor', weight: 600, color: '--gddr' });
@@ -263,48 +264,59 @@ window.build = function (tl) {
   tl.add(grp, { kf: [{ opacity: 0 }, { opacity: 1 }], at: 'c7+2.8', dur: 0.6 });
   const bankLab = P.labelTag(s, 110, 200, 'DDR5 (4- and 8-wire chips): 32 banks in 8 groups', 'vendor spec', { tag: 'vendor', weight: 600 });
   tl.add(bankLab, { preset: 'fadeUp', at: 'c7+2.2', dur: 0.6 });
+  const altLab = P.label(s, 110, 244, 'reads alternate groups to keep the pins busy', { weight: 600 });
+  tl.add(altLab, { preset: 'fadeUp', at: 'c7+4.0', dur: 0.6 });
   const leg = P.g(s);
   el('rect', { x: 300, y: 862, width: 30, height: 30, rx: 4, fill: amber, opacity: 0.7 }, leg);
   P.label(leg, 342, 888, 'opening a row', { weight: 600 });
   el('rect', { x: 620, y: 862, width: 30, height: 30, rx: 4, fill: ddr, opacity: 0.7 }, leg);
   P.label(leg, 662, 888, 'serving reads', { weight: 600 });
   tl.add(leg, { preset: 'fadeUp', at: 'c7+4.2', dur: 0.5 });
-  // schedule (6 ns of chip time per second): a bank opens its row (~14 ns), then serves two batches (5 ns);
-  // a new bank starts every 5 ns, alternating groups, so the shared datapath is never idle once the first row is open
-  const NSPS = 6, OPEN = 14 / NSPS, SERVE = 5 / NSPS, S0 = T('c7+1.2'), ORDER = [0, 4, 1, 5, 2, 6, 3, 7];
+  // schedule (4 ns of chip time per second): read slots every 2.5 ns on the shared datapath, taken by banks in
+  // alternating groups; a bank opens its row (~14 ns), then serves two batches 5 ns apart (same group: 5 ns), the
+  // slot between them going to a bank of another group. On average one row opens every 5 ns.
+  const NSPS = 4, OPEN = 14 / NSPS, SLOT = 2.5 / NSPS, S0 = T('c7+0.9'), ORDER = [0, 4, 1, 5, 2, 6, 3, 7];
   const bankTile = (k) => {
     const gq = ORDER[k % 8], half = gq < 4 ? 0 : 1, gc = gq % 4, m = Math.floor(k / 8) % 4;
     return T_(half * 2 + Math.floor(m / 2), gc * 2 + (m % 2));
   };
+  const slotT = (j) => S0 + OPEN + j * SLOT, firstSlot = (b) => 4 * Math.floor(b / 2) + (b % 2);
   const dots = P.g(s), dpool = Array.from({ length: 60 }, () => el('circle', { r: 6, fill: ddr, opacity: 0 }, dots));
-  const tDieEnd = T('c8+0.2');
+  const tDieEnd = T('c8+0.2'), spX0 = die.x0 + 40;
   tl.fn(0, 1e6, (p, t) => {
     die.tiles.forEach((tt) => tt.glow.setAttribute('opacity', 0));
     let nd = 0;
     if (t >= S0 && t < tDieEnd) {
-      for (let k = 0; k < 16; k++) {
-        const sk = S0 + k * SERVE, tt = bankTile(k);
-        if (t < sk || t >= sk + OPEN + SERVE) continue;
-        if (t < sk + OPEN) {
-          tt.glow.setAttribute('fill', amber); tt.glow.setAttribute('opacity', 0.15 + 0.55 * (t - sk) / OPEN);
-        } else {
-          tt.glow.setAttribute('fill', ddr); tt.glow.setAttribute('opacity', 0.6);
-          // dots from this bank to the datapath, then along it to the pins
-          const cx = tt.x - 12, top = tt.y < die.spineY, ey = tt.y + 43, sy = die.spineY;
-          const pathL = Math.abs(sy - ey) + (die.x1 - cx);
-          for (let q = 0; q * 34 < pathL && nd < dpool.length; q++) {
-            const d = ((t - (sk + OPEN)) * 320 + q * 34) % pathL;
-            let x, y;
-            if (d < Math.abs(sy - ey)) { x = cx; y = ey + (top ? d : -d); } else { x = cx + d - Math.abs(sy - ey); y = sy; }
-            const c = dpool[nd++]; c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('opacity', 1);
-          }
+      for (let b = 0; b < 24; b++) {
+        const j0 = firstSlot(b), sb = slotT(j0) - OPEN, tt = bankTile(b);
+        if (t < sb || t >= slotT(j0 + 2) + SLOT) continue;
+        if (t < slotT(j0)) {                                   // opening its row
+          tt.glow.setAttribute('fill', amber); tt.glow.setAttribute('opacity', 0.15 + 0.55 * (t - sb) / OPEN);
+          continue;
+        }
+        const active = t < slotT(j0) + SLOT || t >= slotT(j0 + 2);
+        tt.glow.setAttribute('fill', ddr); tt.glow.setAttribute('opacity', active ? 0.65 : 0.3);
+        if (!active) continue;
+        // this bank's batch: dots down (or up) its side to the shared datapath
+        const cx = tt.x - 12, top = tt.y < die.spineY, ey = tt.y + 43, sy = die.spineY, L = Math.abs(sy - ey);
+        for (let q = 0; q * 34 < L && nd < dpool.length; q++) {
+          const d = ((t - slotT(j0)) * 320 + q * 34) % L, c = dpool[nd++];
+          c.setAttribute('cx', cx); c.setAttribute('cy', ey + (top ? d : -d)); c.setAttribute('opacity', 1);
+        }
+      }
+      // the shared datapath stays busy from the first batch on
+      if (t >= slotT(0)) {
+        const L = die.x1 - spX0;
+        for (let q = 0; q * 34 < L && nd < dpool.length; q++) {
+          const d = ((t - slotT(0)) * 320 + q * 34) % L, c = dpool[nd++];
+          c.setAttribute('cx', spX0 + d); c.setAttribute('cy', die.spineY); c.setAttribute('opacity', 1);
         }
       }
     }
     for (; nd < dpool.length; nd++) dpool[nd].setAttribute('opacity', 0);
   });
-  P.flow(tl, die.wires, { at: S0 + OPEN, dur: tDieEnd - (S0 + OPEN), rate: 3, speed: 0.6, r: 5, color: '--ink' });
-  fadeOut([die.g, dots, bankLab, leg], 'c8-0.2', 0.4);
+  P.flow(tl, die.wires, { at: slotT(0), dur: tDieEnd - slotT(0), rate: 3, speed: 0.6, r: 5, color: '--ink' });
+  fadeOut([die.g, dots, bankLab, altLab, leg], 'c8-0.2', 0.4);
 
   /* ================= Phase D (c8-c10): the channel and the atom ================= */
   const ch = P.channel(s, 190, 360, { chips: 4, wires: 8, chipPitch: 230, chipW: 170, chipH: 110, drop: 70, rowPitch: 7, procGap: 90 });

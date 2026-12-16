@@ -1,6 +1,6 @@
 The memory in most servers and desktop PCs is DDR, on a plug-in module called a DIMM.
 Its bargain is capacity you can add later; in one large cloud, memory can be half a server's cost.
-A server module carries two of those channels, each with eight more wires for error checking.
+A server module carries two thirty-two-wire channels, each with eight more wires for error checking.
 Servers count the pair, eighty wires, as one memory channel.
 Many server modules use narrower chips, four data wires each: ten of them fill one channel, eight for data and two for checking.
 The chips that answer one command together are a rank: here, those ten.

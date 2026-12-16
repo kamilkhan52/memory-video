@@ -1,4 +1,5 @@
-With enough private channels around a processor, phone memory reaches a mid-range graphics card's bandwidth.
+Can phone memory also deliver bandwidth?
+With enough private channels around a processor, it reaches a mid-range graphics card's.
 A laptop processor with its memory in the same package reaches about five hundred and fifty gigabytes per second.
 On our job, that laptop allows at most about eight tokens per second, nearly the server socket's nine.
 In exchange, capacity is fixed the day the board is built, and every channel needs pins along the processor's edge.
