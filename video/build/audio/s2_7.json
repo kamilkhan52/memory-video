@@ -1,15 +1,15 @@
 {
  "cues": [
   0.6,
-  11.7,
-  20.85,
-  25.8,
-  30.0,
-  39.3,
-  47.4
+  12.93,
+  22.142,
+  26.936,
+  31.176,
+  40.395,
+  49.054
  ],
- "dur": 55.0,
- "hash": "57e5fa0c02d640f8",
+ "dur": 58.365,
+ "hash": "1ab355a02904f11c",
  "lines": [
   "The largest modules stack dies: in a package called 3DS, they are joined by through-silicon vias, or TSVs, copper columns through each thinned die.",
   "Only the bottom die talks to the bus, so each stack is one load, and one module can hold five hundred and twelve gigabytes.",

@@ -1,0 +1,27 @@
+# Microscopic Order
+> This is a calm, intelligent, and delicate instrumental documentary underscore composed in D minor with a clean, polished, and restrained studio production, containing no vocals. The arrangement features warm analog synthesizer pads, delicate high glassy arpeggiated synth textures pulsing like data moving through microscopic circuits, sparse felt piano notes, and a gentle, rounded sub-bass foundation. The rhythmic pulse is subtle and drumless, maintaining a steady 84 BPM tempo feel while staying unobtrusive to leave ample acoustic space for voiceover narration. The piece's structure is dynamic and slowly evolving, moving from an intimate, crystalline intro through delicate textural layers and resolving into a clean, peaceful conclusion. The production is clean, polished, and high-fidelity, featuring a focused, centered mix with spacious reverb that creates depth and clarity.
+> is_full_song: true
+> is_instrumental: true
+> mosic: 4.5
+> duration_secs: 120
+> bpm: 84
+
+## A
+
+> A delicate, high glassy synthesizer arpeggio enters alone, establishing a microscopic, ordered pulse over a soft, warm analog pad in D minor.
+
+## B
+
+> Sparse, intimate felt piano notes gently drop in across the high registers, supported by a subtle, warm sub-bass pulse beneath the continuing arpeggio.
+
+## A
+
+> The warm analog synthesizer pads swell slightly in harmonic depth while the delicate crystalline arpeggios maintain their steady, hypnotic flow.
+
+## B
+
+> Sparse felt piano chords ring out softly over the deep, gentle sub-bass, intertwining with the airy pads and tiny ordered synth pulses.
+
+## C
+
+> The sub-bass and mid-range pads recede, leaving the fragile glassy arpeggio and a final sustained felt piano note to ring out and resolve cleanly.

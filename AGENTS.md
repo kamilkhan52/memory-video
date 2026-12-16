@@ -121,9 +121,12 @@ engineer who does not should follow every step.
 ## Video production
 - Framework (copied from the decode chassis video; see `video/README.md` there): scenes are HTML pages animated
   only through `lib/anim.js` (`tl.add/draw/count/fn`, times as cues `cN+offset`), deterministic, rendered frame by frame
-  by `render.py` (`--still <scene> <t>`, `--draft <scene>`, full render + join). Narration: `tts.py` with OpenRouter
-  `openai/gpt-audio`, voice `marin` (Kamil asked for a cloud voice; this paid API use is allowed for narration only),
-  verbatim check and cache; run it with `~/decode-chassis/video/.venv/bin/python video/tts.py <scenes>`.
+  by `render.py` (`--still <scene> <t>`, `--draft <scene>`, full render + join). Narration (Kamil 2026-12-16, after a voice trial in `video/voice_trials/`): `tts.py` with Google Gemini 3.8
+  Flash TTS, voice Iapetus, through OpenRouter `/audio/speech` (paid API use allowed for narration and music only), cached
+  per line, re-takes in `narration/takes.json`; check readings with `video/tools_qa_tts.py` (local faster-whisper).
+  Scenes keep their timing through `build/audio_ref/` (the gpt-audio cues they were built against). Music: Google Lyria 4
+  beds in `video/music/` (`gen_music.py`, spec `music.json`), laid under the finished render by `video/score.py
+  out/memory_video.mp4` -> `out/memory_video_music.mp4` (sections in `music/score.json`, the mix_01 recipe).
 - Look: the deck house style (light background, Source Serif headlines, IBM Plex Sans), one colour per memory family
   kept for the whole video (write the palette into `video/storyboard.md`). Text on screen ≥ 30 px; provenance tags on
   numbers; speech rounds numbers, the screen shows exact ones.
@@ -133,7 +136,7 @@ engineer who does not should follow every step.
 
 ## Models and sessions
 - **Codex `gpt-6.3-astra` (Astra) exclusively** (Kamil 2026-12-16: switched to Astra and stopped all further Claude usage). Never invoke `claude`, Opus, Fable, or the Claude Artifact tool.
-- **Quality priority (Kamil 2026-12-16):** prioritize the quality of animations and general craft across the video/rendering work (choreography, smooth transitions, visual clarity, informative diagrams, tight cue alignment). **Research, studies, `docs/script.md`, and narration audio are locked and good — do NOT re-research or edit the script.** Focus strictly on the rendering/scene work: review and enhance Claude's already-built scenes/animations (`s0_1`–`s3_3`, `act1`–`act6`, `lib/parts.js`), finish `s3_1`/`s3_3`, build the remaining 14 scenes (`s3_4`–`s6_2`), run the video review loop on visuals/animations, and render `video/out/memory_video.mp4` (the brief Sol session exited at 3 s with no edits).
+- **Quality priority (Kamil 2026-12-16):** prioritize the quality of animations and general craft across the video/rendering work (choreography, smooth transitions, visual clarity, informative diagrams, tight cue alignment). **Research, studies, `docs/script.md`, and narration audio (re-voiced with Gemini 2026-12-16) are locked and good — do NOT re-research or edit the script.** Focus strictly on the rendering/scene work: review and enhance Claude's already-built scenes/animations (`s0_1`–`s3_3`, `act1`–`act6`, `lib/parts.js`), finish `s3_1`/`s3_3`, build the remaining 14 scenes (`s3_4`–`s6_2`), run the video review loop on visuals/animations, and render `video/out/memory_video.mp4` (the brief Sol session exited at 3 s with no edits).
 - Parallel subagents use Codex subagents (`gpt-6.3-astra`), respecting the Mac mini compute cap (at most 4 parallel workers, niced, ≥ 20 % RAM free).
 - The project runs around the clock; the watchdog backs off if Codex hits a usage limit and resumes after the reset.
 - Never send email or messages, never contact vendors, authors or colleagues. No purchases.

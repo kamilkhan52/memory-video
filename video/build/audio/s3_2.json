@@ -1,17 +1,17 @@
 {
  "cues": [
   0.6,
-  4.45,
-  10.45,
-  19.5,
-  25.95,
-  32.45,
-  46.5,
-  50.5,
-  58.45
+  3.787,
+  10.167,
+  20.312,
+  26.626,
+  32.136,
+  44.89,
+  48.947,
+  56.137
  ],
- "dur": 67.35,
- "hash": "b79eab7611515303",
+ "dur": 64.857,
+ "hash": "d09c7f5245494e05",
  "lines": [
   "Speed like that strains the signal itself.",
   "Ordinary signalling, called NRZ, uses two levels: one bit per symbol.",

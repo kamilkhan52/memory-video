@@ -1,0 +1,27 @@
+# Clock Cycles
+> This is a calm, intelligent, and steady instrumental ambient electronic underscore composed in D minor with a polished, high-fidelity production, containing no vocals. The arrangement is built around warm analog synthesizer pads, a soft pulsing synthesizer arpeggio resembling data transmission, sparse felt piano notes, and a gentle, resonant sub-bass foundation with no percussion. The overall mood is patient, mechanical, and orderly, featuring a hypnotic clock-like rhythmic pulse designed to sit unobtrusively beneath documentary narration. The track's structure is dynamic yet subtle, evolving slowly through minimalist textural layers before reaching a warm, balanced peak and resolving cleanly. The production is clean and polished, featuring a focused, centered mix with smooth low-end clarity and delicate stereo panning on the arpeggios.
+> is_full_song: true
+> is_instrumental: true
+> mosic: 4.5
+> duration_secs: 120
+> bpm: 84
+
+## A
+
+> Warm analog synthesizer pads swell gently in D minor alongside a delicate, steady 84 BPM arpeggio pulse that establishes an orderly, mechanical clock-like tempo.
+
+## B
+
+> Sparse, intimate felt piano single notes enter over the continuous pulsing arpeggio, anchored by a deep and gentle sub-bass hum.
+
+## A
+
+> The analog synth pads expand in warmth and subtle harmonic movement while the clock-like synth arpeggio maintains its hypnotic, steady rhythm beneath occasional felt piano accents.
+
+## B
+
+> The felt piano takes a slightly more melodic yet sparse role over rich, layered analog pads and a round sub-bass foundation.
+
+## C
+
+> The felt piano notes and lower pads gently drop away, leaving the soft pulsing arpeggio and a sustained, warm D minor synth chord to ring out and resolve cleanly to silence.

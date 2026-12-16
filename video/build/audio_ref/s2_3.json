@@ -1,0 +1,16 @@
+{
+ "cues": [
+  0.6,
+  9.15,
+  20.25,
+  24.6
+ ],
+ "dur": 32.25,
+ "hash": "daa4eeb4abd608f0",
+ "lines": [
+  "Command wires suffer first: every chip on a channel listens to them; without help, up to twenty loads on each wire.",
+  "The first fix, a registering clock driver, the RCD, re-times and re-drives them, so the processor sees one load per module instead of one per chip.",
+  "That is a registered module, an RDIMM.",
+  "It costs a chip, about a clock of delay, and a new RCD design for every speed step."
+ ]
+}

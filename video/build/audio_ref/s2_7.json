@@ -1,0 +1,22 @@
+{
+ "cues": [
+  0.6,
+  11.7,
+  20.85,
+  25.8,
+  30.0,
+  39.3,
+  47.4
+ ],
+ "dur": 55.0,
+ "hash": "57e5fa0c02d640f8",
+ "lines": [
+  "The largest modules stack dies: in a package called 3DS, they are joined by through-silicon vias, or TSVs, copper columns through each thinned die.",
+  "Only the bottom die talks to the bus, so each stack is one load, and one module can hold five hundred and twelve gigabytes.",
+  "Stacking has a price; HBM will show it in full.",
+  "Now keep score on a wire card, one per family.",
+  "For a DDR5 server module, the reference: about fifty gigabytes per second, tens to hundreds of gigabytes, and replaceable.",
+  "The shared wire pays in speed, in pins, over a hundred and sixty per memory channel, and in energy.",
+  "A graphics card needs bandwidth far more than capacity: what if each wire had just one chip?"
+ ]
+}

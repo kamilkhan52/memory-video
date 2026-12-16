@@ -1,16 +1,16 @@
 {
  "cues": [
   0.6,
-  7.0,
-  12.95,
-  23.5,
-  30.7,
-  37.8,
-  43.9,
-  52.35
+  7.29,
+  13.624,
+  23.634,
+  30.244,
+  38.464,
+  44.143,
+  53.364
  ],
- "dur": 60.55,
- "hash": "f852396bc2eed81b",
+ "dur": 61.699,
+ "hash": "60c189410a994f8b",
  "lines": [
   "One of these four memory packages sends out about two hundred times as many bytes per second as another.",
   "They come from a server module, a phone, a graphics card and an AI accelerator.",

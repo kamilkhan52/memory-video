@@ -1,18 +1,18 @@
 {
  "cues": [
   0.6,
-  9.4,
-  16.65,
-  25.3,
-  33.9,
-  40.9,
-  46.45,
-  56.1,
-  65.45,
-  71.05
+  8.918,
+  15.294,
+  24.098,
+  33.411,
+  40.052,
+  44.754,
+  54.375,
+  65.474,
+  70.634
  ],
- "dur": 78.25,
- "hash": "8b0f4263f16b8204",
+ "dur": 78.86,
+ "hash": "b798436022fadc6f",
  "lines": [
   "Meanwhile, cores multiplied faster than bandwidth: each core's share kept falling back to about three gigabytes per second.",
   "The first answer was more memory channels: sixteen per socket in the newest servers.",

@@ -1,0 +1,28 @@
+{
+ "cues": [
+  0.6,
+  9.4,
+  16.65,
+  25.3,
+  33.9,
+  40.9,
+  46.45,
+  56.1,
+  65.45,
+  71.05
+ ],
+ "dur": 78.25,
+ "hash": "8b0f4263f16b8204",
+ "lines": [
+  "Meanwhile, cores multiplied faster than bandwidth: each core's share kept falling back to about three gigabytes per second.",
+  "The first answer was more memory channels: sixteen per socket in the newest servers.",
+  "Then a trick: run the DRAM chips at a comfortable speed, and only the wires to the module's buffers at twice that.",
+  "A multiplexed-rank module, the MRDIMM, puts two ranks behind a multiplexing RCD and ten data buffers.",
+  "The buffers are the only load on those wires, so they can run fast, almost like a private wire.",
+  "Both ranks work at the same time, each at sixty-four hundred.",
+  "The buffers weave their data together at twelve thousand eight hundred: about a hundred gigabytes per second, twice a sixty-four-hundred module.",
+  "On our job, sixteen memory channels of them, a third more channels at twice the rate, would allow about twenty-three tokens per second, against nine.",
+  "The data buffer, invented for capacity, came back for bandwidth.",
+  "In exchange: ten more chips, more power and price, and one module per memory channel."
+ ]
+}

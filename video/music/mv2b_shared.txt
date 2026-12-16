@@ -1,0 +1,27 @@
+# Silicon Paths
+> This is an intelligent, calm, and orderly instrumental electronic ambient underscore composed in D minor with a polished, high-fidelity studio production, containing no vocals. The piece is built around warm, slowly evolving analog synthesizer pads, a delicate and softly pulsing synthesizer arpeggio evoking steady electrical signals, sparse felt piano notes providing reflective melodic punctuation, and a deep, gentle sub-bass foundation. The overall mood is thoughtful, steady, and restrained, completely free of drums and percussion to ensure an unobtrusive bed suitable for documentary narration. The track's structure is dynamic yet subtle, building from a sparse ambient pulse into a richer arrangement where a second arpeggiated melodic line answers the first, before gradually receding to a clean conclusion. The production is clean, modern, and polished, featuring a focused, centered mix with spacious, transparent reverb that leaves ample sonic space for dialogue.
+> is_full_song: true
+> is_instrumental: true
+> mosic: 4.5
+> duration_secs: 120
+> bpm: 84
+
+## A
+
+> Warm, sustained analog synthesizer pads enter softly alongside a delicate, muted synth arpeggio pulsing in steady eighth notes.
+
+## B
+
+> A deep, gentle sub-bass drone settles in beneath the synth pulse, joined by sparse, intimate felt piano chords that ring out with soft resonance.
+
+## A
+
+> The arrangement builds subtle presence as the warm analog pads swell, maintaining the steady electronic arpeggio and gentle sub-bass.
+
+## B
+
+> A second delicate synth arpeggio line enters, weaving an answering counter-melody against the original pulse over warm felt piano notes.
+
+## C
+
+> The sub-bass and secondary melody gently recede, leaving the primary arpeggio and soft felt piano notes to sustain and cleanly fade to silence.

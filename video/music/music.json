@@ -1,0 +1,16 @@
+{
+ "model": "google/lyria-4",
+ "base": "Instrumental underscore for a calm, intelligent 30-minute science documentary about how computer memory chips work. Warm analog synth pads, a soft pulsing arpeggio like data moving through wires, sparse felt piano, gentle sub bass, 84 BPM, in D minor, no drums, no vocals, restrained and unobtrusive so narration sits clearly on top, slowly evolving, about two minutes long, ends cleanly.",
+ "beds": {
+  "mv0_prologue": "the opening: curious, a sense of discovery, starting from near silence and gently opening up.",
+  "mv1_die": "microscopic and delicate: a high glassy arpeggio, very sparse, the feeling of tiny ordered structures.",
+  "mv2a_shared": "steady and orderly: a regular pulse like a shared clock on a bus, slightly mechanical, patient.",
+  "mv2b_shared": "steady and orderly, a variation: the pulse continues with a second melodic line answering the first.",
+  "mv3a_private": "brighter and more focused: a quicker sixteenth-note arpeggio at the same tempo, sense of speed on a short path.",
+  "mv3b_private": "brighter and focused, a variation: lighter texture, a gentle electric piano motif over the quick arpeggio.",
+  "mv4a_wide": "broad and expansive: layered pads, many parallel lines moving together, a sense of scale.",
+  "mv4b_wide": "broad and expansive, a variation: the layers thin out and rebuild, awe without bombast.",
+  "mv5_beyond": "exploratory and slightly uncertain: suspended chords, open questions, a little tension that never resolves fully.",
+  "mv6_finale": "resolving and warm: earlier motifs come together into a gentle uplifting conclusion with a clean ending."
+ }
+}

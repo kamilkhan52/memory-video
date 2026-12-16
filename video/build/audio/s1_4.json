@@ -1,16 +1,16 @@
 {
  "cues": [
   0.6,
-  9.8,
-  17.8,
-  26.2,
-  31.75,
-  40.7,
-  47.6,
-  53.5
+  10.789,
+  20.928,
+  31.905,
+  37.227,
+  46.649,
+  54.439,
+  59.629
  ],
- "dur": 58.9,
- "hash": "445e6ffbbe5e43ca",
+ "dur": 64.122,
+ "hash": "90ef676ea69efbee",
  "lines": [
   "One bank is slow, but a chip has many; if each had its own way out, together they could deliver far more than its pins carry.",
   "One die built to compute inside the memory shows it: about five hundred gigabytes per second inside, thirty-two at its pins.",

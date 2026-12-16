@@ -1,16 +1,16 @@
 {
  "cues": [
   0.6,
-  4.35,
-  12.95,
-  16.55,
-  29.7,
-  38.75,
-  45.15,
-  52.5
+  3.22,
+  10.82,
+  14.89,
+  27.033,
+  36.073,
+  42.588,
+  49.833
  ],
- "dur": 57.55,
- "hash": "3ffeb5ae815adbee",
+ "dur": 55.015,
+ "hash": "be8b9c009beab5bb",
  "lines": [
   "Next rung: remove the sharing.",
   "Give every data wire exactly one chip, solder it next to the processor, and remove the connector.",

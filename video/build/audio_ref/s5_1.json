@@ -1,0 +1,30 @@
+{
+ "cues": [
+  0.6,
+  7.45,
+  17.2,
+  24.6,
+  30.7,
+  37.15,
+  50.1,
+  57.85,
+  65.6,
+  72.0,
+  82.5
+ ],
+ "dur": 92.75,
+ "hash": "f90af38ac465514e",
+ "lines": [
+  "That steps off the ladder's far end, past even the long shared wires.",
+  "In that same cloud, where memory can be half a server's cost, the typical virtual machine never touched half the memory it rented.",
+  "Idle bytes need room, not a fast path, and a processor runs out of memory pins first.",
+  "Recall: a DDR memory channel needs over a hundred and sixty pins.",
+  "A serial lane needs four, and carries about four times the bandwidth per pin.",
+  "CXL, a protocol on PCI Express lanes, moves the memory controller, the circuit that issues the commands, to a far-end device that drives ordinary DDR5.",
+  "A processor waits about a hundred and fifteen nanoseconds for a load from local DDR5.",
+  "Only a few tens of those are the DRAM; the rest is the processor's caches, on-chip network and controller.",
+  "Through measured CXL expanders it waits over two hundred: the price is latency.",
+  "Energy per bit rises too, around a hundred picojoules: a controller, and a lot of DRAM waiting behind a narrow link.",
+  "On our job, one module on eight lanes would allow about one token every two seconds: a place for bytes that wait, not for the model."
+ ]
+}

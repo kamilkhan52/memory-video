@@ -1,13 +1,13 @@
 {
  "cues": [
   0.6,
-  7.1,
-  15.8,
-  26.0,
-  35.0
+  6.88,
+  15.14,
+  25.794,
+  34.928
  ],
- "dur": 39.15,
- "hash": "e604269e5a3597e1",
+ "dur": 38.459,
+ "hash": "9a4040304cc7cf8b",
  "lines": [
   "The second fix is for the data wires, still direct, so every rank and module loads them.",
   "A load-reduced module, the LRDIMM, buffers them too: the bus sees one buffer instead of several ranks.",

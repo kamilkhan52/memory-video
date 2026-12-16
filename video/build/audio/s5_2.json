@@ -1,14 +1,14 @@
 {
  "cues": [
   0.6,
-  9.45,
-  15.1,
-  21.75,
-  28.95,
-  33.15
+  9.656,
+  14.961,
+  22.512,
+  30.332,
+  34.399
  ],
- "dur": 41.35,
- "hash": "5ed5d6350d73eacc",
+ "dur": 43.296,
+ "hash": "d5d105ebf1120503",
  "lines": [
   "At the near end, past HBM's short wires, there is no off-chip wire at all: memory on the processor itself.",
   "On-chip SRAM holds a bit in six transistors and no capacitor.",

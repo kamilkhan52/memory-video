@@ -1,20 +1,20 @@
 {
  "cues": [
   0.6,
-  6.45,
-  15.7,
-  23.85,
-  29.05,
-  33.4,
-  38.0,
-  46.6,
-  51.4,
-  57.65,
-  64.8,
-  70.2
+  6.68,
+  15.286,
+  24.276,
+  29.659,
+  34.562,
+  39.198,
+  47.02,
+  52.38,
+  57.3,
+  65.092,
+  70.202
  ],
- "dur": 78.2,
- "hash": "cb66400e5fd85782",
+ "dur": 77.672,
+ "hash": "77e942fd501bf57c",
  "lines": [
   "Put every machine on one map: gigabytes against gigabytes per second.",
   "The diagonals mark the time to read a whole memory once: the shorter it is, the more often each byte can be used.",

@@ -1,19 +1,19 @@
 {
  "cues": [
   0.6,
-  7.45,
-  17.2,
-  24.6,
-  30.7,
-  37.15,
-  50.1,
-  57.85,
-  65.6,
-  72.0,
-  82.5
+  6.425,
+  15.795,
+  23.574,
+  28.604,
+  34.847,
+  47.307,
+  54.54,
+  62.15,
+  69.22,
+  79.05
  ],
- "dur": 92.75,
- "hash": "f90af38ac465514e",
+ "dur": 90.65,
+ "hash": "a1bf717ebae2722d",
  "lines": [
   "That steps off the ladder's far end, past even the long shared wires.",
   "In that same cloud, where memory can be half a server's cost, the typical virtual machine never touched half the memory it rented.",

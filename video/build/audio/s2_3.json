@@ -1,12 +1,12 @@
 {
  "cues": [
   0.6,
-  9.15,
-  20.25,
-  24.6
+  8.936,
+  19.699,
+  23.503
  ],
- "dur": 32.25,
- "hash": "daa4eeb4abd608f0",
+ "dur": 31.346,
+ "hash": "1927074896f3a4a2",
  "lines": [
   "Command wires suffer first: every chip on a channel listens to them; without help, up to twenty loads on each wire.",
   "The first fix, a registering clock driver, the RCD, re-times and re-drives them, so the processor sees one load per module instead of one per chip.",

@@ -1,17 +1,17 @@
 {
  "cues": [
   0.6,
-  5.7,
-  13.45,
-  20.95,
-  28.7,
-  40.3,
-  48.05,
-  54.5,
-  64.05
+  4.664,
+  12.964,
+  21.078,
+  28.308,
+  39.668,
+  47.108,
+  54.798,
+  63.935
  ],
- "dur": 74.75,
- "hash": "fc52cd61023ae60c",
+ "dur": 75.176,
+ "hash": "179878a02daeb53d",
  "lines": [
   "Is HBM, with its short wires, also frugal?",
   "A published design study of HBM2, by a GPU maker, puts a bit at a little under four picojoules.",

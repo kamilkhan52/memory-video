@@ -1,15 +1,15 @@
 {
  "cues": [
   0.6,
-  6.75,
-  12.65,
-  20.8,
-  25.55,
-  34.55,
-  44.15
+  8.041,
+  13.221,
+  22.442,
+  26.742,
+  34.974,
+  44.947
  ],
- "dur": 49.55,
- "hash": "f94c2f4f68356983",
+ "dur": 49.217,
+ "hash": "5924b1b583a8d945",
  "lines": [
   "Zoom into that cell: its bit is a tiny charge, and that causes two problems.",
   "The capacitor holds a few tens of thousands of electrons when freshly written.",

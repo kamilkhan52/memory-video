@@ -1,0 +1,26 @@
+{
+ "cues": [
+  0.6,
+  5.7,
+  13.45,
+  20.95,
+  28.7,
+  40.3,
+  48.05,
+  54.5,
+  64.05
+ ],
+ "dur": 74.75,
+ "hash": "fc52cd61023ae60c",
+ "lines": [
+  "Is HBM, with its short wires, also frugal?",
+  "A published design study of HBM2, by a GPU maker, puts a bit at a little under four picojoules.",
+  "Most of that opens the row and carries the bit through the stack; only three tenths of a picojoule take it to the processor.",
+  "One HBM3E accelerator reports about two hundred and fifty watts of memory power under heavy reads.",
+  "Measured on a whole, faster stack, and counted with the processor's end as we did for DDR5 and LPDDR, it comes to about seven picojoules per bit.",
+  "That is roughly a third of our DDR5 figure, and in the same range as LPDDR5X.",
+  "Its rows open no sooner either: closeness saves the wire, not the work inside the memory.",
+  "HBM is chosen because it alone puts several terabytes per second and hundreds of gigabytes beside one processor.",
+  "HBM gets there because a dozen dies sit behind each thousand wires, and those wires fit along about a centimetre of the processor's edge."
+ ]
+}

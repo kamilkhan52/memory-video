@@ -1,18 +1,18 @@
 {
  "cues": [
   0.6,
-  6.0,
-  13.5,
-  21.85,
-  30.4,
-  36.1,
-  41.0,
-  50.5,
-  54.95,
-  62.85
+  6.179,
+  14.2,
+  22.16,
+  31.05,
+  36.201,
+  40.428,
+  47.818,
+  52.518,
+  59.853
  ],
- "dur": 69.85,
- "hash": "9fabd7aa8d222a04",
+ "dur": 67.6,
+ "hash": "217cd4155b57885b",
  "lines": [
   "The price is in the stacking, and stacking is bounded on every side.",
   "Width: stacks usually line only two edges of the processor, the beachfront; the others carry everything else.",

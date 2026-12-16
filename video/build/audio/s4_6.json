@@ -1,14 +1,14 @@
 {
  "cues": [
   0.6,
-  10.35,
-  19.75,
-  28.5,
-  38.45,
-  45.5
+  12.039,
+  20.509,
+  29.849,
+  41.11,
+  48.952
  ],
- "dur": 54.1,
- "hash": "f001ebc4868e5bb3",
+ "dur": 56.652,
+ "hash": "4fbcd02cb341ae32",
  "lines": [
   "With the edge full, each stack must carry more: the current standard, HBM4, doubles its wires to two thousand and forty-eight.",
   "The standard set eight gigabits per second on each, two terabytes per second per stack; shipping parts already run faster.",

@@ -1,17 +1,17 @@
 {
  "cues": [
   0.6,
-  3.75,
-  9.0,
-  15.8,
-  19.6,
-  26.75,
-  32.15,
-  38.55,
-  48.5
+  3.945,
+  9.695,
+  18.715,
+  22.693,
+  29.863,
+  35.533,
+  41.871,
+  53.423
  ],
- "dur": 58.1,
- "hash": "dce56d724e995614",
+ "dur": 62.103,
+ "hash": "771d30207ce85baf",
  "lines": [
   "The private wire pays in capacity.",
   "One chip per wire means the width of the bus caps the number of chips.",

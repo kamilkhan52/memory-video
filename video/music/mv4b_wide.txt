@@ -1,0 +1,27 @@
+# Silicon Currents
+> This is a purely instrumental ambient underscore track composed in D minor at 84 BPM, designed for documentary narration with no drums and no vocals. The arrangement is built around warm, atmospheric analog synthesizer pads, gentle sub-bass, a soft pulsing electronic synth arpeggio, and sparse, delicate felt piano notes. The piece maintains a broad, expansive, and awe-inspiring mood that remains dynamic yet restrained, slowly evolving as layers thin out to intimate textures before rebuilding gracefully. The production is clean, polished, and high-fidelity, featuring a focused, centered mix with spacious stereo reverb that leaves ample sonic room for voiceover.
+> is_full_song: true
+> is_instrumental: true
+> mosic: 4.5
+> duration_secs: 120
+> bpm: 84
+
+## A
+
+> Warm, expansive analog synthesizer pads slowly swell in D minor, establishing a calm, intelligent atmosphere alongside a soft, gentle sub-bass foundation.
+
+## B
+
+> A delicate, pulsing synthesizer arpeggio enters, weaving a rhythmic data-like pulse beneath sparse, tender felt piano chords and deep, sustained pads.
+
+## C
+
+> The arrangement subtly thins out, leaving only the delicate felt piano notes and a faint ambient synth pad in a spacious, contemplative stillness.
+
+## B
+
+> The pulsing synth arpeggio gradually re-enters and rebuilds, layering warmth with rich analog pads and resonant sub-bass to create a sense of expansive wonder.
+
+## D
+
+> The arpeggio and sub-bass gently recede, allowing a final soft felt piano chord to ring out over a smooth, resolving pad that cleanly fades away.

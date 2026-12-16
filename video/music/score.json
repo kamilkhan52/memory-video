@@ -1,0 +1,9 @@
+{"sections": [
+  {"from": "s0_1", "beds": ["mv0_prologue"]},
+  {"from": "act1", "beds": ["mv1_die"]},
+  {"from": "act2", "beds": ["mv2a_shared", "mv2b_shared"]},
+  {"from": "act3", "beds": ["mv3a_private", "mv3b_private"]},
+  {"from": "act4", "beds": ["mv4a_wide", "mv4b_wide"]},
+  {"from": "act5", "beds": ["mv5_beyond"]},
+  {"from": "act6", "beds": ["mv6_finale"]}
+]}

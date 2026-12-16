@@ -1,16 +1,16 @@
 {
  "cues": [
   0.6,
-  5.0,
-  13.2,
-  17.1,
-  23.55,
-  32.95,
-  36.15,
-  44.45
+  5.039,
+  13.549,
+  16.919,
+  23.319,
+  34.104,
+  37.274,
+  46.628
  ],
- "dur": 50.0,
- "hash": "2e9b014d4ccbd008",
+ "dur": 53.304,
+ "hash": "8464ec4d23988c0d",
  "lines": [
   "Or leave the bits where they are, and bring the arithmetic to them.",
   "Processing in memory puts small compute units beside the banks, so most of the data never cross the narrow exit.",

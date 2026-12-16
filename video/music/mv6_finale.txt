@@ -1,0 +1,27 @@
+# Silicon Logic
+> This is a calm, intelligent, and contemplative instrumental ambient underscore composed in D minor with a modern, polished, high-fidelity production, containing no vocals. The arrangement is built around warm analog synthesizer pads, a delicate soft-pulsing synth arpeggio evoking data moving through circuits, sparse acoustic felt piano chords, and a gentle, grounding sub-bass foundation. Setting an unobtrusive and focused mood at 84 BPM without drums or percussion, the piece slowly evolves as recurring melodic motifs gently interlock and resolve into an uplifting conclusion. The track's structure is dynamic yet restrained, building from a sparse, atmospheric opening into a cohesive, warm harmonic resolution before a clean finish. The production is clean, polished, and transparent, featuring a focused, centered mix with spacious stereo reverb that leaves ample sonic headroom for narration.
+> is_full_song: true
+> is_instrumental: true
+> mosic: 4.5
+> duration_secs: 120
+> bpm: 84
+
+## A
+
+> Lush, warm analog synthesizer pads swell softly over a deep, sustained sub-bass note, creating a calm and expansive ambient foundation.
+
+## B
+
+> A delicate, soft-pulsing synthesizer arpeggio enters with rhythmic precision, accompanied by sparse, intimate felt piano chords that ring out gently.
+
+## C
+
+> The warm analog pads and pulsing arpeggio intertwine as expressive felt piano motifs introduce subtle melodic motion with gentle low-end sub-bass support.
+
+## D
+
+> The arrangement expands into an uplifting and warm harmonic resolution as the synthesizer layers and felt piano melodies blend together seamlessly.
+
+## E
+
+> The pulsing arpeggio and sub-bass gently recede, leaving a final sustained analog synth chord and a single felt piano note to decay into a clean, silent finish.

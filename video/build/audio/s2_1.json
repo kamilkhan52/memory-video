@@ -1,18 +1,18 @@
 {
  "cues": [
   0.6,
-  8.25,
-  15.75,
-  22.65,
-  28.3,
-  36.8,
-  42.8,
-  51.2,
-  59.9,
-  67.55
+  8.196,
+  16.928,
+  24.075,
+  29.165,
+  39.372,
+  45.272,
+  53.008,
+  62.258,
+  70.048
  ],
- "dur": 75.55,
- "hash": "7e55cbe03231be26",
+ "dur": 77.17,
+ "hash": "6b5bf17e0cab6039",
  "lines": [
   "The memory in most servers and desktop PCs is DDR, on a plug-in module called a DIMM.",
   "Its bargain is capacity you can add later; in one large cloud, memory can be half a server's cost.",

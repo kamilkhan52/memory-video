@@ -1,0 +1,28 @@
+{
+ "cues": [
+  0.6,
+  6.0,
+  13.5,
+  21.85,
+  30.4,
+  36.1,
+  41.0,
+  50.5,
+  54.95,
+  62.85
+ ],
+ "dur": 69.85,
+ "hash": "9fabd7aa8d222a04",
+ "lines": [
+  "The price is in the stacking, and stacking is bounded on every side.",
+  "Width: stacks usually line only two edges of the processor, the beachfront; the others carry everything else.",
+  "Height: a fixed package height, at most seven hundred and seventy-five micrometres, for up to sixteen dies.",
+  "Heat: each added die is another layer between the lower dies and the cooler, and hot cells must be refreshed more often.",
+  "Yield: dies are tested first, and repair logic fixes some faults.",
+  "But one bad bonding step can still scrap the stack.",
+  "If each bonding step were ninety-nine percent good, a twelve-high stack would yield only eighty-nine percent.",
+  "Density: vias and wide datapaths take area.",
+  "One maker's HBM3 die held about half the bits per area of its standard DDR4 die.",
+  "In all, a gigabyte of HBM takes about three times the wafer of standard DRAM."
+ ]
+}

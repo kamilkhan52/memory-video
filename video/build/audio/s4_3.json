@@ -1,20 +1,20 @@
 {
  "cues": [
   0.6,
-  8.75,
-  13.2,
-  25.05,
-  33.35,
-  41.8,
-  53.65,
-  55.9,
-  64.5,
-  72.1,
-  83.3,
-  92.1
+  9.157,
+  13.807,
+  26.757,
+  35.886,
+  44.356,
+  56.056,
+  58.485,
+  68.352,
+  77.003,
+  88.63,
+  97.791
  ],
- "dur": 102.65,
- "hash": "664c3a6e8d68395c",
+ "dur": 109.786,
+ "hash": "09bf5f08a5a30ba0",
  "lines": [
   "An HBM stack is a pile of thinned memory dies on a base die, joined by thousands of TSVs.",
   "The base die holds the interface and test and repair logic.",

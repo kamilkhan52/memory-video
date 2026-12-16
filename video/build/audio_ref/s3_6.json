@@ -1,0 +1,30 @@
+{
+ "cues": [
+  0.6,
+  7.65,
+  18.85,
+  27.3,
+  36.1,
+  46.0,
+  53.25,
+  60.4,
+  67.55,
+  77.15,
+  83.6
+ ],
+ "dur": 89.4,
+ "hash": "47667dc68aca854e",
+ "lines": [
+  "LPDDR was specified for a short, clean path to a soldered package, with no connector.",
+  "A flat module changed that: CAMM2, a JEDEC standard since 2023, is pressed onto pads, with no edge-card stubs.",
+  "Its LPDDR version, LPCAMM2, brought LPDDR5X to laptop modules.",
+  "For servers, SOCAMM2 carries a hundred and twenty-eight data wires at up to nine point six gigabits per second.",
+  "On the wire card: three times a server module's bandwidth, on twice the data wires, at LPDDR's energy, and replaceable again.",
+  "What it keeps from LPDDR is the limit: one package on each channel, and no second module.",
+  "So a processor with eight SOCAMM2 modules tops out around one and a half to two terabytes.",
+  "A DDR5 socket holds three, or six with two modules per memory channel.",
+  "Shared or private, every wire so far crosses a circuit board or the board inside a chip package, and those carry only so many wires.",
+  "The widest ring of graphics memory today stops at about one point eight terabytes per second.",
+  "How do you put several times that beside one processor?"
+ ]
+}

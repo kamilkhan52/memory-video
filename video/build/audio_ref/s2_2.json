@@ -1,0 +1,26 @@
+{
+ "cues": [
+  0.6,
+  7.55,
+  14.85,
+  22.25,
+  29.85,
+  38.2,
+  41.6,
+  50.45,
+  53.65
+ ],
+ "dur": 65.3,
+ "hash": "699b813e835481d4",
+ "lines": [
+  "A pulse on one data wire passes every slot, and in each slot it reaches one chip of every rank.",
+  "Each load hangs off the line as a short branch, a stub, and reflects part of the pulse back.",
+  "Resistors in every chip on the line, called on-die termination, absorb the pulse and damp its echoes.",
+  "An eye diagram overlays thousands of bits; its opening is the margin for telling one from zero.",
+  "On an older DDR4 server, the measured margin was about a hundred and sixty millivolts with one module per memory channel.",
+  "With two, it fell to about one hundred.",
+  "So one current server processor is qualified at sixty-four hundred million transfers per second with one module per memory channel.",
+  "With two, fifty-two hundred.",
+  "Sharing buys capacity, and the bill is speed: on our job, nine tokens per second become about seven, and on many sockets fewer."
+ ]
+}

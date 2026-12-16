@@ -1,0 +1,27 @@
+# Parallel Currents
+> This is a purely instrumental ambient underscore track composed in D minor at 84 BPM, designed for a science documentary with no drums and no vocals. The mood is calm, intelligent, broad, and expansive, creating a profound sense of scale through slowly evolving textures. The arrangement is built around warm, layered analog synthesizer pads, a soft pulsing electronic arpeggio mimicking data moving through circuitry, delicate and sparse felt piano notes, and a gentle, supportive sub bass. The track's structure is dynamic yet restrained and unobtrusive, gradually building parallel melodic layers and harmonic depth before gently thinning to a clean, resolved finish. The production is clean, polished, and high-fidelity, featuring a focused, centered mix with spacious reverb that leaves ample headroom for voiceover narration.
+> is_full_song: true
+> is_instrumental: true
+> mosic: 4.5
+> duration_secs: 120
+> bpm: 84
+
+## A
+
+> Warm, expansive analog synthesizer pads slowly swell in D minor alongside a delicate, low-velocity pulsing synthesizer arpeggio.
+
+## B
+
+> Sparse felt piano chords enter with gentle keystrokes, accompanied by a soft, rounded sub bass foundation under the continuous arpeggiated pulse.
+
+## C
+
+> Multiple parallel analog pad layers and counter-melodic synth lines gently intertwine, expanding the harmonic field while remaining soft and unobtrusive.
+
+## B
+
+> The arrangement maintains its rich, expansive depth as resonant felt piano motifs trade phrases with the delicate, rhythmic data pulse.
+
+## D
+
+> The layered synthesizer pads and pulsing arpeggio gradually thin out to isolated felt piano notes and a warm, clean final pad chord that fades smoothly.
