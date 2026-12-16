@@ -1,7 +1,7 @@
 Put every machine on one map: gigabytes against gigabytes per second.
 The diagonals mark the time to read a whole memory once: the shorter it is, the more often each byte can be used.
 Hundredths of a second for HBM and GDDR, up to about a second and a half for LPDDR.
-Seconds for a server socket, over ten for a CXL card, built for bytes that wait.
+Seconds for a server socket, over ten for a CXL card.
 Shared wires bought capacity and paid in speed and pins.
 One chip per wire bought speed and paid in capacity.
 A low-voltage wire bought energy and paid in reach.

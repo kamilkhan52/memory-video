@@ -9,8 +9,8 @@ A DDR5 server module: about twenty-two picojoules per bit.
 LPDDR5X on a module with as much memory per channel: about six and a half.
 In the processor's package, with less memory behind each wire, under five.
 Reading bits out of the array costs about the same in both.
-The largest part of the gap is the wire: DDR5's pins drive a higher voltage into termination.
+The largest part of the gap is the wire: DDR5's pins drive a higher voltage into termination, and their circuits stay powered between bursts.
 Much of the rest is the power its chips and the RCD draw, busy or not.
-At a tenth of full load the gap widens, because that idle power is paid every second.
+At a tenth of full load, closer to a phone's day, the gap widens, because that idle power is paid every second.
 DDR6, previewed in late 2026, borrows its ground-terminated wire.
-The price is reach and capacity: a half-volt swing leaves little margin for echoes, so one package per channel, on a short, clean path.
+The price is reach and capacity: a low-voltage swing leaves little margin for echoes, so one package per channel, on a short, clean path.

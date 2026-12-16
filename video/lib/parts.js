@@ -32,6 +32,15 @@
  *   P.refreshArray(parent, x, y, {rows, cols, pitchX, pitchY, cell}) -> {g, cells[r][c], wls, setLevel(r,c,v), center(r,c), rowY(r), ...}
  *   P.cellCloseup(parent, cx, cy, {box, dots, blTop, blBot})        -> {g, bl, wl, sw, box, fill, dots, setLevel(v), setSwitch(u), setWL(u), setBL(u), ...}
  *
+ * Added with s0_2 "Two numbers and one job": THE JOB (recurring component 5, the measuring stick; absolute coordinates):
+ *   P.job(parent, x, y, {fits:{bw,h,maxW}, counter:{w,max,ticks,color,refs,titleW}, cap}) -> {g, fits, counter, model, sweep(u)}
+ *        the one instrument for 0.2, 2.1, 2.2, 2.6, 3.3, 3.5, 4.3, 5.1: "fits?" gauge + "tokens per second, at most" counter
+ *   P.jobModel(parent, x, y, {w, h, slices, gap, color})  -> {g, slices, head, sweep(u)}: the 70.6 GB block, read once per token
+ *   P.jobClock(tl, {at, until, period})                    -> {u(t), k(t)}: read passes (k = tokens so far), one clock per scene
+ *   P.jobFits(parent, x, y, {bw, h, maxW, slices})          -> {g, model, set(capGB), state, capLabel(text, tag, cls)}
+ *   P.jobCounter(parent, x, y, {w, max, ticks, color, refs, titleW, fmt}) -> {g, set(v), text(s), tag(t, cls), ref(v, label, o), color(c), xOf, track}
+ *   P.JOB_GB = 70.6; P.JOB_REF = {v: 8.7, label: 'DDR5 socket 8.7'} (draw it on every counter from 2.1 on)
+ *
  * Caution: a CSS transform (every anim.js preset except fadeIn/fadeOut/dim/wipe*) REPLACES an SVG transform
  * attribute. Groups placed with transform="translate(...)" (P.cell, P.chip, P.stack, P.module, ...) must be animated
  * with opacity-only presets, or wrapped in a plain <g> that carries the animation.
@@ -961,5 +970,183 @@
   P.ladder.CXL = { key: 'cxl', slot: -1, label: 'serial link', fams: [{ name: 'CXL', color: '--cxl' }], glyph: 'serial' };
   P.ladder.SRAM = { key: 'sram', slot: 3, label: 'no off-chip wire', fams: [{ name: 'SRAM', color: '--sram' }], glyph: 'sram' };
   document.head.appendChild(st);
+
+  /* ---- THE JOB (storyboard recurring component 5, "the measuring stick"), added with s0_2. Absolute coordinates
+   * (no transform attribute on any returned group), so every anim.js preset is safe on them. One instrument in every
+   * scene that shows the job (0.2, 2.1, 2.2, 2.6, 3.3, 3.5, 4.3, 5.1): build it with P.job, do not redraw it.
+   *   model  = the 70.6 GB block (Llama 3.3 70B at 1 byte per parameter), read left to right once per token
+   *   fits   = the capacity container drawn around the block at the same GB scale: "fits" / "does not fit"
+   *   counter = "tokens per second, at most" on a real linear axis from 0, with reference ticks (the 12-memory-channel
+   *            DDR5 socket at 8.7 from 2.1 on: P.JOB_REF), a read-out and an optional provenance pill. */
+  P.JOB_GB = 70.6;                                                      // F5: Llama 3.3 70B, 1 byte per parameter [model]
+  P.JOB_REF = { v: 8.7, label: 'DDR5 socket 8.7' };                     // F66: 12 memory channels × DDR5-6400, 614 GB/s
+
+  const mixHex = (a, b, f) => {                                        // blend two #rrggbb colours, f = 0 → a, 1 → b
+    const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16)), pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+    return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * f).toString(16).padStart(2, '0')).join('');
+  };
+
+  /** The model block: `slices` vertical layer slices in a w × h block, with a read head. sweep(u): u in [0, 1) = head
+   *  position in the current pass (slices just behind the head glow amber), null = idle. o: w, h, slices (80 for the
+   *  big drawing: Llama 3.3 70B has 80 layers; fewer for small copies), gap (px between slices), color, glow (0..1 width
+   *  of the trailing glow). Returns {g, slices, head, sweep(u), x, y, w, h}. */
+  P.jobModel = function (parent, x, y, o) {
+    o = o || {};
+    const w = o.w || 560, h = o.h || 200, n = o.slices || 80, gap = o.gap === undefined ? (w / n > 5 ? 1 : 0) : o.gap;
+    const base = col(o.color || '--cell'), amber = col('--amber'), glow = o.glow || 0.16;
+    const g = el('g', { id: o.id, class: o.cls || 'jobmodel' }, parent);
+    const sw = w / n, slices = [];
+    for (let i = 0; i < n; i++) {
+      slices.push(el('rect', { x: x + i * sw, y, width: Math.max(0.5, sw - gap), height: h, fill: base, class: 'jslice' }, g));
+    }
+    el('rect', { x, y, width: w, height: h, fill: 'none', stroke: base, 'stroke-width': 2, class: 'jframe' }, g);
+    const head = el('line', { x1: x, y1: y - 10, x2: x, y2: y + h + 10, stroke: amber, 'stroke-width': Math.max(4, Math.min(8, h / 25)),
+      'stroke-linecap': 'round', opacity: 0, class: 'jhead' }, g);
+    let last = -1;
+    const api = {
+      g, slices, head, x, y, w, h,
+      sweep(u) {
+        if (u === null || u === undefined || u < 0) {
+          if (last !== null) { slices.forEach((s) => s.setAttribute('fill', base)); head.setAttribute('opacity', 0); }
+          last = null; return;
+        }
+        last = u;
+        slices.forEach((s, i) => {
+          const d = u - (i + 0.5) / n;
+          s.setAttribute('fill', d >= 0 && d < glow ? mixHex(base, amber, 1 - d / glow) : base);
+        });
+        head.setAttribute('x1', x + u * w); head.setAttribute('x2', x + u * w); head.setAttribute('opacity', 1);
+      },
+    };
+    return api;
+  };
+
+  /** Read-pass clock for the job: passes of `period` s from `at` until `until` (s or cue strings, resolved with tl.T).
+   *  Returns {u(t) → head position or null, k(t) → completed passes (= tokens so far), t0, t1, period}. Use the same
+   *  clock for every drawing of the model and for the token output so they stay in step. */
+  P.jobClock = function (tl, o) {
+    const t0 = tl.T(o.at), t1 = tl.T(o.until), P0 = o.period || 2.4;
+    return {
+      t0, t1, period: P0,
+      u(t) { return t < t0 || t >= t1 ? null : ((t - t0) % P0) / P0; },
+      k(t) { return t < t0 ? 0 : Math.floor((Math.min(t, t1) - t0) / P0 + 1e-9); },
+    };
+  };
+
+  /** "fits?" gauge: a small model block (P.jobModel) inside a capacity container at the same GB scale (block width bw =
+   *  70.6 GB). set(capGB): container width = bw × cap ÷ 70.6 (longer than maxW: drawn to maxW with a break mark); a
+   *  model larger than the container shows its overflow hatched red, state "does not fit"; otherwise "fits". set(null)
+   *  = no container, state "fits?". capLabel(text, tagText, cls): text under the container end (e.g. "96 GB").
+   *  o: bw, h, maxW, slices, title. Returns {g, model, set(capGB), state, capLabel(...), x, y, bw, h, maxW}. */
+  P.jobFits = function (parent, x, y, o) {
+    o = o || {};
+    const bw = o.bw || 200, h = o.h || 64, maxW = o.maxW || bw * 2.4, pad = 10, ink = col('--ink'), red = col('--red');
+    const g = el('g', { id: o.id, class: o.cls || 'jobfits' }, parent);
+    const box = el('path', { d: '', fill: '#ffffff', stroke: ink, 'stroke-width': 4, 'stroke-linejoin': 'round', class: 'jcont' }, g);
+    const model = P.jobModel(g, x, y, { w: bw, h, slices: o.slices || 20, gap: 2 });
+    const over = el('rect', { x, y: y - 3, width: 0, height: h + 6, fill: red, opacity: 0.45, class: 'jover' }, g);
+    const brk = P.label(g, x + maxW + pad + 8, y + h / 2 + 12, '⋯', { size: 40, color: '--muted' });
+    brk.setAttribute('opacity', 0);
+    const title = P.label(g, x - pad, y - pad - 16, o.title || 'fits?', { size: 30, weight: 700, color: '--muted' });
+    const capT = P.label(g, x, y + h + pad + 40, '', { size: 30, mono: true, color: '--ink', weight: 600 });
+    let capTag = null;
+    const api = {
+      g, model, x, y, bw, h, maxW, state: null, title,
+      set(cap) {
+        if (cap === null || cap === undefined) {
+          box.setAttribute('d', ''); over.setAttribute('width', 0); brk.setAttribute('opacity', 0);
+          title.textContent = o.title || 'fits?'; title.setAttribute('fill', col('--muted')); api.state = null; return api;
+        }
+        const cw = bw * cap / P.JOB_GB, drawn = Math.min(cw, maxW), x0 = x - pad, x1 = x + drawn + pad, y0 = y - pad, y1 = y + h + pad;
+        // open on the right when the container is longer than shown
+        box.setAttribute('d', cw > maxW ? `M${x1},${y0} H${x0} V${y1} H${x1}` : `M${x0},${y0} H${x1} V${y1} H${x0} Z`);
+        brk.setAttribute('opacity', cw > maxW ? 1 : 0);
+        const fits = cap >= P.JOB_GB;
+        over.setAttribute('x', x + Math.max(0, cw)); over.setAttribute('width', fits ? 0 : bw - Math.max(0, cw));
+        box.setAttribute('stroke', fits ? ink : red);
+        title.textContent = fits ? 'fits ✓' : 'does not fit ✗';
+        title.setAttribute('fill', fits ? col('--green') : red);
+        api.state = fits;
+        capT.setAttribute('x', Math.max(x, x + drawn + pad));
+        return api;
+      },
+      capLabel(text, tagText, cls) {
+        capT.textContent = text || '';
+        capT.setAttribute('text-anchor', 'end');
+        if (capTag) { capTag.remove(); capTag = null; }
+        if (tagText) {
+          const r = capT.getBBox();
+          capTag = P.tag(g, r.x + r.width + 14, +capT.getAttribute('y'), tagText, { cls });
+        }
+        return api;
+      },
+    };
+    return api;
+  };
+
+  /** "tokens per second, at most": a two-line title left of a horizontal track on a real axis from 0 to o.max (tokens
+   *  per second), bar from zero, read-out right of the track, reference ticks (grey, labelled above the track).
+   *  o: w (track width), max, ticks ([] = no axis numbers), color (the family of the memory in the scene), titleW, refs:
+   *  [{v, label, color}], fmt(v). x, y = left end of the title column and top of the track.
+   *  API: set(v) (bar + read-out), text(s) (read-out only), tag(text, cls) (pill after the read-out; null removes),
+   *  ref(v, label, color) → the tick group, color(c), xOf(v), track {x, y, w, h}. Choose max per scene (no rescaling):
+   *  30 covers 0.5 to 25; 120 covers 113. */
+  P.jobCounter = function (parent, x, y, o) {
+    o = o || {};
+    const titleW = o.titleW || 300, tw = o.w || 640, th = 36, max = o.max || 30, tx = x + titleW;
+    const xOf = (v) => tx + tw * Math.max(0, Math.min(v, max)) / max;
+    const fmt = o.fmt || ((v) => (v < 10 ? v.toFixed(1) : Math.round(v).toString()));
+    const g = el('g', { id: o.id, class: o.cls || 'jobcounter' }, parent);
+    const t1 = P.label(g, x, y + 10, 'tokens per second,', { size: 30, weight: 600, color: '--ink' });
+    const t2 = P.label(g, x, y + 46, 'at most', { size: 30, weight: 600, color: '--ink' });
+    el('rect', { x: tx, y, width: tw, height: th, rx: 6, fill: col('--grey-l'), class: 'jtrack' }, g);
+    const bar = el('rect', { x: tx, y, width: 0, height: th, rx: 6, fill: col(o.color || '--grey'), class: 'jbar' }, g);
+    el('line', { x1: tx, y1: y - 8, x2: tx, y2: y + th + 8, stroke: col('--ink'), 'stroke-width': 3 }, g);
+    const axis = el('g', { class: 'jaxis' }, g);
+    (o.ticks || []).forEach((v) => {
+      el('line', { x1: xOf(v), y1: y + th, x2: xOf(v), y2: y + th + 10, stroke: col('--muted'), 'stroke-width': 2 }, axis);
+      P.label(axis, xOf(v), y + th + 42, String(v), { anchor: 'middle', size: 30, mono: true, color: '--muted' });
+    });
+    const refs = el('g', { class: 'jrefs' }, g);
+    const ro = P.label(g, tx + tw + 24, y + th - 4, '', { size: 38, weight: 700, mono: true, color: o.color || '--ink' });
+    let pill = null, pillSpec = null;
+    const placePill = () => {
+      if (pill) { pill.remove(); pill = null; }
+      if (pillSpec && ro.textContent) pill = P.tag(g, tx + tw + 24 + ro.getComputedTextLength() + 14, y + th - 4, pillSpec[0], { cls: pillSpec[1] });
+    };
+    const api = {
+      g, bar, readout: ro, refs, axis, title: [t1, t2], xOf, max, track: { x: tx, y, w: tw, h: th },
+      set(v) { bar.setAttribute('width', xOf(v) - tx); ro.textContent = v === null ? '' : fmt(v); placePill(); return api; },
+      text(s) { ro.textContent = s || ''; placePill(); return api; },
+      tag(text, cls) { pillSpec = text ? [text, cls || 'model'] : null; placePill(); return api; },
+      color(c) { bar.setAttribute('fill', col(c)); ro.setAttribute('fill', col(c)); return api; },
+      /** A reference tick through the track, labelled above it (anchor middle; o2.anchor start | end to dodge). */
+      ref(v, label, o2) {
+        o2 = o2 || {};
+        const rg = el('g', { class: 'jref' }, refs), c = col(o2.color || '--grey');
+        el('line', { x1: xOf(v), y1: y - 16, x2: xOf(v), y2: y + th + 16, stroke: c, 'stroke-width': 5 }, rg);
+        P.label(rg, xOf(v), y - 26, label, { anchor: o2.anchor || 'middle', size: 30, weight: 600, color: c });
+        return rg;
+      },
+    };
+    (o.refs || []).forEach((r) => api.ref(r.v, r.label, r));
+    return api;
+  };
+
+  /** THE JOB instrument: P.jobFits (left) + P.jobCounter (right) on one row. x, y = top left (the fits title sits at
+   *  y + 30, the block and track centres at about y + 90). o: fits {bw, h, maxW}, counter {w, max, ticks, color, refs,
+   *  titleW}, cap (GB, or null), gapX (between the fits area and the counter). Returns {g, fits, counter, model, sweep(u)}:
+   *  sweep(u) drives the small model block (use the scene's P.jobClock). Typical full width ≈ 1,650 px. */
+  P.job = function (parent, x, y, o) {
+    o = o || {};
+    const g = el('g', { id: o.id, class: o.cls || 'job' }, parent);
+    const fo = Object.assign({ bw: 200, h: 64 }, o.fits || {});
+    fo.maxW = fo.maxW || fo.bw * 2.4;
+    const fits = P.jobFits(g, x + 10, y + 58, fo);
+    const co = Object.assign({}, o.counter || {});
+    const counter = P.jobCounter(g, x + 10 + fo.maxW + 20 + (o.gapX || 70), y + 58 + fo.h / 2 - 18, co);
+    if (o.cap !== undefined) fits.set(o.cap);
+    return { g, fits, counter, model: fits.model, sweep: (u) => fits.model.sweep(u) };
+  };
   window.P = P;
 })();

@@ -1,4 +1,5 @@
-A thousand wires per stack cannot cross a circuit board, so processor and stack sit side by side on silicon.
+A thousand wires per stack cannot cross a circuit board.
+So processor and stack sit side by side on wiring as fine as a chip's, usually silicon.
 Either a whole slab under both, an interposer, or small silicon bridges under the wires.
 Either way the wires are made like a chip's top layers, far finer than a board's, and only millimetres long.
 A wire that short needs no termination and no heavy equalisation, so HBM3 can afford to signal at only four tenths of a volt.

@@ -4,7 +4,7 @@ Bandwidth: how many gigabytes per second come out.
 One job makes both concrete: a language model with seventy billion parameters at one byte each, about seventy gigabytes.
 To produce each new token, roughly a word, it reads every one of those bytes once.
 So capacity decides whether it fits, and bandwidth sets a ceiling: for one user, bandwidth divided by seventy gigabytes, in tokens per second.
-Real machines reach about eighty percent of it.
+Measured machines reach about sixty to eighty percent of it.
 Serve many users at once, and one read of the model serves them all, but each keeps its own working memory.
 So more capacity means more users.
 Either way, every byte must come out of memory: why not make the chip itself faster?

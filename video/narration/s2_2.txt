@@ -1,4 +1,4 @@
-A pulse travelling down the bus passes every slot, and in each slot one chip per rank.
+A pulse on one data wire passes every slot, and in each slot it reaches one chip of every rank.
 Each load hangs off the line as a short branch, a stub, and reflects part of the pulse back.
 Resistors in every chip on the line, called on-die termination, absorb the pulse and damp its echoes.
 An eye diagram overlays thousands of bits; its opening is the margin for telling one from zero.

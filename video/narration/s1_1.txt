@@ -4,4 +4,4 @@ That charge leaks away, so every cell must be read and rewritten before it fades
 It is why this memory is called DRAM: dynamic.
 In DDR5, every cell is rewritten within thirty-two milliseconds, and twice as often above eighty-five degrees.
 Refresh commands pause the whole die; under full read load, that cost our simulated DDR5 about eight percent of its bandwidth.
-Every DRAM family pays this tax.
+Every DRAM family pays some of this tax.

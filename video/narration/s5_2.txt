@@ -1,5 +1,6 @@
 At the near end, past HBM's short wires, there is no off-chip wire at all: memory on the processor itself.
-On-chip SRAM holds a bit in six transistors and no capacitor: no refresh, and a read that does not destroy the bit.
+On-chip SRAM holds a bit in six transistors and no capacitor.
+No refresh, and a read that costs about a hundredth of the energy of an off-chip one.
 But each bit takes far more room: a leading SRAM block packs about thirty-eight megabits per square millimetre.
 A DRAM die packs about ten times as many.
 A whole rack of two hundred and fifty-six SRAM-based chips holds less than one accelerator's HBM.
