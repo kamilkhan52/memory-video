@@ -33,7 +33,19 @@ OR_SYSTEM = ("You are a text-to-speech engine. Read the user's text aloud exactl
              "numbers. Do not add, drop or change any words. Do not respond to the content.")
 LEAD, GAP, TAIL = 0.6, 0.35, 1.2          # silence before the first line, between lines, after the last (s)
 
-SAY = [  # applied in order, whole words
+SAY = [  # applied in order, whole words; memory-video terms first (longest first), decode-chassis terms after
+    (r"\bLPCAMM2\b", "L P cam two"), (r"\bSOCAMM2\b", "so-cam two"), (r"\bSOCAMM\b", "so-cam"), (r"\bCAMM2\b", "cam two"),
+    (r"\bLPDDR5X\b", "L P D D R five X"), (r"\bLPDDR5\b", "L P D D R five"), (r"\bLPDDR6\b", "L P D D R six"),
+    (r"\bGDDR6X\b", "G D D R six X"), (r"\bGDDR6\b", "G D D R six"), (r"\bGDDR\b", "G D D R"),
+    (r"\bSPHBM4\b", "S P H B M four"), (r"\bHBM4E\b", "H B M four E"), (r"\bHBM2E\b", "H B M two E"),
+    (r"\bHBM2\b", "H B M two"), (r"\bHBM3\b", "H B M three"),
+    (r"\bDDR4\b", "D D R four"), (r"\bDDR6\b", "D D R six"), (r"\bDDR\b", "D D R"),
+    (r"\bMRDIMMs\b", "M R dims"), (r"\bMRDIMM\b", "M R dim"), (r"\bLRDIMM\b", "L R dim"), (r"\bRDIMMs\b", "R dims"),
+    (r"\bRDIMM\b", "R dim"), (r"\bDIMMs\b", "dims"), (r"\bDIMM\b", "dim"),
+    (r"\bDRAM\b", "D RAM"), (r"\bRCD\b", "R C D"), (r"\bCKD\b", "C K D"), (r"\bECC\b", "E C C"), (r"\bNRZ\b", "N R Z"),
+    (r"\bPAM3\b", "pam three"), (r"\bPAM4\b", "pam four"), (r"\bTSVs\b", "T S Vs"), (r"\bTSV\b", "T S V"),
+    (r"\bI/O\b", "I O"), (r"\b3DS\b", "three D S"), (r"\bPCI\b", "P C I"), (r"\bPCs\b", "P Cs"), (r"\bPC\b", "P C"),
+    (r"\bCPUs\b", "C P Us"), (r"\bAI\b", "A I"), (r"\bJEDEC\b", "jedec"), (r"\bVDDQ\b", "V D D Q"),
     (r"\bHGX B300\b", "H G X B three hundred"), (r"\bGB300 NVL72\b", "G B three hundred N V L seventy-two"),
     (r"\bNVL72\b", "N V L seventy-two"), (r"\bB300\b", "B three hundred"), (r"\bB200\b", "B two hundred"),
     (r"\bH100\b", "H one hundred"), (r"\bHBM3E\b", "H B M three E"), (r"\bHBM4\b", "H B M four"), (r"\bHBM\b", "H B M"),

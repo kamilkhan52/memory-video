@@ -1,4 +1,4 @@
-/* Shared look for the decode-chassis video scenes: the deck's Vidur/CORMEM style, adapted for motion.
+/* Shared look for the memory video scenes (copied from the decode-chassis video: the deck's Vidur/CORMEM style, adapted for motion).
    Canvas 1920x1080. Fonts: IBM Plex Sans (body), Source Serif 4 (headlines), IBM Plex Mono (numbers in diagrams). */
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Mono:wght@400;600&display=block');
 
@@ -7,6 +7,14 @@
   --blue: #2A78D6; --blue-l: #cfe0f5; --orange: #EB6834; --orange-l: #fadccd; --red: #E34948; --red-l: #f8d3d2;
   --violet: #6250D6; --teal: #1F8A84; --teal-l: #cde8e6; --amber: #E9A23B; --hbm: #A23B8C; --hbm-l: #e8cfe1;
   --green: #2E8B57; --green-l: #d3ecdd; --kicker: #1F5FAD; --grey: #8a8a84; --grey-l: #e6e5df;
+  /* One colour per memory family, kept for the whole video (palette recorded in video/storyboard.md) */
+  --ddr: #2A78D6; --ddr-l: #cfe0f5;      /* DDR on DIMMs (UDIMM, RDIMM, LRDIMM, MRDIMM, CAMM2) */
+  --lp: #1F8A84; --lp-l: #cde8e6;        /* LPDDR (on package, LPCAMM2, SOCAMM2) */
+  --gddr: #EB6834; --gddr-l: #fadccd;    /* GDDR */
+  --hbmc: #A23B8C; --hbmc-l: #e8cfe1;    /* HBM (alias of --hbm) */
+  --cxl: #E9A23B; --cxl-l: #f8e6c6;      /* CXL memory, flash tier */
+  --sram: #6250D6; --sram-l: #e2ddf8;    /* on-chip SRAM, PIM */
+  --cell: #14213D;                       /* the common cell and array */
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: #000; }
@@ -23,7 +31,7 @@ body { width: 1920px; height: 1080px; overflow: hidden; }
 .stage.dark .headline { color: #fff; }
 .stage.dark .kicker { color: var(--amber); }
 .sub { font-size: 34px; color: var(--muted); }
-.tag { display: inline-block; font-size: 24px; font-weight: 600; padding: 4px 14px; border-radius: 999px; margin-left: 10px;
+.tag { display: inline-block; font-size: 30px; font-weight: 600; padding: 4px 14px; border-radius: 999px; margin-left: 10px;
   vertical-align: middle; background: var(--grey-l); color: #4a4a45; }
 .tag.model { background: var(--blue-l); color: #1d4f8f; }
 .tag.sim { background: #e2ddf8; color: #4a3cae; }
@@ -42,8 +50,8 @@ body { width: 1920px; height: 1080px; overflow: hidden; }
 
 .big { font-family: 'Source Serif 4', serif; font-weight: 700; color: var(--ink); }
 .num { font-family: 'IBM Plex Mono', monospace; font-weight: 600; }
-.caption { position: absolute; left: 110px; right: 110px; bottom: 70px; font-size: 30px; color: var(--muted); }
-.src { position: absolute; left: 110px; right: 110px; bottom: 26px; font-size: 22px; color: #9a9992; }
+.caption { position: absolute; left: 110px; right: 110px; bottom: 86px; font-size: 30px; color: var(--muted); }
+.src { position: absolute; left: 110px; right: 110px; bottom: 30px; font-size: 30px; color: #8a8981; }  /* AGENTS.md: on-screen text >= 30 px */
 svg text { font-family: 'IBM Plex Sans', sans-serif; }
 svg .mono { font-family: 'IBM Plex Mono', monospace; }
 .fig { position: absolute; }
