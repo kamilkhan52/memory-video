@@ -50,6 +50,21 @@ reflections).
 7. **The map** (6.2): capacity (GB) against bandwidth (GB/s), log axes in real units, diagonals = "seconds to read all
    of it once" labelled in seconds.
 
+## Act title cards and production notes (added 2026-12-16 after script round 6)
+- **Act title cards** (viewer r6 m19): before each act's first scene, a silent 2.5 s card clip in the act's lead
+  colour (`scenes/act1.html` … `act6.html`, `window.DUR = 2.5`, listed in `scenes.txt` before the act's first scene;
+  render.py handles scenes without narration): "Act 1 · Inside the die", "Act 2 · The shared wire: DDR and the DIMM",
+  "Act 3 · The private wire: GDDR and LPDDR", "Act 4 · Thousands of short wires: HBM", "Act 5 · Past both ends of the
+  ladder", "Act 6 · All the wires in one machine" (≈ 15 s in all). Scenes 0.1 and 2.7 refer to acts on screen; the
+  cards make that meaningful.
+- **Energy dips to watch in the draft render** (narrative r6 m3): 2.3–2.5 (module mechanics); make the rate dial tick
+  up on the RCD line and the eye reopen on the LRDIMM line. 4.3 (densest scene): the stack must build visibly with every
+  cue.
+- **Timing first** (narrative r6 m13): synthesize 3.4, 3.6, 4.3, 6.1 first once the script passes; the TTS rate is 132
+  wpm including pauses (calibrated 2026-12-16 on 1.1, 1.2, 1.4, 4.2, 4.6).
+- **Template**: `scenes/s1_2.html` and `notes_s1_2.md` (conventions 1–8: skeleton, fallback cues, label slot, one writer
+  per continuous quantity, CSS transforms on SVG groups, charts from zero, still checks).
+
 ## Scene table
 Families: cell = `--cell`, DDR = `--ddr`, LP = `--lp`, GD = `--gddr`, HBM = `--hbmc`, CXL = `--cxl`, SRAM = `--sram`.
 Components: pkg = package drawings, arr = die/bank/array zoom, wire = signal motif, card = wire card, job = measuring

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../lib/video.css">
+<style>
+  .actno { position:absolute; left:110px; top:380px; font-size:40px; font-weight:600; letter-spacing:4px; color:var(--lp); }
+  .acttitle { position:absolute; left:110px; right:110px; top:440px; font-family:'Source Serif 4',serif; font-weight:600;
+    font-size:84px; line-height:1.1; color:var(--ink); }
+  .rule { position:absolute; left:110px; top:600px; width:520px; height:10px; background:var(--lp); transform-origin:left; }
+</style>
+</head>
+<body><div class="stage">
+  <div class="actno">ACT 3</div>
+  <div class="acttitle">The private wire: GDDR and LPDDR</div>
+  <div class="rule"></div>
+</div>
+<script src="../lib/anim.js"></script>
+<script>
+/* Silent act title card (storyboard: "Act title cards"). Generated; edit the generator in the storyboard notes. */
+window.DUR = 2.5;
+window.build = function (tl) {
+  tl.add('.actno', {preset: 'fadeUp', at: 0.1, dur: 0.6});
+  tl.add('.acttitle', {preset: 'fadeUp', at: 0.25, dur: 0.7});
+  tl.add('.rule', {preset: 'growX', at: 0.5, dur: 0.9});
+  tl.add('.stage > *', {preset: 'fadeOut', at: 2.05, dur: 0.4, fill: 'forwards'});
+};
+</script>
+</body></html>
