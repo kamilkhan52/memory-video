@@ -1,6 +1,6 @@
 # S06: the map (capacity and bandwidth per attach point)
 
-**Verdict: IN for GB and GB/s; price part not yet done** (preregistered: prices only if verified in full text; the
+**Verdict: IN for GB and GB/s; price part DROPPED 2026-12-16** (no same-date public $/GB for GDDR7, LPDDR5X, HBM; prices moved 3–4× within a year; wafer area per GB is the cost unit — Decisions 2026-12-16) (preregistered: prices only if verified in full text; the
 notes' late-2026 prices are partly search snippets and the web-search budget was exhausted on 2026-12-15).
 
 ## Finding: one number sorts the families, "seconds to read all of it once"
