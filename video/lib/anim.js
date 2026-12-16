@@ -12,7 +12,7 @@
   const anims = [];      // {a: Animation}
   const fns = [];        // {start, dur, f(p, t)}
   window.CUES = window.CUES || [];
-  window.DUR = window.DUR || 10;
+  // A scene may supply its own fallback duration after this script loads.
 
   function T(at) {
     if (typeof at === 'number') return at;
@@ -128,7 +128,15 @@
   };
   window.sceneReady = false;
   window.addEventListener('load', async () => {
-    try { await document.fonts.ready; } catch (e) {}
+    // SVG helpers size pills and position neighbouring labels while building.
+    // fonts.ready alone misses fonts that only exist in the forthcoming diagram.
+    try {
+      await Promise.all(Array.from(document.fonts, face => face.load()));
+      await document.fonts.ready;
+    } catch (e) {
+      (window.__errors ||= []).push('Font load failed: ' + e);
+    }
+    window.DUR ||= 10;
     if (typeof window.build === 'function') window.build(tl);
     window.seek(0);
     window.sceneReady = true;

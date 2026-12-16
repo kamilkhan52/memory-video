@@ -1,0 +1,119 @@
+<!doctype html><html><head><meta charset="utf-8"><title>No off-chip wire</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>.src{left:80px;right:80px;color:#656560}.title{font-family:'Source Serif 4',serif}</style></head>
+<body><div class="stage"><div class="kicker">No off-chip wire</div>
+<svg class="fig" id="s" width="1920" height="1080" style="left:0;top:0"></svg>
+<div class="src">Sources: Han et al., ISCA 2016; TSMC at ISSCC 2025; SemiAnalysis 2025 and TechInsights (DRAM density);<br>NVIDIA LPX page; Cerebras</div><div id="progress"></div></div>
+<script src="../lib/anim.js"></script><script src="../lib/parts.js"></script><script>
+window.CUES=window.CUES.length?window.CUES:[.6,9.45,15.1,21.75,28.95,33.15];
+window.DUR=41.35;
+window.build=tl=>{
+ const s=document.querySelector('#s'),T=tl.T, blue=P.col('--ddr'),purple=P.col('--sram'),magenta=P.col('--hbmc'),ink=P.col('--ink');
+ const enter=(e,at,dur=.55,preset='fadeUp')=>tl.add(e,{at,dur,preset});
+ const exit=(e,at,dur=.4)=>tl.add(e,{at,dur,preset:'fadeOut',fill:'forwards'});
+ const box=(g,x,y,width,height,fill,rx=5,stroke='none',sw=3)=>P.el('rect',{x,y,width,height,fill,rx,stroke,'stroke-width':sw},g);
+ const txt=(g,x,y,str,size=38,anchor='start',color=ink)=>P.label(g,x,y,str,{size,anchor,color,weight:600});
+ const tag=(g,x,y,str,source='paper',size=38)=>P.labelTag(g,x,y,str,source,{size,tag:source==='vendor spec'?'vendor':source==='estimate'||source==='analyst estimate'?'est':source});
+ const title=(g,str,at)=>{const h=P.label(g,110,202,str,{size:57,weight:600,cls:'title'});enter(h,at);return h};
+ const grow=(e,at,dur)=>{const w=+e.getAttribute('width');tl.fn(at,dur,p=>e.setAttribute('width',w*p*p*(3-2*p)))};
+ // c0 climb the ladder from the previous scene, through HBM to the on-chip rung.
+ const L=P.ladder(s,{x:560,y:727,step:155,rungs:[...P.ladder.STD,P.ladder.CXL]});
+ L.instant();enter(L.g,0,.45,'fadeIn');L.add(P.ladder.SRAM);
+ L.flow(tl,'hbm','c0',4);tl.add(L.get('hbm').halo,{at:'c0+.5',dur:3.75,kf:[{opacity:0},{opacity:.14,offset:.15},{opacity:.14,offset:.8},{opacity:0}]});L.show(tl,'sram','c0+3.1');
+ L.focus(tl,'sram','c0+4.25');L.flow(tl,'sram','c0+4.6',4);exit(L.g,'c1-0.55');
+ // c1 6T latch with crossed feedback. Same 52 px channel as P.cell at 2x.
+ const cells=P.g(s);enter(cells,'c1-0.2');exit(cells,'c2+.9');
+ title(cells,'Holding one bit','c1-0.2');
+ const ram=P.g(cells);
+ const path=(g,d,c=ink,w=4)=>P.el('path',{d,fill:'none',stroke:c,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round'},g);
+ const node=(x,y)=>P.el('circle',{cx:x,cy:y,r:7,fill:ink},ram);
+ // Storage nodes at (510,550) and (910,550). Gates face inwards.
+ path(ram,'M310 345 V786 M1110 345 V786 M265 366 H1155 M410 366 V522 M1010 366 V522');
+ path(ram,'M310 550 H510 V325 H910 V550 H1110 M510 550 V780 H910 V550');
+ path(ram,'M538 428 H590 V672 H538 M882 428 H830 V672 H882');
+ // Feedback crosses without a junction (white underpass).
+ path(ram,'M510 550 H544 L796 614 H830');
+ path(ram,'M910 550 H876 L624 614 H590','#fbfbf8',16);
+ path(ram,'M910 550 H876 L624 614 H590');
+ for(const x of [510,910]){node(x,550);path(ram,'M'+x+' 307 V325 M'+(x-23)+' 307 h46 M'+x+' 780 v14 m-23 0 h46 m-36 10 h26 m-18 10 h10')}
+ node(590,614);node(830,614);
+ for(const x of [310,1110])node(x,550);
+ const marks=[];
+ for(let x of [410,1010]){
+   const m=P.g(ram);path(m,'M'+(x-26)+' 550 h52',purple,10);path(m,'M'+(x-30)+' 522 h60',purple,6);marks.push(m);
+ }
+ for(let x of [510,910])for(let y of [428,672]){
+   const m=P.g(ram),gx=x+(x===510?28:-28);
+   path(m,'M'+x+' '+(y-26)+' v52',purple,10);path(m,'M'+gx+' '+(y-30)+' v60',purple,6);
+   if(y===428)P.el('circle',{cx:gx+(x===510?10:-10),cy:y,r:9,stroke:purple,fill:'white','stroke-width':4},m);
+   marks.push(m);
+ }
+ enter(ram,'c1',.65,'fadeIn');marks.forEach((m,i)=>enter(m,'c1+'+(.38+.36*i),.48,'fadeIn'));
+ enter(tag(cells,380,890,'SRAM · 6 transistors','paper',37),'c1+1.4');
+ enter(P.cell(cells,1470,526,2,{color:'--cell'}),'c1+2.6',.7,'fadeIn');
+ enter(tag(cells,1280,890,'DRAM · 1 transistor + capacitor','paper',30),'c1+2.6');
+ enter(txt(cells,1380,203,'No refresh',47,'middle',purple),'c2-.5');
+ // c2 common horizontal scale, 2 px per pJ.
+ const en=P.g(s);enter(en,'c2+1.22');exit(en,'c3-.25');
+ tag(en,110,207,'32-bit read · 45 nm','paper',47);
+ txt(en,110,375,'32 KB SRAM',39);txt(en,110,582,'Off-chip DRAM',39);
+ for(const [y,v,c,at] of [[408,5,purple,'c2+1.3'],[615,640,blue,'c2+2.05']]){
+   box(en,110,y,1280,60,'#e8e7e1',0);grow(box(en,110,y,v*2,60,c,0),at,.95);
+   enter(tag(en,1430,y+44,v+' pJ','paper',40),at,.65);
+ }
+ enter(tag(en,110,839,'≈ 1/128','model',52),'c2+3.3');
+ enter(tag(en,705,835,'Larger blocks cost more per read','estimate',34),'c2+4');
+ // c3–4 lengths are 3 px per Mb/mm². The light extension denotes generation range.
+ const den=P.g(s);enter(den,'c3');exit(den,'c5-.4');
+ title(den,'How many bits fit in a square millimetre?','c3');
+ const scale=3;
+ for(let i=0;i<=450;i+=75){
+   const g=P.g(den);box(g,260+i*scale,330,2,435,'#dfdfda',0);txt(g,260+i*scale,813,String(i),30,'middle');
+   enter(g,'c3+'+(.25+i*.002),.45,'fadeIn');
+ }
+ txt(den,1660,813,'Mb/mm²',32);
+ const first=tag(den,260,363,'SRAM · 38.1 Mb/mm² (2 nm, ISSCC 2025)','paper',38);
+ enter(first,'c3+2.3');grow(box(den,260,404,38.1*scale,78,purple,1),'c3+3.4',1.25);
+ enter(tag(den,260,586,'DRAM die · 0.30–0.45 Gb/mm²','analyst estimate',38),'c4');
+ grow(box(den,260,622,300*scale,78,blue,1),'c4',1.05);
+ grow(box(den,260+300*scale,622,150*scale,78,'#99bee9',1),'c4+1',.55);
+ enter(txt(den,1160,745,'older',31,'middle'),'c4+.65');
+ enter(txt(den,1610,745,'recent',31,'middle'),'c4+1.1');
+ enter(tag(den,770,921,'≈ 8–12×','model',48),'c4+1.68');
+ // c5 a rack's 16 × 16 chips transfer into an equal-width vessel. Both fills use 1.75 px/GB.
+ const rack=P.g(s);enter(rack,'c5');title(rack,'A rack against one accelerator','c5');
+ box(rack,155,282,400,526,ink,14);
+ for(let j=0;j<16;j++)box(rack,170,298+j*31,370,28,'#37435d',3);
+ const base=806,w=370;
+ for(let i=0;i<2;i++){
+   const g=P.g(rack),x=i?1350:760;
+   path(g,'M'+x+' 288 V806 h370 V288',ink,5);
+   enter(g,i?'c5+3.5':'c5+.25',.55,'fadeIn');
+ }
+ const liquid=box(rack,763,base,w-6,0,purple,0);
+ const flights=[];
+ for(let j=0;j<256;j++){
+   const x=181+j%16*22,y=303+Math.floor(j/16)*31;
+   flights.push({e:box(rack,x,y,17,17,'#a79bff',2),x,y,start:T('c5+.85')+j*.009});
+ }
+ tl.fn(0,1e6,(_,t)=>{
+   let done=0;
+   for(const f of flights){
+     const u=Math.min(1,Math.max(0,(t-f.start)/.87)),v=1-u;
+     const a=Math.min(1,u/.64),b=Math.max(0,(u-.64)/.36); const x=f.x+(935-f.x)*a*(2-a);
+     const y=218+(f.y-218)*(1-a)**2+b*b*(base-233-done*.875);
+     f.e.setAttribute('x',x);f.e.setAttribute('y',y);f.e.setAttribute('opacity',Math.min(1,v*10));
+     done+=Math.max(0,1-v*10);
+   }
+   liquid.setAttribute('y',base-done*.875);liquid.setAttribute('height',done*.875);
+ });
+ enter(tag(rack,135,878,'256 chips','vendor spec',35),'c5+.4');
+ enter(txt(rack,945,539,'Rack SRAM',36,'middle'),'c5+3.6');
+ enter(tag(rack,740,878,'128 GB','vendor spec',38),'c5+3.45');
+ const hbm=box(rack,1353,base,w-6,0,magenta,0);
+ tl.fn('c5+4.1',1.35,p=>{const h=504*p*p*(3-2*p);hbm.setAttribute('height',h);hbm.setAttribute('y',base-h)});
+ enter(txt(rack,1535,505,'One accelerator',36,'middle','white'),'c5+5.35');
+ enter(txt(rack,1535,560,'HBM3E',42,'middle','white'),'c5+5.5');
+ enter(tag(rack,1320,878,'288 GB','vendor spec',38),'c5+5');
+};
+</script></body></html>

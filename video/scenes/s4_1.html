@@ -1,0 +1,117 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Wide, not fast</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>.src{left:80px;right:80px;color:#62625e}.kicker{color:var(--hbmc)}.fig{inset:0}</style></head>
+<body><div class="stage">
+<div class="kicker">Wide, not fast</div>
+<svg id="s" width="1920" height="1080" class="fig"></svg>
+<div class="src">Sources: heise online 2025; Semiconductor Engineering 2012; eeNews Europe 2014; Wikipedia summary of JESD235</div>
+<div id="progress"></div></div>
+<script src="../lib/anim.js"></script><script src="../lib/parts.js"></script>
+<script>
+// c0 density vs parallelism, c1 mobile cross-section, c2 cost, c3 plan view, c4 full data interface
+window.CUES = window.CUES && window.CUES.length ? window.CUES : [.6,7.85,16.1,23.4,31.3];
+window.DUR = window.DUR || 39.8;
+window.build = tl => {
+ const s=document.querySelector('#s'), G=P.g, H=P.col('--hbmc'), I=P.col('--ink'), A=P.col('--amber');
+ const enter=(e,at,dur=.6,preset='fadeUp')=>tl.add(e,{at,dur,preset});
+ const leave=(e,at,dur=.45)=>tl.add(e,{at,dur,preset:'fadeOut',fill:'forwards'});
+ const rect=(g,x,y,width,height,fill,rx=6)=>P.el('rect',{x,y,width,height,fill,rx},g);
+ const mid=(g,x,y,msg,size=40,color=I)=>P.label(g,x,y,msg,{size,color,anchor:'middle',weight:600});
+ const title=(g,x,y,msg,size=58)=>{
+   const e=P.label(g,x,y,msg,{size,weight:600});e.style.fontFamily='"Source Serif 4",serif';return e;
+ };
+ const intro=G(s);
+ // Both signals move at 480 px/s. More frequent launches, not faster propagation.
+ function link(y,len,n,pitch,c,text,at,rate){
+   const group=G(intro),x=960-len/2,h=(n-1)*pitch+70;
+   const wires=P.bus(group,{x1:x,y1:y,x2:x+len,y2:y,n,pitch,width:4,color:c});
+   tl.draw([...wires.children],{at:tl.T(at)+.3,dur:.85,stagger:.034});
+   P.flow(tl,wires,{at:tl.T(at)+1.15,dur:8,rate,speed:480/len,r:8,stagger:false,color:I});
+   for(const [left,name,fill] of [[x-244,'DRAM',c],[x+len,'Processor',I]]){
+     rect(group,left,y-h/2,244,h,fill);
+     mid(group,left+122,y+13,name,37,'white');
+   }
+   enter(mid(group,960,y-h/2-34,text,44),at);
+   enter(group,at,.55,'fadeIn');
+ }
+ link(338,1072,4,23,'#b5461c','More bits per wire per second','c0-0.4',5.8);
+ link(753,368,16,18,H,'More wires in parallel','c0+2.45',1.3);
+ leave(intro,'c1-0.55');
+ const mobile=G(s), hw=G(mobile), stack=G(hw), proc=G(stack), die=G(stack);
+ const historic=G(mobile);
+ enter(title(historic,110,210,'Wide I/O'),'c1+1.35');
+ enter(P.labelTag(historic,415,206,'JESD229, 2011','press',{size:40,tag:'press'}),'c1+2.5');
+ const use=P.labelTag(historic,960,891,'Used in one handheld console','press',{anchor:'middle',size:39,tag:'press'});
+ enter(use,'c2-1.5');leave(historic,'c2+1.15');
+ // A mobile die lands on its contacts. Copper columns traverse the processor.
+ rect(proc,515,708,890,32,'#9fa6af');
+ rect(proc,560,520,800,188,I);
+ for(let j=0;j<18;j++)rect(proc,586+43*j,740,17,17,'#798595',9);
+
+ enter(proc,'c1-0.1',.8);
+ rect(die,600,392,720,100,H);
+ mid(die,960,455,'DRAM die',42,'white');
+ const vias=G(proc), contacts=G(die);
+ for(let j=0;j<16;j++){
+   let x=622+45*j;
+   rect(contacts,x-11,492,22,28,A,9);
+   rect(vias,x-5,520,10,188,A,1);
+ }
+ // Keep the via cross-section clear of the die name.
+ rect(proc,682,568,556,88,I);
+ mid(proc,960,638,'Mobile processor',42,'white');
+ tl.add(die,{at:'c1+3.4',dur:1.1,kf:[{opacity:0,transform:'translateY(-160px)'},{opacity:1,transform:'translateY(-102px)'}]});
+ tl.add(die,{at:'c1+5.35',dur:1.4,ease:'inout',fill:'forwards',kf:[{transform:'translateY(-102px)'},{transform:'translateY(0px)'}]});
+ enter(vias,'c1+6.65',.7,'fadeIn');
+ tl.fn('c1+6.65',1,(p)=>{for(const v of [...vias.children].slice(0,16))v.setAttribute('height',188*p*(2-p))});
+ tl.add(stack,{at:'c2+1.3',dur:1.3,ease:'inout',kf:[{transform:'translateX(0px)'},{transform:'translateX(-422px)'}]});
+ tl.add(hw,{at:'c2+2.8',dur:1.5,kf:[{filter:'grayscale(0)'},{filter:'grayscale(1)'}]});
+ const cost=P.labelTag(mobile,110,211,'TSVs ≥ 40% of device cost (2012)','press',{size:54,weight:600,tag:'press'});
+ enter(cost,'c2+1.65');
+ const aside=G(mobile);
+ enter(rect(aside,1060,396,5,344,'#c9c8bf'),'c2+2.5',.6,'fadeIn');
+ enter(P.labelTag(aside,1110,455,'Wide I/O 2, JESD229-2, 2014','JEDEC via press',{size:32,tag:'jedec'}),'c2+2.6');
+ enter(P.labelTag(aside,1110,563,'Up to 68 GB/s per die','JEDEC via press',{size:35,tag:'jedec'}),'c2+3.1');
+ enter(P.labelTag(aside,1110,675,'No volume product found','estimate',{size:34,tag:'est'}),'c2+3.6');
+ leave(mobile,'c3-0.5');
+ // Plan view, facing edges. 16 drawing groups (not channel boundaries), 64 distinct DQ lines each.
+ const plan=G(s), gpu=G(plan), mem=G(plan);
+ const transition=title(plan,110,205,'Beside the processor');
+ enter(transition,'c3');leave(transition,'c4-0.5');
+ rect(gpu,109,282,1702,305,I,14);
+ for(let i=0;i<24;i++)for(let j=0;j<4;j++)
+   rect(gpu,133+69*i,306+66*j,61,58,'#2d405f',4);
+ rect(gpu,652,371,616,119,I,10);
+ mid(gpu,960,448,'Graphics processor',49,'white');
+ enter(gpu,'c3+0.4',1,'fadeDown');
+ rect(mem,177,796,1566,147,H,12);
+ for(let i=0;i<32;i++)rect(mem,192+i*48,809,40,121,'#b654a1',3);
+ rect(mem,715,814,490,112,H);
+ const dram=mid(mem,960,886,'Memory stack',45,'white');
+ const hbm=mid(mem,960,886,'HBM stack',45,'white');
+ enter(mem,'c3+1.25',1);leave(dram,'c4');enter(hbm,'c4+0.38',.5,'fadeIn');
+ const wall=G(plan);
+ for(let i=0;i<16;i++){
+   const strip=G(wall);
+   const bus=P.bus(strip,{x1:240+96*i,y1:796,x2:240+96*i,y2:587,n:64,pitch:1.375,width:.95,color:H});
+   bus.style.transformBox='fill-box';bus.style.transformOrigin='50% 100%';
+   tl.add(bus,{at:tl.T('c3+3.1')+.175*i,dur:.84,preset:'growY'});
+   const pulse=rect(strip,196+96*i,0,88,14,I,0);
+   tl.fn(tl.T('c3+3.95')+.175*i,1e6,(p,t)=>{
+     const u=(p*1e6/1.22)%1;
+     pulse.setAttribute('y',782-195*u);
+     pulse.setAttribute('opacity',Math.min(1,u*9,(1-u)*9));
+   });
+ }
+ const name=title(plan,110,205,'High bandwidth memory');
+ enter(name,'c4');
+ const spec=P.labelTag(plan,920,202,'HBM, JESD235, 2013','JEDEC via secondary source',{size:38,tag:'jedec'});
+ enter(spec,'c4+1.3');
+ leave(name,'c4+3.45');
+ const eq=P.labelTag(plan,110,202,'1,024 × 1 Gb/s = 128 GB/s per stack','JEDEC via secondary source',{size:46,weight:600,mono:true,tag:'jedec'});
+
+ leave(spec,'c4+3.45');
+ enter(eq,'c4+3.95');
+};
+</script></body></html>

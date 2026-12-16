@@ -1,0 +1,98 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Many private channels</title>
+<link rel="stylesheet" href="../lib/video.css"><style>
+.kicker{color:#116c67}.src{left:80px;right:80px;color:#62635f}
+</style></head><body>
+<div class="stage"><div class="kicker">Many private channels</div>
+<svg class="fig" id="s" width="1920" height="1080"></svg>
+<div class="src">Sources: Apple newsroom 2024 and MacBook Pro tech specs; NVIDIA Grace tuning guide;<br>NVIDIA GeForce specifications; Sony PS5 specifications</div><div id="progress"></div></div>
+<script>
+window.CUES=window.CUES?.length?window.CUES:[.6,4.65,10.45,18.35,25.95];window.DUR=window.DUR||35.4;
+</script><script src="../lib/anim.js"></script><script src="../lib/parts.js"></script>
+<script>
+window.build=tl=>{
+ const s=document.querySelector('#s'),G=P.g,T=tl.T,lp=P.col('--lp'),ink=P.col('--ink'),teal='#116c67';
+ const show=(e,at,preset='fadeUp',dur=.6)=>{tl.add(e,{at,preset,dur});return e};
+ const hide=(e,at,dur=.4)=>tl.add(e,{at,preset:'fadeOut',dur,fill:'forwards'});
+ const box=(g,x,y,width,height,fill,stroke='none',rx=8,sw=3)=>P.el('rect',{x,y,width,height,rx,fill,stroke,'stroke-width':sw},g);
+ const text=(g,x,y,t,size=36,color=ink)=>P.label(g,x,y,t,{size,color,weight:600});
+ const spec=(g,x,y,t,size=34)=>P.labelTag(g,x,y,t,'vendor spec',{size,weight:600,tag:'vendor'});
+ function heading(g,t,at){const e=text(g,110,199,t,55);e.style.fontFamily='"Source Serif 4",serif';return show(e,at)}
+ show('.src, .kicker',0,'fadeIn');
+ // c0–1 assemble a schematic package. Tick marks count illustrated links, not product channels.
+ const hw=show(G(s),0,'fadeIn'),ask=heading(s,'Can phone memory also deliver bandwidth?','c0');hide(ask,'c2-0.4');
+ const base=box(hw,113,285,923,556,'#edf4f2','#9ebebc',29,4);
+ const cpu=P.chip(hw,441,349,{w:267,h:426,label:'Processor',color:lp,size:38});
+ show(cpu,'c0','fadeIn');
+ const pins=[],modules=[],count=G(hw);
+ text(count,1133,420,'Private channels',40,teal);show(count,'c0+1.25');hide(count,'c1+2.45');
+ for(let i=0;i<4;i++){
+  const right=i%2,at=['c0+0.75','c0+2.65','c1','c1+1.18'][i],cy=i<2?452:674;
+  const m=G(hw),x=right?801:161;
+  P.chip(m,x,cy-82,{w:187,h:164,color:lp,label:'LPDDR',size:34});modules.push(m);
+  show(m,at,right?'fadeLeft':'fadeRight',.9);
+  const bus=P.bus(hw,{x1:right?801:348,y1:cy,x2:right?708:441,y2:cy,n:7,pitch:18,color:lp,width:4});
+  tl.draw(bus.querySelectorAll('line'),{at:T(at)+.6,dur:.5,stagger:.04});
+  P.flow(tl,bus,{at:T(at)+1.25,dur:18,speed:.86,rate:1.6,r:6});
+  P.flow(tl,bus,{at:'c4+0.3',dur:9.5,speed:.86,rate:1.6,r:6});
+  const pads=G(hw);pins.push(pads);
+  for(let j=0;j<7;j++) box(pads,right?686:442,cy-60+j*18,22,12,'#f2ba5a','none',2);
+  show(pads,T(at)+1,'fadeIn');
+  box(count,1136+i*143,476,125,41,'#e1e0d9');
+  show(box(count,1136+i*143,476,125,41,lp),T(at)+.9,'fadeIn');
+ }
+ const under=P.label(hw,575,909,'Processor package · schematic',{size:32,anchor:'middle',color:'#5f625f'});
+ show(under,'c0+1.4');hide(hw,'c3-0.5');tl.add(hw,{at:'c4',preset:'fadeIn',dur:.65,fill:'forwards'});
+ // On the second entrance use a forward-only fill to preserve the initial build.
+ // (The previous entry is in a separate parent timeline interval.)
+ const graph=show(G(s),'c1+2.88','fadeIn');
+ const band=G(graph);text(band,1110,343,'Mid-range graphics card',36,'#a13c16');
+ spec(band,1110,404,'448–672 GB/s',34);
+ const X=v=>1110+625*v/700;
+ box(band,X(448),460,X(672)-X(448),156,'#fadccd','none',0);
+ for(const v of [448,672])P.el('path',{d:'M'+X(v)+' 455v161',stroke:P.col('--gddr'),'stroke-width':4},band);
+ tl.draw(band.querySelectorAll('path'),{at:'c1+3.8',dur:.85,stagger:.15});
+ const plot=P.bars(graph,{x:1110,y:470,w:625,max:700,ticks:[0,200,400,600],rowH:140,barH:57,unit:'GB/s',rows:[{label:'',value:546,color:lp}]});
+ plot.grow(tl,0,'c2+1.95',2.45);
+ const laptop=heading(s,'Laptop processor with memory in the package','c2');hide(laptop,'c3-0.45');
+ show(spec(graph,1110,742,'Up to 546 GB/s',38),'c2+3.35');
+ show(spec(graph,1110,811,'Up to 128 GB',38),'c2+4.15');
+ hide(graph,'c3-0.45');
+ // The server claim is separate from the laptop example and remains through the job transition.
+ const server=show(G(s),'c2+4.8');
+ box(server,1093,853,722,94,'#e0efec');
+ text(server,1110,889,'Server CPU · LPDDR5X soldered beside it',30,teal);
+ spec(server,1110,931,'“up to 500 GB/s in only about 16 W”',30);hide(server,'c3+1.6');
+ // c3 use the shared model and the same slowed sweep clock as the socket.
+ const job=show(G(s),'c3','fadeIn');heading(job,'The laptop on our job','c3');
+ show(spec(job,112,330,'Up to 546 GB/s',42),'c3+0.35');
+ const J=P.job(job,110,493,{cap:128,counter:{w:600,max:10,ticks:[0,2,4,6,8,10],color:lp}});
+ J.fits.capLabel('128 GB','vendor spec','vendor');show(J.fits.g,'c3+0.45');
+ show(J.counter.g,'c3+1.1','fadeIn');
+ const ref=J.counter.ref(P.JOB_REF.v,P.JOB_REF.label,{anchor:'end',color:'#62635f'});
+ show(ref,'c3+4.55','fadeIn');
+ const up=T('c3+1.4'),duration=2.2;
+ J.counter.tag('model');
+ tl.fn(0,1e6,(_,t)=>{
+  const d=Math.max(0,t-up),p=Math.min(1,d/duration),v=7.7*(1-(1-p)**3);
+  J.counter.set(v);
+  const integral=duration*(p-1/4+(1-p)**4/4)+Math.max(0,d-duration);
+  J.sweep(d===0?null:(7.7*integral/(2.4*8.7))%1);
+ });
+ show(P.labelTag(job,110,828,'546 GB/s → at most 7.7 tokens/s','model',{tag:'model',size:42,weight:600}),'c3+3.36');
+ hide(job,'c4-0.4');
+ // c4 fixed capacity, then sweep the physical pads down both edges.
+ const end=show(G(s),'c4','fadeIn');heading(end,'The cost of more channels','c4');
+ show(text(end,1110,430,'Capacity is fixed',45,teal),'c4+1.2');
+ show(text(end,1110,490,'when the board is built',39),'c4+2.1');
+ for(const [i,m] of modules.entries()){
+  const r=m.querySelector('rect');
+  tl.add(r,{at:T('c4+1.6')+i*.4,dur:1.25,fill:'none',kf:[{strokeWidth:4},{strokeWidth:12},{strokeWidth:4}]})
+ }
+ show(text(end,1110,663,'Each channel needs pins',39,teal),'c4+4.95');
+ show(text(end,1110,723,'along the processor’s edge',39),'c4+6.2');
+ for(const [i,g] of pins.entries()){
+  const accent=box(end,i%2?679:435,i<2?380:602,36,144,'none','#d7901b',7,5);
+  tl.draw(accent,{at:T('c4+5.25')+i*.77,dur:.92});
+ }
+};
+</script></body></html>

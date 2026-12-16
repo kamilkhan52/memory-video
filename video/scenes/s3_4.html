@@ -1,0 +1,182 @@
+<!doctype html><html><head><meta charset="utf-8"><title>LPDDR spends the wire on energy</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>.src{left:80px;right:80px;color:#62635f}.kicker{color:#146e69}</style></head>
+<body><div class="stage"><div class="kicker">LPDDR spends the wire on energy</div>
+<svg class="fig" id="s" width="1920" height="1080"></svg>
+<div class="src">Sources: Micron DDR5 and LPDDR5X datasheets; our energy model (DRAMPower equations);<br>ServeTheHome, HWBusters, TrendForce on the JEDEC DDR6 preview</div><div id="progress"></div></div>
+<script>window.CUES=window.CUES?.length?window.CUES:[0.6,9.25,17.5,23.9,33.55,43,52.55,58.8,64.65,72.4,78.65,84.05,87.35,95.35,100.65,108.5,115.25];window.DUR=window.DUR||127.05;</script>
+<script src="../lib/anim.js"></script><script src="../lib/parts.js"></script>
+<script>
+window.build=tl=>{
+ const s=document.querySelector('#s'),G=P.g,T=tl.T,ink=P.col('--ink'),lp=P.col('--lp'),dd=P.col('--ddr'),light='#e1e0d9',teal='#116c67',blue='#1f5fad';
+ const show=(e,at,preset='fadeUp',dur=.65)=>{tl.add(e,{at,preset,dur});return e};
+ const hide=(e,at,dur=.4)=>tl.add(e,{at,dur,preset:'fadeOut',fill:'forwards'});
+ const phase=(a,b)=>{const g=show(G(s),a,'fadeIn');if(b)hide(g,b);return g};
+ const box=(g,x,y,width,height,fill='none',stroke='none',rx=10,sw=3)=>P.el('rect',{x,y,width,height,fill,stroke,rx,'stroke-width':sw},g);
+ const line=(g,d,stroke=ink,w=5)=>P.el('path',{d,fill:'none',stroke,'stroke-width':w,'stroke-linejoin':'round','stroke-linecap':'round'},g);
+ const label=(g,x,y,t,size=36,color=ink,anchor='start')=>P.label(g,x,y,t,{size,color,anchor,weight:600});
+ const mid=(g,x,y,t,size,c)=>label(g,x,y,t,size,c,'middle');
+ const tag=(g,x,y,t,src='model',size=34)=>P.labelTag(g,x,y,t,src,{tag:src.startsWith('model')?'model':'vendor',size,weight:600});
+ function title(g,t,at,x=110,y=200){const e=label(g,x,y,t,56);e.style.fontFamily='"Source Serif 4",serif';return show(e,at)}
+ function phone(g,x,y,w,h){box(g,x,y,w,h,'white',ink,w*.12,Math.max(4,w*.025));box(g,x+w*.38,y+h*.04,w*.24,h*.016,ink);box(g,x+w*.36,y+h*.94,w*.28,h*.01,ink)}
+ function link(g,x1,x2,y,at,dur){
+  const b=P.bus(g,{x1,x2,y1:y,y2:y,n:6,pitch:21,color:lp,width:5});
+  tl.draw(b.querySelectorAll('line'),{at,dur:.7,stagger:.06});
+  P.flow(tl,b,{at:T(at)+.9,dur,speed:.65,rate:1.8,r:8,dir:-1});return b
+ }
+ show('.kicker, .src',0,'fadeIn');
+ // c0 phone, battery and sparse bursts. c1 follows the little bus out of the phone.
+ const intro=phase(0,'c2-0.45');phone(intro,245,174,398,740);
+ const board=show(G(intro),'c0+0.55');box(board,282,260,324,212,'#e0f1ef');
+ P.chip(board,303,304,{w:102,h:118,color:lp});P.chip(board,484,304,{w:102,h:118,color:lp});
+ const thin=P.bus(board,{x1:405,x2:484,y1:363,y2:363,n:5,pitch:15,color:lp});
+ P.flow(tl,thin,{at:'c0+1.5',dur:1.7});P.flow(tl,thin,{at:'c1',dur:4});
+ const battery=show(G(intro),'c0+1.9');box(battery,296,523,296,304,'#e6e5df',ink,18);box(battery,411,508,66,16,ink);
+ line(battery,'M455 597 L391 689 H443 L430 753 L493 657 H445 Z',teal,10);
+ const problem=G(intro);title(problem,'A small battery', 'c0+3.3',800,415);
+ show(label(problem,800,520,'Memory mostly waits',43,teal),'c0+5');
+ const timing=line(problem,'M800 720 h40 v-85 h18 v85 h18 v-85 h18 v85 h530 v-85 h18 v85 h18 v-85 h18 v85 h220',lp,7);
+ tl.draw(timing,{at:'c0+5.2',dur:3.6,ease:'lin'});hide(problem,'c1-0.35');
+ const zoom=show(G(intro),'c1','fadeLeft');title(zoom,'Short, soldered wires','c1+1.6',794,330);
+ P.chip(zoom,800,420,{label:'Processor',w:295,h:222,color:lp,size:36});
+ P.chip(zoom,1440,420,{label:'LPDDR',w:295,h:222,color:lp,size:42});link(zoom,1098,1437,531,'c1+1.9',5.5);
+ show(mid(zoom,1268,786,'Save energy on each transfer',44,teal),'c1+5');
+ // c2 supply levels share a baseline and scale. c3 conventional current goes from supply to ground.
+ const rails=phase('c2-0.1','c4-0.35');title(rails,'I/O supply voltage','c2');
+ const low=720;
+ for(const [i,x,c,v,name,at] of [[0,505,lp,.5,'LPDDR5X','c2'],[1,1390,dd,1.1,'DDR5','c2+2.7']]){
+  const top=low-v*340,g=show(G(rails),at,'fadeIn');
+  mid(g,x,283,name,45,i?blue:teal);
+  line(g,'M'+(x-305)+' 720h610',ink,4);mid(g,x,770,'Ground',31);
+  const pillar=box(g,x-305,top,610,low-top,i?'#e2edfb':'#def1f0','none',2);
+  const rail=line(g,'M'+(x-305)+' '+top+'h610',c,8);
+  tl.fn(at,1.55,p=>{let h=(low-top)*(1-(1-p)**3);pillar.setAttribute('height',h);pillar.setAttribute('y',low-h);rail.setAttribute('transform','translate(0 '+(low-h-top)+')')});
+  show(P.labelTag(g,x,top-20,'VDDQ  '+v+' V','vendor spec',{anchor:'middle',size:34}),T(at)+1.15);
+  const circ=show(G(g),i?'c3+4.5':'c3','fadeIn');
+  // Driver at left, receiver termination at right. Both drivers first show zero.
+  const y=(top+low)/2,rx=x+155,lx=x-155;
+  const r0=i?top:y,r1=i?y:low;
+  let d='M'+rx+' '+r0;
+  for(let j=0;j<8;j++)d+=' L'+(rx+(j===0||j===7?0:j%2?15:-15))+' '+(r0+(r1-r0)*(.15+j*.1));
+  d+=' L'+rx+' '+r1;
+  tl.draw(line(circ,d,ink,5),{at:i?'c3+4.6':'c3+0.2',dur:1.25});
+  line(circ,'M'+rx+' '+y+'H'+lx,ink);
+  const up=line(circ,'M'+lx+' '+y+'V'+top,ink),down=line(circ,'M'+lx+' '+y+'V'+low,ink);
+  const bit=mid(circ,lx-57,y+14,'0',46);
+  const arrows=G(circ);
+  for(let j=0;j<4;j++){
+   const a=line(arrows,'M-10 -13 L5 0 L-10 13',i?blue:teal,8);
+   tl.fn(0,1e6,(_,t)=>{let u=(t*.46+j/4)%1;a.setAttribute('transform','translate('+(i?rx-310*u:lx+310*u)+' '+y+') rotate('+(i?180:0)+')');a.setAttribute('opacity',Math.min(1,u*10,(1-u)*10))})
+  }
+  tl.fn(0,1e6,(_,t)=>{const high=!i&&t>=T('c3+3.05');up.setAttribute('opacity',+high);down.setAttribute('opacity',+!high);bit.textContent=high?'1':'0';arrows.setAttribute('opacity',+(high||i))});
+  if(!i){const z=show(mid(g,x,873,'0 draws no termination current',36,teal),'c3+1.35');hide(z,'c3+2.85',.2)}
+  show(mid(g,x,873,i?'0 draws current':'1 draws current at a lower voltage',36,i?blue:teal),i?'c3+6.2':'c3+3.05');
+ }
+ // c4 standing power. Stop LPDDR data clock between two bursts.
+ const idle=phase('c4','c5-0.35');title(idle,'I/O rail when idle','c4');
+ show(P.tag(idle,1080,196,'model on datasheet maximum',{cls:'model'}),'c4');
+ for(const [i,y,c,at] of [[0,382,dd,'c4'],[1,674,lp,'c4+3.4']]){
+  const r=show(G(idle),at);P.chip(r,120,y-92,{w:300,h:184,label:i?'LPDDR5X':'DDR5',color:c,size:43});
+  let d='M460 '+y;
+  for(let j=0;j<16;j++)d+=i&&j>=3&&j<=13?'h45':'v-58 h22 v58 h23';
+  tl.draw(line(r,d,c,6),{at,dur:3.6,ease:'lin'});
+  show(label(r,1250,y-10,i?'0.3 mW':'80 mW',56,i?teal:blue),T(at)+1);
+  show(label(r,1250,y+43,i?'per channel':'per chip',34),T(at)+1);
+  show(tag(r,460,y+99,i?'Data clock stops between bursts':'Clock circuits stay locked to answer at once','estimate',32),T(at)+2.1)
+ }
+ // c5 standby accumulates with each additional chip, c6 define the system boundary.
+ const cost=phase('c5','c7-0.6');const standby=title(cost,'Each chip draws standby power','c5');hide(standby,'c6-0.4');
+ const host=G(cost);P.chip(host,170,515,{w:300,h:240,label:'Processor',color:dd,size:41});
+ const bus=P.bus(cost,{x1:472,x2:1680,y1:635,y2:635,n:1,color:dd,width:8});
+ tl.draw(bus.querySelector('line'),{at:'c5',dur:1.5});
+ for(let i=0;i<4;i++){
+  let x=680+i*300,a=T('c5')+[0,3,4.4,5.8][i],g=show(G(cost),a,'fadeIn');
+  P.chip(g,x-106,337,{w:212,h:148,color:dd});tl.draw(line(g,'M'+x+' 485V635',dd,6),{at:a,dur:.7});
+  const glow=box(g,x-58,399,116,24,'#f7c776','none',12);
+  tl.fn(0,1e6,(_,t)=>glow.setAttribute('opacity',.77+.22*Math.cos(4*(t-a))));
+ }
+ P.flow(tl,bus,{at:'c5+6.55',dur:9.45,speed:.48,rate:.48,dir:-1,r:13});
+ show(label(cost,676,782,'Standby energy per delivered bit rises',39,blue),'c5+6.4');
+ const equal=show(tag(cost,110,202,'Matched modules   ·   16 GB per channel','model',45),'c6');
+ const frame=box(cost,125,270,1660,585,'none',dd,30,5);tl.draw(frame,{at:'c6+1.7',dur:3.25,ease:'inout'});
+ show(label(cost,140,927,'Includes processor I/O and regulator losses',34),'c6+3.6');
+ // c7–9 full-load totals. c10–13 hold the scale while isolating parts of the DDR5 bar.
+ const full=phase('c7-0.18','c14-0.45');
+ title(full,'Read energy at full load','c7');P.tag(full,1110,198,'model on datasheet values + estimates',{cls:'model'});
+ const names=['DDR5 RDIMM x8','LPDDR5X module','LPDDR5X in package'],vals=[21.9,6.5,4.6];
+ const row=(i,value)=>({label:names[i],value,color:i?lp:dd,labelColor:i?teal:blue,tag:'model',tagCls:'model'});
+ const chart=P.bars(full,{x:455,y:284,w:1160,max:24,ticks:[0,4,8,12,16,20,24],unit:'pJ/bit',rowH:115,barH:67,rows:vals.map((v,i)=>row(i,v))});
+ for(let i=0;i<3;i++){
+  const a='c'+(i+7),R=chart.rows[i];show(R.lab,a,'fadeRight');
+  chart.grow(tl,i,T(a)+[1.1,3.6,2.55][i],2);
+  const capacity=show(tag(full,455,805,i===2?'4 GB per channel':'16 GB per channel','model',38),T(a)+.5);
+  hide(capacity,'c'+(i+8)+'-0.35');
+ }
+ const note=show(label(full,455,905,'GDDR7 has no public energy figure',32,'#62635f'),'c7+3.9');hide(note,'c10-0.4');
+ const pack=show(G(full),'c9+4.4','fadeIn');
+ box(pack,455,chart.rows[2].cy-33,1.4*1160/24,66,teal,'none',2);
+ tag(pack,1000,805,'Wire share   1.4 pJ/bit');hide(pack,'c10-0.4');
+ const inset=show(G(full),'c10','fadeIn');
+ label(inset,125,773,'Per delivered bit',35);label(inset,125,842,'DDR5',34,blue);label(inset,125,910,'LPDDR5X module',34,teal);
+ function pair(x,title,a,b,at){
+  const g=show(G(inset),at);label(g,x,773,title,32);
+  for(const [i,v] of [a,b].entries()){
+   const y=832+i*68;let bar=box(g,x,y-19,0,38,i?lp:dd,'none',3);
+   tl.fn(at,1.5,p=>bar.setAttribute('width',v*68*(1-(1-p)**3)));
+   show(label(g,x+260,y+11,v.toFixed(1)+' pJ',32),T(at)+.8,'fadeIn')
+  }
+ }
+ pair(455,'Array · core rail',3,2.1,'c10');
+ const check=show(G(inset),'c10+1.7');tag(check,941,816,'Per chip bit   2.4 / 2.1 pJ');label(check,941,889,'DDR5’s check chips read too',32);hide(check,'c11-0.4');
+ pair(940,'Output driver · I/O rail',3.5,.4,'c11');
+ show(P.tag(inset,1340,773,'model on datasheet values',{cls:'model'}),'c10');
+ hide(inset,'c12-0.35');
+ const X=chart.xOf,Y=chart.rows[0].cy;
+ const segment=(lo,hi,c,at)=>{
+  const b=box(full,X(lo),Y-33,X(hi)-X(lo),66,c,'white',2,2);show(b,at,'fadeIn');
+  return b
+ };
+ const wire=segment(11.9,21.9,'#174b8e','c11');
+ const wlab=show(mid(full,X(16.9),Y+12,'Wire   10.0',34,'white'),'c11+0.65');hide(wlab,'c12+0.25');
+ const legend=show(tag(full,455,775,'Wire   10.0 of 21.9 pJ/bit   ·   I/O rail, termination and processor I/O'),'c12');hide(legend,'c13-0.4');
+ const drive=show(mid(full,X(15.5),Y+12,'Driving bits   7.2',32,'white'),'c12+0.7');
+ segment(19.1,21.9,'#cfe0f5','c12+3.45');
+ show(mid(full,X(20.5),Y+12,'2.8',32,blue),'c12+3.65');
+ const standing=show(tag(full,455,876,'Standing I/O   2.8 pJ/bit   ·   all 20 chips across both ranks'),'c12+3.6');hide(standing,'c13-0.4');
+ const rest=segment(0,9.7,'#cfe0f5','c13');segment(9.7,11.9,'#94bfee','c13+1.35');
+ show(mid(full,X(10.8),Y+12,'RCD',31,blue),'c13+1.55');
+ show(tag(full,455,795,'Chips and RCD draw power even between transfers','model',38),'c13');
+ show(tag(full,455,882,'RCD alone   2.2 pJ/bit'),'c13+2.5');
+ // c14 paired bars use a fresh zero-based scale. Idle-state range on the LP module only.
+ const part=phase('c14-0.1','c15-0.45');
+ title(part,'Read energy per delivered bit','c14');
+ const rows=[];
+ for(let i=0;i<3;i++){rows.push(row(i,[106.5,26.4,9.6][i]),{...row(i,vals[i]),label:'',color:i?'#81bdb9':'#90b7e7'})}
+ const both=P.bars(part,{x:490,y:280,w:1130,max:110,ticks:[0,20,40,60,80,100],unit:'pJ/bit',rowH:78,barH:44,rows});
+ for(const [i,R] of both.rows.entries()){
+  const a=T('c14')+.35+Math.floor(i/2)*.75;
+  show(R.lab,a);both.grow(tl,i,a+(i%2?0:.35),i%2?1:1.65);
+ }
+ box(part,1100,173,47,27,ink,'none',3);label(part,1160,198,'10% load',32);box(part,1320,173,47,27,'#b9c1d1','none',3);label(part,1380,198,'Full load',32);P.tag(part,1550,198,'model',{cls:'model'});
+ const ph=show(G(part),'c14+2.15');phone(ph,108,543,65,126);
+ const band=show(G(part),'c14+3.45','fadeIn');const bx=both.xOf;
+ const edge=line(band,'M'+bx(9.2)+' 435v-17H'+bx(52.9)+'v17',teal,4);tl.draw(edge,{at:'c14+3.45',dur:1.25});
+ show(tag(band,1070,457,'9–53 by idle state','model',32),'c14+4.25');
+ show(label(part,490,913,'Idle power is paid every second',40),'c14+5.35');
+ // c15 outline only. c16 return to the short link in the opening shot.
+ const preview=phase('c15','c16-0.45');title(preview,'DDR6 borrows the termination','c15');
+ const outline=box(preview,192,302,1536,520,'none',dd,25,5);tl.draw(outline,{at:'c15',dur:1.35});
+ show(tag(preview,283,408,'DDR6 preview   ·   November 2026   ·   not final','JEDEC via press',42),'c15+0.55');
+ show(tag(preview,283,580,'96 data wires','JEDEC via press',36),'c15+1.65');
+ const term=show(G(preview),'c15+3.05','fadeIn');label(term,283,730,'Terminated to ground',40,blue);
+ tl.draw(line(term,'M1030 520H1420V555l-24 12 48 22-48 22 48 22-24 12V711M1360 711H1480M1380 732H1460M1400 753H1440',dd,7),{at:'c15+3.05',dur:2.5});
+ const end=phase('c16');title(end,'The cost is reach and capacity','c16');
+ const processor=show(G(end),'c16+0.65','fadeRight');P.chip(processor,295,370,{w:424,h:310,label:'Processor',size:46,color:lp});
+ const pkg=show(G(end),'c16+1.6','fadeLeft');P.chip(pkg,1201,370,{w:424,h:310,label:'LPDDR',size:50,color:lp});
+ link(end,721,1199,525,'c16+2',9);
+ const unbuffered=show(mid(end,960,840,'No buffer chips to hide extra loads',43,teal),'c16+3');hide(unbuffered,'c16+6.55');
+ show(mid(end,960,840,'One package per channel',48,teal),'c16+6.95');
+ tl.draw(line(end,'M721 661v29H1199v-29',teal,4),{at:'c16+8.6',dur:1.4});
+ show(mid(end,960,745,'Short, direct path',34),'c16+9.55');
+};
+</script></body></html>

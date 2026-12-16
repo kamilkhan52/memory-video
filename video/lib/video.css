@@ -1,6 +1,6 @@
 /* Shared look for the memory video scenes (copied from the decode-chassis video: the deck's Vidur/CORMEM style, adapted for motion).
    Canvas 1920x1080. Fonts: IBM Plex Sans (body), Source Serif 4 (headlines), IBM Plex Mono (numbers in diagrams). */
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Mono:wght@400;600&display=block');
+@import url('./fonts/type.css');
 
 :root {
   --bg: #FBFBF8; --bg2: #F5F6F2; --ink: #14213D; --body: #2E3746; --muted: #6b6a64; --light: #c9c8bf; --grid: #e1e0d9;
@@ -51,7 +51,7 @@ body { width: 1920px; height: 1080px; overflow: hidden; }
 .big { font-family: 'Source Serif 4', serif; font-weight: 700; color: var(--ink); }
 .num { font-family: 'IBM Plex Mono', monospace; font-weight: 600; }
 .caption { position: absolute; left: 110px; right: 110px; bottom: 86px; font-size: 30px; color: var(--muted); }
-.src { position: absolute; left: 110px; right: 110px; bottom: 30px; font-size: 30px; color: #8a8981; }  /* AGENTS.md: on-screen text >= 30 px */
+.src { position: absolute; left: 110px; right: 110px; bottom: 30px; font-size: 30px; color: #65655f; }  /* AGENTS.md: on-screen text >= 30 px */
 svg text { font-family: 'IBM Plex Sans', sans-serif; }
 svg .mono { font-family: 'IBM Plex Mono', monospace; }
 .fig { position: absolute; }

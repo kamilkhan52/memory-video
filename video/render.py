@@ -9,7 +9,10 @@ Options: --fps 30 (default), --draft (960x540, 15 fps; fast check).
 Scene page: scenes/<scene>.html, which loads ../lib/anim.js and defines window.build(tl).
 Audio and cues: build/audio/<scene>.json and .wav (made by tts.py). A scene without narration needs window.DUR set.
 """
+import base64
 import json
+import struct
+import wave
 import subprocess
 import sys
 import time
@@ -47,34 +50,73 @@ def open_scene(page, sc, m):
     return page.evaluate("window.DUR")
 
 
+def launch(pw):
+    # All animations are paused. Capture the requested seek without waiting for
+    # monitor vsync or throttling the renderer when the Mac is unattended.
+    return pw.chromium.launch(channel="chrome", args=[
+        "--disable-gpu", "--disable-frame-rate-limit", "--disable-background-timer-throttling",
+        "--disable-renderer-backgrounding", "--run-all-compositor-stages-before-draw",
+        "--disable-threaded-animation", "--disable-threaded-scrolling"])
+
+
+def capture(cdp, scale):
+    # An explicit CSS clip prevents native window chrome from cropping the stage.
+    result = cdp.send("Page.captureScreenshot", dict(format="png", optimizeForSpeed=True,
+        clip=dict(x=0, y=0, width=1920, height=1080, scale=scale), captureBeyondViewport=True))
+    png = base64.b64decode(result["data"])
+    if struct.unpack(">II", png[16:24]) != (1920*scale, 1080*scale):
+        raise RuntimeError("Unexpected frame dimensions")
+    return png
+
+
+def probe(path):
+    return json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams",
+                                               "-of", "json", str(path)]))["streams"]
+
+
 def render_scene(pw, sc, fps, draft):
     m = meta(sc)
     W, H = (960, 540) if draft else (1920, 1080)
-    browser = pw.chromium.launch(channel="chrome")
+    browser = launch(pw)
     ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=0.5 if draft else 1)
     page = ctx.new_page()
-    page.on("pageerror", lambda e: print(f"  [{sc}] page error: {e}"))
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
     dur = open_scene(page, sc, m)
-    n = int(round(dur * fps))
+    n = int(dur * fps + .5)
+    cdp = ctx.new_cdp_session(page)
     CLIPS.mkdir(parents=True, exist_ok=True)
     out = CLIPS / f"{sc}{'_draft' if draft else ''}.mp4"
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(fps), "-c:v", "mjpeg", "-i", "-"]
+    partial = out.with_suffix(".partial.mp4")
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(fps), "-c:v", "png", "-threads", "1", "-i", "-"]
     if m:
         cmd += ["-i", str(AUD / f"{sc}.wav")]
     else:
         cmd += ["-f", "lavfi", "-t", str(dur), "-i", "anullsrc=r=24000:cl=mono"]
-    cmd += ["-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
-            "-r", str(fps), "-vf", f"scale={W}:{H}", "-af", "apad", "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
-            "-t", f"{n / fps:.3f}", str(out)]   # audio padded with silence to the page's DUR (silent holds after the last cue)
-    ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    cmd += ["-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-threads", "2", "-preset", "veryfast" if draft else "medium",
+            "-crf", "20" if draft else "16", "-pix_fmt", "yuv420p", "-r", str(fps),
+            "-vf", f"scale={W}:{H}:out_color_matrix=bt709", "-colorspace", "bt709",
+            "-color_primaries", "bt709", "-color_trc", "bt709",
+            "-af", "apad", "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-t", f"{n / fps:.6f}", str(partial)]
     t0 = time.time()
-    for i in range(n):
-        page.evaluate(f"window.seek({i / fps})")
-        ff.stdin.write(page.screenshot(type="jpeg", quality=93))
-        if i and i % (fps * 20) == 0:
-            print(f"  {sc}: {i}/{n} frames, {time.time() - t0:.0f} s")
-    ff.stdin.close(); ff.wait()
-    browser.close()
+    try:
+        with subprocess.Popen(cmd, stdin=subprocess.PIPE) as ff:
+            for i in range(n):
+                page.evaluate("t => window.seek(t)", i / fps)
+                ff.stdin.write(capture(cdp, .5 if draft else 1))
+                if errors:
+                    raise RuntimeError(f"{sc}: {errors}")
+                if i and i % (fps * 20) == 0:
+                    print(f"  {sc}: {i}/{n} frames, {time.time()-t0:.0f} s", flush=True)
+        if ff.returncode:
+            raise subprocess.CalledProcessError(ff.returncode, cmd)
+        video, audio = probe(partial)
+        if (int(video["nb_frames"]), video["width"], video["height"], audio["codec_type"]) != (n,W,H,"audio"):
+            raise RuntimeError(f"{sc}: incomplete encode")
+        partial.replace(out)
+    finally:
+        browser.close()
+        partial.unlink(missing_ok=True)
     print(f"{sc}: {dur:.1f} s, {n} frames in {time.time() - t0:.0f} s -> {out.name}")
     return out
 

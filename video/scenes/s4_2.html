@@ -1,0 +1,142 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>Silicon under both</title><link rel="stylesheet" href="../lib/video.css">
+<style>.src{left:80px;right:80px;color:#62625e;text-align:center}.fig{inset:0}.kicker{color:var(--hbmc)}</style></head>
+<body><div class="stage"><div class="kicker">Silicon under both</div>
+<svg class="fig" id="s" width="1920" height="1080"></svg>
+<div class="src">Sources: Rambus; Semiconductor Engineering 2026; JEDEC HBM3 release; TechInsights B300 teardown;<br>
+NVIDIA Blackwell Ultra blog; Fraunhofer IZM, ECTC 2024; JLCPCB capabilities</div>
+<div id="progress"></div></div>
+<script src="../lib/anim.js"></script><script src="../lib/parts.js"></script>
+<script>
+// c0 board pitch, c1 shared wiring, c2 slab to bridge, c3 line/space,
+// c4 swing, c5 rated and operating rates, c6 GDDR7 comparison and package plan.
+window.CUES=window.CUES&&window.CUES.length?window.CUES:[.6,5.1,12.1,19.9,27.5,37.5,47.95];
+window.DUR=window.DUR||56.85;
+window.build=tl=>{
+ const s=document.querySelector('#s'), H=P.col('--hbmc'), I=P.col('--ink'), A=P.col('--amber'),G=P.g;
+ const show=(e,at,dur=.6,preset='fadeUp')=>tl.add(e,{at,dur,preset});
+ const hide=(e,at,dur=.4)=>tl.add(e,{at,dur,preset:'fadeOut',fill:'forwards'});
+ const box=(g,x,y,width,height,fill,rx=5)=>P.el('rect',{x,y,width,height,fill,rx},g);
+ const mid=(g,x,y,msg,size=38,color=I)=>P.label(g,x,y,msg,{size,color,weight:600,anchor:'middle'});
+ const head=(g,msg,at)=>{let e=P.label(g,110,205,msg,{size:56,weight:600});e.style.fontFamily='"Source Serif 4",serif';show(e,at);return e};
+ const tag=(g,x,y,msg,src,at,size=38,cls='vendor')=>{const e=P.labelTag(g,x,y,msg,src,{size,weight:600,tag:cls});show(e,at);return e};
+ const path=(g,d,stroke,width)=>P.el('path',{d,stroke,'stroke-width':width,fill:'none','stroke-linejoin':'round'},g);
+ // The same crop starts the scene and returns as the magnified detail.
+ function detail(g,at,first){
+   const t=tl.T(at);
+   const fine=P.bus(g,{x1:165,y1:422,x2:1755,y2:422,n:24,pitch:10,width:5,color:H});
+   tl.draw([...fine.children],{at:t,dur:1.1,stagger:.035});
+   const board=box(g,165,708,1590,170,'#95613b',3);
+   board.style.transformBox='fill-box';board.style.transformOrigin='left center';
+   show(board,t+1.6,1.1,'growX');
+   show(P.label(g,165,278,first?'Stack wiring':'Interposer wiring',{size:38,weight:600}),t);
+   show(P.label(g,165,673,'Board trace',{size:38,weight:600}),t+1.5);
+   show(P.label(g,1755,938,'Schematic · not to scale',{anchor:'end',color:'--muted'}),t);
+   if(!first){
+     tag(g,655,278,'1–4 µm line / space','paper',t+.7,36,'paper');
+     tag(g,655,673,'≥ 90 µm','vendor spec',t+2.4,36);
+
+   }
+ }
+ const cold=G(s);
+ tag(cold,110,184,'Thousands of wires, far more than a circuit board can carry','vendor spec','c0-0.45',43);
+ detail(cold,'c0-0.35',true);hide(cold,'c1-0.45');
+ // Crop the two-sided package helper to one facing pair and magnify its cross-section.
+ const cross=G(s), hardware=G(cross);
+ const nested=G(hardware,{transform:'translate(126 178) scale(2.4)'});
+ const pkg=P.package2p5(nested,0,0,{stackW:200,procW:390,procLabel:'Processor'});
+ pkg.querySelectorAll('.pstack')[1].remove();
+ const substrate=pkg.querySelector('.substrate'),slab=pkg.querySelector('.interposer');
+ substrate.setAttribute('width',694);slab.setAttribute('width',634);
+ slab.setAttribute('fill','#465c7e');
+ const org=box(pkg,30,196,634,22,'#b4976d',0);pkg.insertBefore(org,slab);
+ const core=G(pkg);core.append(pkg.querySelector('.proc'),pkg.querySelector('text'));
+ const stack=pkg.querySelector('.pstack');
+ show(core,'c1',.9,'fadeDown');show(stack,'c1+0.65',.8,'fadeIn');
+ show(mid(cross,462,354,'HBM stack',39,H),'c1+1.15');
+ show(substrate,'c1+1.5');show(org,'c1+1.9',.5,'fadeIn');show(slab,'c1+1.9',.55,'fadeIn');
+ show(mid(cross,959,775,'Organic substrate',34,'white'),'c1+2.15');
+ const wire=G(pkg);
+ for(let k=0;k<3;k++){
+   const d=path(wire,`M${215-k*8} 195 V${201+5*k} H${289+k*8} V194`,A,1.9);
+   tl.draw(d,{at:tl.T('c1+2.7')+k*.38,dur:1.1});
+ }
+ P.flow(tl,wire,{at:'c1+4.45',dur:11,rate:1,speed:.84,r:1.65,color:'white',stagger:false});
+ const title=head(cross,'Silicon under the wires','c1+3.65');
+ const alt=tag(cross,110,906,'Or fine-line organic wiring','press','c1+4.55',32,'press');
+ hide(alt,'c2+2.7');
+ const bracket=path(cross,'M198 825 v17 H1720 v-17',I,3);
+ tl.draw(bracket,{at:'c2',dur:1.2});
+ const which=mid(cross,960,895,'Full silicon interposer',40);
+ show(which,'c2+1.25');hide(which,'c2+3.65');hide(bracket,'c2+3.65');
+ tl.fn('c2+3.95',1.42,p=>{
+   const u=p*p*(3-2*p);slab.setAttribute('x',30+149*u);slab.setAttribute('width',634-488*u);
+ });
+ const pointer=path(cross,'M731 691 V871 H641',I,4);
+ const dot=P.el('circle',{cx:731,cy:691,r:7,fill:'white'},cross);show(dot,'c2+5.1',.34,'fadeIn');
+ tl.draw(pointer,{at:'c2+5.1',dur:.7});
+ show(mid(cross,480,885,'Silicon bridge',40),'c2+5.2');
+ hide(title,'c2+4.7');
+ tag(cross,110,205,'8-stack accelerator · silicon bridges in the package','press','c2+5.15',45,'press');
+ const lens=box(cross,544,628,373,91,'none',9);lens.setAttribute('stroke',H);lens.setAttribute('stroke-width',5);
+ show(lens,'c3-0.5',.45,'fadeIn');
+ hardware.style.transformOrigin='730px 670px';hardware.style.transformBox='view-box';
+ tl.add(hardware,{at:'c3',dur:.85,ease:'inout',kf:[{transform:'scale(1)'},{transform:'scale(3.2)'}]});
+ hide(cross,'c3',.54);
+ const zoom=G(s);
+ detail(zoom,'c3+0.35',false);
+ const span=path(zoom,'M165 201 v-21 H1755 v21',I,3);
+ tl.draw(span,{at:'c3+4.6',dur:1});
+ show(mid(zoom,960,159,'Only millimetres long',38),'c3+5.25');
+ hide(zoom,'c4-0.4');
+ const sig=G(s);
+ const short=head(sig,'A short connection','c4');
+ const line=P.bus(sig,{x1:565,x2:1355,y1:430,y2:430,n:8,pitch:17,color:H,width:3});
+ tl.draw([...line.children],{at:'c4+0.15',dur:.85,stagger:.06});
+ P.flow(tl,line,{at:'c4+1.2',rate:2,speed:.8,dur:9,r:6,color:I,stagger:false});
+ for(let [x,txt,color] of [[188,'HBM3',H],[1355,'Processor',I]]){
+   const g=G(sig);box(g,x,301,377,258,color);mid(g,x+188,446,txt,44,'white');show(g,'c4',.65,'fadeIn');
+ }
+ const easy=G(sig);
+ show(mid(easy,560,725,'No termination',43),'c4+1.4');
+ show(mid(easy,1330,725,'No heavy equalisation',43),'c4+2.85');
+ hide(easy,'c4+4.75');hide(short,'c4+4.75');
+ tag(sig,110,205,'HBM3 · low-swing 0.4 V signalling','JEDEC','c4+5.1',49,'jedec');
+ const mark=path(sig,'M175 697 H151 V863 H175',I,3);
+ tl.draw(mark,{at:'c4+6.35',dur:.76});
+ const pulse=path(sig,'M195 863 H390 Q410 863 422 780 T454 697 H654 Q674 697 686 780 T718 863 H921 Q941 863 953 780 T985 697 H1340 Q1360 697 1372 780 T1404 863 H1710',H,7);
+ tl.draw(pulse,{at:'c4+5.25',dur:3.6,ease:'lin'});
+ hide(sig,'c5-0.5');
+ const chart=G(s);
+ head(chart,'Data rate per pin','c5');
+ const bars=P.bars(chart,{x:540,y:292,w:1030,max:30,ticks:[0,5,10,15,20,25,30],unit:'Gb/s',barH:67,rowH:135,rows:[
+  {label:'HBM3E · rated',value:9.8,text:'9.2–9.8',color:H,tag:'vendor spec'},
+  {label:'HBM3E · 8-stack accelerator',value:7.8,color:H,tag:'vendor spec; model',tagCls:'model'},
+  {label:'GDDR7 · per data bit',value:28,color:'--gddr',labelColor:'#ac4418',tag:'vendor spec'}
+ ]});
+ show(bars.grid,'c5+0.12',.55,'fadeIn');
+ for(let [i,at] of ['c5+1.1','c5+6.55','c6'].entries()){
+  show(bars.rows[i].g,at,.55,'fadeIn');bars.grow(tl,i,at,1.25);
+  show(bars.rows[i].val,tl.T(at)+1.24,.35,'fadeIn');
+ }
+ const range=box(chart,bars.xOf(9.2),bars.rows[0].cy-33.5,bars.xOf(9.8)-bars.xOf(9.2),67,'#612351',2);
+ show(range,'c5+2.35',.4,'fadeIn');
+ const math=tag(chart,320,881,'1 TB/s × 8 bits/byte ÷ 1,024 wires ≈ 7.8 Gb/s per wire','vendor spec; model','c5+4.9',38,'model');
+ hide(math,'c6-0.45');hide(chart,'c6+3.35');
+ const final=G(s);
+ tag(final,110,204,'8 stacks in one package · 1,024 data wires per stack','vendor spec','c6+3.75',46);
+ box(final,295,285,1330,632,'#e2ddd2',24);
+ const logic=G(final);box(logic,690,340,540,522,I,12);
+ mid(logic,960,617,'Processor',48,'white');
+ show(final,'c6+3.65',.62,'fadeIn');
+ for(let i=0;i<8;i++){
+   const left=i%2===0,y=340+134*Math.floor(i/2),x=355+(left?0:960),t=tl.T('c6+3.96')+.28*i;
+   const piece=G(final);
+   const bus=P.bus(piece,{x1:left?605:1315,x2:left?690:1230,y1:y+60,y2:y+60,n:15,pitch:6,width:3,color:H});
+   P.flow(tl,bus,{at:t+.4,dur:5,rate:1.5,speed:1.48,color:I,r:2.7,stagger:false});
+   box(piece,x,y,250,120,H,9);
+   for(let j=0;j<8;j++)box(piece,x+15+j*28,y+11,23,98,'#b958a5',3);
+   show(piece,t,.54,left?'fadeRight':'fadeLeft');
+ }
+};
+</script></body></html>

@@ -1,0 +1,139 @@
+<!doctype html><html><head><meta charset="utf-8"><title>A serial link</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>.src{left:80px;right:80px;color:#656560}.title{font-family:'Source Serif 4',serif}</style></head>
+<body><div class="stage"><div class="kicker">A serial link</div>
+<svg class="fig" id="s" width="1920" height="1080" style="left:0;top:0"></svg>
+<div class="src">Sources: Cho et al. 2023; our simulation; Liu et al., ASPLOS 2025; Li et al., ASPLOS 2023; IBM Hot Chips 2020;<br>Micron CZ120 via StorageReview; SK hynix CMM-DDR5 release; CXL Consortium</div><div id="progress"></div></div>
+<script src="../lib/anim.js"></script><script src="../lib/parts.js"></script><script>
+window.CUES=window.CUES.length?window.CUES:[.6,7.45,17.2,24.6,30.7,37.15,50.1,57.85,65.6,72,82.5];
+window.DUR=92.75;
+window.build=tl=>{
+ const s=document.querySelector('#s'),T=tl.T, blue=P.col('--ddr'), gold=P.col('--cxl'), ink=P.col('--ink');
+ const enter=(e,at,dur=.65,preset='fadeUp')=>tl.add(e,{at,dur,preset});
+ const exit=(e,at,dur=.45)=>tl.add(e,{at,dur,preset:'fadeOut',fill:'forwards'});
+ const box=(g,x,y,width,height,fill,rx=5,stroke='none',sw=3)=>P.el('rect',{x,y,width,height,fill,rx,stroke,'stroke-width':sw},g);
+ const txt=(g,x,y,str,size=38,anchor='start',color=ink)=>P.label(g,x,y,str,{size,anchor,color,weight:600});
+ const tag=(g,x,y,str,source='paper',size=38)=>P.labelTag(g,x,y,str,source,{size,tag:source==='paper, measured'?'measured':source==='vendor spec'?'vendor':source});
+ const title=(g,str,at)=>{const h=P.label(g,110,202,str,{size:57,weight:600,cls:'title'});enter(h,at);return h};
+ const grow=(e,at,dur)=>{const w=+e.getAttribute('width');tl.fn(at,dur,p=>e.setAttribute('width',w*p*p*(3-2*p)))};
+ // c0 extend the familiar ladder beyond its shared bus.
+ const L=P.ladder(s,{x:560,y:620,step:178,rungs:P.ladder.STD});
+ L.instant();enter(L.g,0,.55,'fadeIn');L.add(P.ladder.CXL);
+ L.flow(tl,'ddr','c0',5);L.show(tl,'cxl','c0+2');L.focus(tl,'cxl','c0+3.8');L.flow(tl,'cxl','c0+3.6',3.4);exit(L.g,'c1-0.4');
+ // c1 one median VM, strips of the same allocation.
+ const vm=P.g(s);title(vm,'Rented memory in Azure','c1');
+ enter(txt(vm,210,366,'Median virtual machine',42),'c1+2');
+ for(let j=0;j<24;j++){
+   const x=210+j*63;
+   enter(box(vm,x,417,55,222,blue,6),'c1+'+(.5+j*.107),.54,'fadeIn');
+   if(j>=12)enter(box(vm,x,417,55,222,'#cfcec8',6),'c1+'+(5.2+.14*(j-12)),.55,'fadeIn');
+ }
+ enter(txt(vm,585,726,'Touched',40,'middle'),'c1+4.2');
+ enter(tag(vm,1090,726,'50% untouched','paper',42),'c1+6.3');
+ enter(txt(vm,960,865,'Idle bytes still need room.',46,'middle'),'c2');exit(vm,'c2+2.75');
+ // c2–5 keep the processor and memory fixed as the parallel bundle gives way to the serial lane.
+ const hw=P.g(s),cpu=P.g(hw),wide=P.g(hw),lane=P.g(hw),bay=P.g(hw),ctrl=P.g(hw);
+ enter(hw,'c2+3');exit(hw,'c6-0.45');
+ const h=title(hw,'Memory pins run out first','c2+3');exit(h,'c3-0.4');
+ box(cpu,126,346,314,370,ink,24);txt(cpu,283,541,'Processor',41,'middle','white');
+ const chips=P.g(hw);
+ for(let i=0;i<4;i++)for(let j=0;j<2;j++){
+   const chip=P.chip(chips,1375+j*185,330+i*109,{w:154,h:87,color:'--ddr'});
+   enter(chip,'c2+'+(3.35+.12*(2*i+j)),.6,'fadeIn');
+ }
+ txt(chips,1544,288,'DDR5',38,'middle');
+ const bundle=P.g(wide);
+ for(let j=0;j<32;j++){
+   const y=351+j*11.5;
+   const path=P.el('path',{d:'M440 '+y+' H1375',stroke:blue,'stroke-width':3.6,fill:'none'},bundle);
+   tl.draw(path,{at:'c2+'+(4.2+j*.061),dur:.95});
+   enter(box(wide,434,y-3.5,15,7,blue,2),'c2+'+(4.1+j*.061),.25,'fadeIn');
+ }
+ // Equal-speed data wave fronts, schematic wire counts.
+ function packets(g,x1,x2,y,at,end,period,fill,n=3){
+   for(let j=0;j<n;j++){
+     const e=box(g,0,y-5,29,10,fill,3);
+     tl.fn(0,1e6,(_,t)=>{
+       const u=((t-T(at))/period+j/n+100)%1;
+       e.setAttribute('x',x1+(x2-x1)*u-14);
+       e.setAttribute('opacity',t<T(at)||t>T(end)?0:Math.min(1,u*15,(1-u)*15));
+     });
+   }
+ }
+ for(let j=0;j<32;j+=2)packets(wide,1375,440,351+j*11.5,'c3','c4+0.4',2.75,ink,2);
+ enter(tag(wide,110,204,'> 160 pins per DDR memory channel','paper',48),'c3+.55');
+ exit(wide,'c4-0.2',.65);
+ box(bay,960,255,825,550,'#f1f1ec',23,'#b5b5aa',4);hw.insertBefore(bay,lane);
+ for(let x of [987,1758])for(let y of [282,778])P.el('circle',{cx:x,cy:y,r:8,fill:'#97978f'},bay);
+ enter(bay,'c4+.25',.85,'fadeLeft');
+ const pin=tag(lane,110,204,'4 pins per serial lane','paper',48);enter(pin,'c4');exit(pin,'c5-0.4');
+ for(let i=0;i<4;i++){
+   const y=[473,488,574,589][i],fwd=i<2;
+   grow(box(lane,440,y-3,610,6,gold,2),'c4+'+(.18+i*.11),.95);
+   enter(box(lane,430,y-7,21,14,gold,4),'c4+'+(.12+i*.11),.45,'fadeIn');
+   packets(lane,fwd?450:1040,fwd?1040:450,y,'c4+1.4','c6',2.2,'#865100');
+ }
+ const benefit=tag(lane,430,891,'≈ 4× bandwidth per pin vs DDR5-4800','paper',40);
+ enter(benefit,'c4+2.8');exit(benefit,'c5-0.35');
+ title(hw,'CXL over PCI Express','c5');
+ box(ctrl,1050,402,255,258,'white',12,gold,6);
+ txt(ctrl,1177,522,'Memory',36,'middle');txt(ctrl,1177,566,'controller',36,'middle');
+ enter(ctrl,'c5+3.3',.95,'fadeLeft');
+ for(let j=0;j<4;j++){
+   const y=373+j*109;
+   const path=P.el('path',{d:'M1305 '+(454+j*50)+' L1340 '+y+' H1375',stroke:blue,'stroke-width':7,fill:'none'},ctrl);
+   tl.draw(path,{at:'c5+'+(5.4+j*.38),dur:.7});
+   const pulse=P.el('circle',{r:8,fill:ink},ctrl);
+   tl.fn(0,1e6,(_,t)=>{const u=(t-T('c5+6.2')-j*.38)/1.95;
+     const q=path.getPointAtLength(Math.max(0,u%1)*path.getTotalLength());
+     pulse.setAttribute('cx',q.x);pulse.setAttribute('cy',q.y);pulse.setAttribute('opacity',u>0?Math.sin(Math.PI*(u%1)):0)});
+ }
+ enter(tag(hw,360,893,'Pooling: one device can serve several servers','paper',36),'c5+8.2');
+ // c6–8 whole path measurements. The upper edge of the DRAM component is uncertain.
+ const lat=P.g(s);title(lat,'Idle load latency from the processor core','c6');
+ const x=442,k=4.4;
+ for(let i=0;i<=300;i+=50){
+   const axis=P.g(lat);box(axis,x+k*i,330,2,475,'#dfdfda',0);
+   txt(axis,x+k*i,853,i+'',31,'middle','#555760');enter(axis,'c6+'+(.1+i*.003),.5,'fadeIn');
+ }
+ enter(txt(lat,1762,904,'ns',32,'middle'),'c6+.4');
+ enter(txt(lat,406,437,'Local DDR5',38,'end'),'c6+.55');
+ grow(box(lat,x,372,114*k,100,blue,2),'c6+1',2.65);
+ enter(tag(lat,x+114*k+26,436,'114 ns','paper, measured',42),'c6+3.3');
+ const split=P.g(lat);
+ box(split,x,372,32*k,100,ink,2);box(split,x+32*k,372,16*k,100,'#244e82',0);
+ for(let j=0;j<7;j++)box(split,x+32*k+j*10,372,3,100,'#719cce',0);
+ enter(split,'c7',.9,'fadeIn');
+ const detail=P.g(lat);enter(detail,'c7+1');exit(detail,'c8-0.45');
+ tag(detail,x,555,'DRAM itself ≈ 32–48 ns','model',35);
+ box(detail,x+12,472,3,46,ink);
+ const rest=P.g(detail);box(rest,x+83*k,472,3,154,blue);
+ txt(rest,x+83*k,675,'Caches, on-chip network, controller',35,'middle');enter(rest,'c7+3.5');
+ const far=P.g(lat);enter(far,'c8');txt(far,406,661,'CXL expanders',38,'end');
+ txt(far,406,711,'DDR4 or DDR5',31,'end');
+ grow(box(far,x,598,214*k,96,gold,2),'c8',1.8);
+ grow(box(far,x+214*k,598,57*k,96,'#f8dfb3',0),'c8+1.8',.63);
+ enter(tag(far,x+26,661,'214–271 ns','paper, measured',39),'c8+1.6');
+ enter(tag(far,1010,774,'CXL port round trip 25 ns','paper',32),'c8+3.1');
+ exit(lat,'c9-0.45');
+ // c9 energy per delivered bit, followed by the reference card.
+ const energy=P.g(s);title(energy,'Drive-bay module (E3.S)','c9');
+ enter(tag(energy,160,477,'27–31 W','vendor spec',53),'c9+.15');
+ enter(tag(energy,962,477,'≈ 94–108 pJ/bit','model',53),'c9+2');
+ enter(txt(energy,793,483,'→',73,'middle'),'c9+1.25');
+ enter(tag(energy,420,661,'36 GB/s  ·  2:1 reads to writes','model',37),'c9+2.8');exit(energy,'c9+5.4');
+ const card=P.wireCard('.stage',{x:115,y:130,colW:675,cols:[P.wireCard.DDR5,
+   {key:'cxl',slot:1,name:'CXL',sub:'drive-bay module',color:'--cxl',cells:['×8 lanes, 32 GB/s each way','DDR5 behind a controller','tens of cm [estimate]','—','36 GB/s (reads and writes together)<br>128–256 GB per module','yes'],tag:'vendor spec; model',tagCls:'vendor'}]});
+ enter(card.el,'c9+5.6',.5,'fadeIn');card.enter(tl,'cxl','c9+5.8');card.fill(tl,'cxl','c9+6',{step:.36});
+ card.mark(tl,'cxl',4,'c9+8.2');card.mark(tl,'cxl',0,'c10');exit(card.el,'c10+2.4');
+ // c10 the optimistic pass time, one sweep per token.
+ const job=P.g(s);enter(job,'c10+2.8');title(job,'One module, eight lanes','c10+2.8');
+ tag(job,245,363,'70.6 GB ÷ 32–36 GB/s ≈ 2 s per token','model',49);
+ const m=P.jobModel(job,270,453,{w:1380,h:110});
+ tl.fn(0,1e6,(_,t)=>m.sweep(Math.max(0,t-T('c10+3.15'))%2/2));
+ const count=P.jobCounter(job,210,744,{w:960,max:10,ticks:[0,2,4,6,8,10],color:'--cxl',refs:[P.JOB_REF]});
+ count.set(.5).text('≈ 0.5').tag('model','model');count.readout.setAttribute('fill',ink);
+ enter(count.g,'c10+4.6');grow(count.bar,'c10+4.7',.85);
+ enter(txt(job,960,920,'Room for bytes that wait',43,'middle'),'c10+7.1');
+};
+</script></body></html>
