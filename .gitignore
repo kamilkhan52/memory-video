@@ -1,0 +1,7 @@
+ops/state/
+video/build/
+video/out/*.mp4
+sims/**/build/
+*.pyc
+__pycache__/
+.venv*/
