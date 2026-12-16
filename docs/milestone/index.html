@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Memory video: script and storyboard</title>
-<meta name="claude:search" content="Milestone page for a 30-minute explainer video on the system-level trade-offs of memory types. Shows the chosen story, the act outline with minutes, the planned simulation studies and the open risks. A light, serif-headed project status document with a diagram of a memory die and its different exits.">
+<meta name="claude:search" content="Milestone page for a 30-minute explainer video on the system-level trade-offs of memory types. Shows the passed script's outline with minutes, the record of ten review rounds as bars, the study results and the open points. A light, serif-headed project status document with a diagram of a memory die and its different exits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -32,16 +32,23 @@ svg text{font-family:"IBM Plex Sans",system-ui,sans-serif}
 .studies div{border-top:2px solid var(--ink);padding-top:8px}.studies b{display:block}
 ul{padding-left:1.2em;margin:.3em 0}li{margin:.25em 0;max-width:72ch}
 .alt{background:light-dark(#f4f6f9,#181b22)}
+.rounds{display:grid;gap:6px;margin-top:12px}
+.rd{display:grid;grid-template-columns:5.5em minmax(0,1fr) 11em;gap:10px;align-items:center;font-size:14.5px}
+.rd .tr{display:flex;gap:2px;height:16px}.rd .tr div{flex:none;height:16px}
+.rd .z{color:var(--lp);font-weight:600}
+.key{font-size:14px;color:var(--mute)}.key i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin:0 4px 0 12px}
+.tag{font-size:12.5px;font-weight:600;padding:1px 8px;border-radius:10px;margin-left:6px}
+.in{background:light-dark(#d9f0e6,#18382c);color:light-dark(#145c40,#8fe0bd)}.out{background:light-dark(#f6d9de,#41202a);color:light-dark(#8d1c30,#f2a3b2)}
 </style>
 </head>
 <body>
 <section class="band"><div class="wrap hero">
 <div>
-<p class="mute">Milestone 1 of 4: story chosen · 15 Dec 2026</p>
+<p class="mute">Milestone 2 of 4: script through review · 16 Dec 2026</p>
 <h1>Same cell, different wires</h1>
-<p>The DRAM cell and the array around it are nearly the same in every family, and opening a row has not got faster (13.75 ns in DDR4-3200, 16 ns in DDR5-6400). Every memory type is a different way out of the die: how many wires, how fast, how long, how many chips share a wire, at what voltage, through which buffer or connector. Each choice buys capacity, bandwidth, energy, serviceability or cost by giving up another.</p>
-<p class="mute">Next: the six studies, then the script (about 4,300 words) and its review loop. Late-2026 facts (price surge, DDR6 preview, SPHBM4, Rubin figures) are still to be re-checked; each sits in one sentence that can be cut.</p>
-<div class="stat"><div><b>29.5 min</b>6 acts, 33 scenes</div><div><b>324</b>numbered sources</div><div><b>88</b>types and modules tabled</div><div><b>6</b>studies preregistered</div></div>
+<p>Every kind of DRAM stores its bits in the same kind of cell, in arrays whose rows open at about the same speed (13.75 to 18 ns across DDR4, DDR5, LPDDR4X and HBM2). DDR, LPDDR, GDDR and HBM differ in the wires that bring the bits out, and each choice of wire buys capacity, bandwidth, energy or the freedom to swap a part by giving up another. One job keeps score throughout: a 70 GB model read once per token.</p>
+<p class="mute">The script closed its review loop at the 10-round cap: round 9 came back clean, and round 10 found one non-blocking error, a silent screen label (fixed). Next: narration audio and the remaining scenes, then the video review loop on rendered frames.</p>
+<div class="stat"><div><b>32.2 min</b>4,256 words, 261 cues</div><div><b>10</b>review rounds, 4 fresh reviewers each</div><div><b>183</b>sourced fact rows</div><div><b>6 of 30</b>scenes built</div></div>
 </div>
 <svg id="pic" viewBox="0 0 640 420" role="img" aria-label="A memory die in the centre with four kinds of exits: a shared bus to DIMM slots, private wires to soldered chips, thousands of short wires to a processor, and a serial link to a far module">
 <rect x="250" y="150" width="140" height="120" rx="8" fill="var(--line)" stroke="var(--ink)" stroke-width="2"/>
@@ -63,47 +70,53 @@ ul{padding-left:1.2em;margin:.3em 0}li{margin:.25em 0;max-width:72ch}
 </div></section>
 
 <section class="band alt"><div class="wrap">
+<h2>Ten review rounds took the serious findings from 48 to 1</h2>
+<p>Each round used four fresh reviewers: accuracy against the fact sheet and sources, a memory-architect adversary, a viewer from outside memory, and narrative and pacing. Every finding was triaged into a binding decision file and applied.</p>
+<p class="key"><i style="background:var(--acc)"></i>blocking<i style="background:var(--ddr)"></i>major</p>
+<div class="rounds" id="rounds"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
 <h2>The outline: each type enters as an answer to a problem</h2>
 <div class="acts" id="acts"></div>
 </div></section>
 
-<section class="band"><div class="wrap">
-<h2>Six studies decide what the numbers on screen can claim</h2>
-<p>Each one was preregistered with the result that puts it in the video and the result that drops it. S01, S04 and S05 can change the story's wording and run first.</p>
+<section class="band alt"><div class="wrap">
+<h2>Five studies made it into the video; one was dropped</h2>
 <div class="studies" id="st"></div>
 </div></section>
 
-<section class="band alt"><div class="wrap">
-<h2>Risks being managed</h2>
+<section class="band"><div class="wrap">
+<h2>Open points carried to the video</h2>
 <ul>
-<li><b>"Closer is better" is a misreading the ladder invites.</b> Most of HBM's energy is spent inside the stack (1.21 + 2.24 of about 3.9 pJ/bit in a published HBM2 model; only 0.3 pJ/bit for the trip across the interposer), and HBM is not low-latency memory. Three scenes exist to break the misreading.</li>
-<li><b>"Same cell" must not overreach.</b> Only DDR4 and DDR5 core timings are sourced so far; study S01 decides how strongly the hook is worded.</li>
-<li><b>Energy figures of mixed scope.</b> No side-by-side pJ/bit chart until S04 puts every family on one scope.</li>
-<li><b>Act 2 density.</b> Eight module types in seven minutes; LRDIMM folds into the RCD scene if the draft reads as a list.</li>
-<li><b>Vendor balance and dating.</b> Products appear only as public examples, drawn by us, from several makers; every price and "announced" carries its date.</li>
+<li><b>Length.</b> About 32.4 min with the act title cards, against "about 30". The narrative reviewer listed about 44 words in 0.2, 4.1 and 4.2 that could go if a shorter cut is wanted.</li>
+<li><b>Not spoken, on screen only:</b> SPHBM4's transceiver cost and SOCAMM2's error protection (no published scheme). Both are marked as estimates.</li>
+<li><b>Out of scope by choice:</b> cross-family latency, prices per GB (dated public prices exist only for commodity DDR, and they moved 3 to 4 times in a year; wafer area per GB is used instead), row hammer.</li>
+<li><b>Energy figures</b> are our model on datasheet currents plus estimates, and the HBM3E bar is anchored to one published measurement whose scope is not given. The script claims only "about a third of DDR5" and "in the same range as LPDDR5X".</li>
 </ul>
-<p class="mute">Dropped for now: Optane, MRAM/FeRAM/IGZO/3D DRAM and eDRAM (a change of cell, not of wire), UPMEM, GDDR6W, and the Rubin CPX reversal.</p>
 </div></section>
 
 <script>
 {
+const rounds=[[1,7,41],[2,1,25],[3,0,19],[4,0,7],[5,0,7],[6,0,6],[7,0,4],[8,0,1],[9,0,0],[10,0,1]];
+document.getElementById('rounds').innerHTML=rounds.map(r=>{const n=r[1]+r[2];const bars=(r[1]?`<div style="width:${r[1]*1.9}%;background:var(--acc)"></div>`:'')+(r[2]?`<div style="width:${r[2]*1.9}%;background:var(--ddr)"></div>`:'');return `<div class="rd"><span>Round ${r[0]}</span><div class="tr">${bars}</div><span class="${n?'':'z'}">${n?r[1]+' blocking · '+r[2]+' major':'clean'}</span></div>`}).join('');
 const acts=[
-["Act 0 · Four chips, one cell",1.5,"var(--ink)","Four memory dies store a bit the same way, yet one delivers 32 times the bandwidth of another. The measuring stick: a 70 GB model read once per token."],
-["Act 1 · Inside the die",4,"var(--mute)","Cell and refresh; row, sense amplifier, bank; prefetch, burst and bank groups; the die holds far more bandwidth than reaches its pins."],
-["Act 2 · The shared wire",7,"var(--ddr)","UDIMM and SODIMM, ranks; loads cost speed; RCD and RDIMM; data buffers and LRDIMM; DDR5 sub-channels, PMIC, ECC and on-die ECC; CKD, CUDIMM and CAMM2; MRDIMM multiplexing; 3DS stacks."],
-["Act 3 · The private wire",5,"var(--gd)","GDDR spends one chip per wire on speed: point-to-point, PAM3, clamshell, a capacity ceiling. LPDDR spends it on energy: half a volt, on-package, then a connector again with LPCAMM2 and SOCAMM; LPDDR6."],
-["Act 4 · Thousands of short wires",5.5,"var(--hbm)","Wide I/O's failure, interposer, TSV stack and base die; more dies add capacity, not bandwidth; where the energy goes; beachfront, height, yield, wafers; HBM4's logic base die and SPHBM4."],
-["Act 5 · Past both ends",3.5,"var(--bx)","Outward: CXL and serial memory with the controller at the far end, flash tiers. Inward: on-chip SRAM, and processing in memory."],
-["Act 6 · All the wires in one machine",3,"var(--acc)","One AI rack uses every rung; price per GB against price per GB/s; one wafer, many products; the map. The cell is the same; the wire is the choice."]];
+["Act 0 · Four packages, one cell",2.1,"var(--ink)","One package sends out about 200 times the bytes per second of another, yet every die holds the same kind of cell. Two numbers describe any memory; the job sets the score."],
+["Act 1 · Inside the die",4.4,"var(--mute)","A charge that leaks and refresh; opening a row takes 14 to 16 ns in every family; prefetch, bursts, banks and the fixed 64-byte atom; the die holds far more bandwidth than reaches its pins; the ladder."],
+["Act 2 · The shared wire",6.7,"var(--ddr)","DIMMs, ranks and memory channels; every load reflects (measured eyes of 159, 103, 56 mV); RCD, data buffers and LRDIMM; DDR5 splits the module; the buffer returns as MRDIMM; 3DS stacks; the wire card."],
+["Act 3 · The private wire",6.9,"var(--gd)","GDDR: one chip per wire, PAM3, clamshell, a capacity cap and more silicon. LPDDR: ground termination and idle switch-off, about a third of DDR5's energy per bit on a capacity-matched module; LPCAMM2 and SOCAMM2, and their capacity ceiling."],
+["Act 4 · Thousands of short wires",6.5,"var(--hbm)","Silicon under the wires; the stack, base die and TSVs; height adds capacity, not bandwidth; 128 times the wires × 1.5 times the rate ≈ 200 times; most energy is spent inside the stack; bounded by edge, height, heat, yield, wafer; HBM4 and SPHBM4."],
+["Act 5 · Past both ends",3.1,"var(--bx)","CXL: a serial link for bytes that wait, about one token every two seconds on the job. On-chip SRAM, and compute inside the memory."],
+["Act 6 · All the wires in one machine",2.4,"var(--acc)","One AI rack uses several rungs at once; the map of GB against GB/s with diagonals for the time to read it all; HBM's share of wafers takes bits from every other machine."]];
 document.getElementById('acts').innerHTML=acts.map(a=>`<div class="act"><div><h3>${a[0]}</h3><div class="mute" style="font-size:14px">${a[1]} min</div><div class="bar" style="width:${a[1]/7*100}%;background:${a[2]}"></div></div><p>${a[3]}</p></div>`).join('');
 const st=[
-["S01 · Is the array really the same?","Core timings in ns across DDR, LPDDR, GDDR, HBM from datasheets, against the simulator presets."],
-["S02 · How much of pins × rate do you get?","Cycle-level simulation (Ramulator 2.1) of streaming, random, read/write mixes and refresh per standard."],
-["S03 · Loads against speed","A transmission-line sketch that must reproduce measured eye margins of 159, 103 and 56 mV for one, two and three DIMMs per channel."],
-["S04 · Energy per bit on one scope","Core, I/O, module chips and host PHY counted the same way for every family, at full and light load."],
-["S05 · The measuring stick","Capacity fit and bandwidth ceiling for a 70 GB model on a phone, laptop, server, graphics card and accelerator, checked against measured rates."],
-["S06 · The map","GB and GB/s per attach point, with dated prices per GB and per GB/s."]];
-document.getElementById('st').innerHTML=st.map(s=>`<div><b>${s[0]}</b><span class="mute">${s[1]}</span></div>`).join('');
+["S01 · Is the array really the same?",1,"Public row-open times span 13.75 to 18 ns and row cycles 45 to 63 ns across families: \"the same kind of cell, rows of about the same speed\"."],
+["S02 · How much of pins × rate do you get?",1,"Ramulator 2.1, validated at 92 % against 93.7 % measured: read/write turnaround and refresh (8 % at 16 Gb, 11 % at 32 Gb)."],
+["S03 · Loads against speed",0,"A transmission-line model could not reproduce the measured 159/103/56 mV with one parameter set: dropped; the video shows the measured margins."],
+["S04 · Energy per bit on one scope",1,"DDR5 RDIMM about 22, LPDDR5X module 6.5, in package 4.6, HBM3E about 7 pJ/bit with most of it inside the stack."],
+["S05 · The measuring stick",1,"Bandwidth ÷ model bytes is a ceiling above all 43 measured runs (median about 80 % of it): 9 tokens/s on a DDR5 socket, 113 on an 8 TB/s accelerator."],
+["S06 · The map",1,"Seconds to read a whole memory once sorts the families: hundredths for HBM and GDDR, seconds for a socket, about 15 for a CXL card. Prices dropped."]];
+document.getElementById('st').innerHTML=st.map(s=>`<div><b>${s[0]}<span class="tag ${s[1]?'in':'out'}">${s[1]?'in':'dropped'}</span></b><span class="mute">${s[2]}</span></div>`).join('');
 let c='';for(let i=0;i<6;i++)for(let j=0;j<5;j++)c+=`<circle cx="${268+i*21}" cy="${168+j*20}" r="5"/>`;
 document.getElementById('cells').innerHTML=c;
 let w='';for(let i=0;i<24;i++)w+=`<line x1="${262+i*5}" y1="270" x2="${262+i*5}" y2="360"/>`;
