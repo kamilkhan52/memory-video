@@ -36,7 +36,8 @@
     label(parent, x, y, text, o) {
       o = o || {};
       const t = el('text', { x, y, 'font-size': o.size || 30, fill: col(o.color || '--ink'), 'text-anchor': o.anchor || 'start',
-        'font-weight': o.weight || 500, class: o.mono ? 'mono' : undefined, id: o.id, 'dominant-baseline': o.base }, parent);
+        'font-weight': o.weight || 500, class: o.mono ? 'mono' : o.cls, id: o.id, 'dominant-baseline': o.base }, parent);
+      if (o.halo) { t.setAttribute('stroke', o.halo === true ? '#FBFBF8' : o.halo); t.setAttribute('stroke-width', 9); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke-linejoin', 'round'); }
       t.textContent = text;
       return t;
     },
@@ -258,6 +259,77 @@
         fill: '#ffffff', stroke: c, 'stroke-width': 2, class: 'sa', 'data-j': j }, g));
       if (o.label) P.label(g, W / 2, H + 84, o.label, { anchor: 'middle', size: 30, color: '--muted' });
       return { g, row: (i) => cells[i], wl: (i) => wls[i], bl: (j) => bls[j], sa, W, H };
+    },
+
+    /** Eye diagram with `levels` signal levels (2 = NRZ, 3 = PAM3, 4 = PAM4): every transition between levels drawn as
+     *  a smooth curve over two unit intervals, with noise jitter (deterministic). The eye openings shrink as levels
+     *  are added at the same swing. Returns the group; traces have class 'trace', openings class 'opening'. */
+    eye(parent, x, y, o) {
+      o = o || {};
+      const L = o.levels || 2, w = o.w || 360, h = o.h || 220, c = col(o.color || '--gddr');
+      const g = el('g', { transform: `translate(${x},${y})`, id: o.id, class: o.cls }, parent);
+      el('rect', { x: 0, y: 0, width: w, height: h, fill: '#ffffff', stroke: col('--grid'), 'stroke-width': 2, rx: 6 }, g);
+      const lv = (k) => h * 0.12 + (h * 0.76) * (1 - k / (L - 1));
+      let seed = 7;
+      const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed / 2147483647 - 0.5); };
+      // three symbols per trace: level a, then b (the eye centre), then c; transitions at 0.2 w and 0.8 w
+      const tr = (x0, y0, y1, jx) => `C${x0 + w * 0.1 + jx},${y0} ${x0 + w * 0.1 + jx},${y1} ${x0 + w * 0.2 + jx},${y1}`;
+      for (let a = 0; a < L; a++) for (let b = 0; b < L; b++) for (let c2 = 0; c2 < L; c2++) for (let k = 0; k < 2; k++) {
+        const n = () => rnd() * h * 0.035, j = () => rnd() * w * 0.025;
+        const ya = lv(a) + n(), yb = lv(b) + n(), yc = lv(c2) + n();
+        const d = `M0,${ya} L${w * 0.1},${ya} ${tr(w * 0.1, ya, yb, j())} L${w * 0.7},${yb} ${tr(w * 0.7, yb, yc, j())} L${w},${yc}`;
+        el('path', { d, fill: 'none', stroke: c, 'stroke-width': 2, opacity: 0.3, class: 'trace' }, g);
+      }
+      for (let k = 0; k < L - 1; k++) {        // the openings, centred on the sampling point
+        const top = lv(k + 1) + h * 0.05, bot = lv(k) - h * 0.05;
+        el('ellipse', { cx: w / 2, cy: (top + bot) / 2, rx: w * 0.2, ry: Math.max(2, (bot - top) / 2),
+          fill: 'none', stroke: col('--ink'), 'stroke-width': 3, 'stroke-dasharray': '6 5', class: 'opening', opacity: 0 }, g);
+      }
+      if (o.label) P.label(g, w / 2, h + 44, o.label, { anchor: 'middle', size: 30, weight: 600 });
+      return g;
+    },
+
+    /** The map: log-log axes, x = bandwidth (GB/s), y = capacity (GB), with diagonals of constant capacity ÷ bandwidth
+     *  (seconds to read all of it once). o.x0/x1, o.y0/y1 = decade ranges (powers of ten), o.diag = [seconds...].
+     *  Returns {g, pt(bw, gb) -> [px, py], dot(bw, gb, {color, label, r, id})}. */
+    map(parent, x, y, o) {
+      o = o || {};
+      const W = o.w || 1100, H = o.h || 640, x0 = o.x0 ?? 1, x1 = o.x1 ?? 5, y0 = o.y0 ?? 0, y1 = o.y1 ?? 5;
+      const g = el('g', { transform: `translate(${x},${y})`, id: o.id }, parent);
+      const px = (bw) => W * (Math.log10(bw) - x0) / (x1 - x0), py = (gb) => H - H * (Math.log10(gb) - y0) / (y1 - y0);
+      for (let d = x0; d <= x1; d++) {
+        el('line', { x1: px(10 ** d), y1: 0, x2: px(10 ** d), y2: H, stroke: col('--grid'), 'stroke-width': 1.5 }, g);
+        P.label(g, px(10 ** d), H + 40, (10 ** d).toLocaleString('en-US'), { anchor: 'middle', size: 30, color: '--muted', mono: true });
+      }
+      for (let d = y0; d <= y1; d++) {
+        el('line', { x1: 0, y1: py(10 ** d), x2: W, y2: py(10 ** d), stroke: col('--grid'), 'stroke-width': 1.5 }, g);
+        P.label(g, -16, py(10 ** d) + 10, (10 ** d).toLocaleString('en-US'), { anchor: 'end', size: 30, color: '--muted', mono: true });
+      }
+      P.label(g, W / 2, H + 86, o.xLabel || 'bandwidth, GB/s', { anchor: 'middle', size: 30, color: '--muted' });
+      const yl = P.label(g, 0, 0, o.yLabel || 'capacity, GB', { anchor: 'middle', size: 30, color: '--muted' });
+      yl.setAttribute('transform', `translate(${-170},${H / 2}) rotate(-90)`);
+      const clip = el('clipPath', { id: (o.id || 'map') + '-clip' }, el('defs', {}, g));
+      el('rect', { x: 0, y: 0, width: W, height: H }, clip);
+      const dg = el('g', { 'clip-path': `url(#${(o.id || 'map')}-clip)`, class: 'diags' }, g);
+      (o.diag || []).forEach((s) => {          // capacity = s × bandwidth
+        const a = 10 ** x0, b = 10 ** x1;
+        el('line', { x1: px(a), y1: py(s * a), x2: px(b), y2: py(s * b), stroke: col('--grey'), 'stroke-width': 2,
+          'stroke-dasharray': '8 8', class: 'diag', 'data-s': s }, dg);
+        // label where the diagonal leaves the top or right edge
+        const xb = Math.min(b, 10 ** y1 / s);
+        P.label(dg, px(xb) - 10, py(s * xb) + 34, `${s} s`, { anchor: 'end', size: 30, color: '--grey', cls: 'diagLbl', halo: true });
+      });
+      const api = {
+        g, pt: (bw, gb) => [px(bw), py(gb)],
+        dot(bw, gb, d) {
+          d = d || {};
+          const k = el('g', { class: 'mapdot', id: d.id }, g);
+          el('circle', { cx: px(bw), cy: py(gb), r: d.r || 12, fill: col(d.color || '--ink') }, k);
+          if (d.label) P.label(k, px(bw) + (d.dx ?? 18), py(gb) + (d.dy ?? 10), d.label, { size: 30, color: d.color || '--ink', weight: 600, anchor: d.anchor, halo: true });
+          return k;
+        },
+      };
+      return api;
     },
 
     /** "tokens per second, at most" counter with a reference tick (the 12-channel DDR5 socket). Returns {g, set(v)}.

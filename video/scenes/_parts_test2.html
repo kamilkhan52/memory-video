@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="../lib/video.css"></head>
+<body><div class="stage">
+  <div class="kicker">Parts test 2</div>
+  <svg id="s" class="fig" style="left:0;top:0" width="1920" height="1080"></svg>
+  <div id="progress"></div>
+</div>
+<script src="../lib/anim.js"></script><script src="../lib/parts.js"></script>
+<script>
+window.DUR = 4;
+window.build = function (tl) {
+  P.eye('#s', 110, 160, {levels: 2, w: 300, h: 200, label: 'NRZ'});
+  P.eye('#s', 110, 440, {levels: 3, w: 300, h: 200, label: 'PAM3'});
+  P.eye('#s', 110, 720, {levels: 4, w: 300, h: 200, label: 'PAM4'});
+  tl.add('.opening', {preset: 'fadeIn', at: 1, dur: .5});
+  const M = P.map('#s', 760, 140, {w: 1020, h: 720, x0: 1, x1: 5, y0: 0, y1: 5, diag: [0.01, 0.1, 1, 10, 100], id: 'map'});
+  M.dot(1200, 36, {color: '--hbmc', label: 'HBM3E stack'});
+  M.dot(51.2, 64, {color: '--ddr', label: 'DDR5 RDIMM'});
+  M.dot(614, 1536, {color: '--ddr', label: '12-ch socket'});
+  M.dot(36, 512, {color: '--cxl', label: 'CXL card'});
+};
+</script></body></html>

@@ -51,5 +51,40 @@ reflections).
    of it once" labelled in seconds.
 
 ## Scene table
-(Filled after the script passes. One row per script scene: file `scenes/sNN.html`, script id, duration target,
-family colours on screen, components used, the 3–6 motion beats keyed to cue numbers, open checks.)
+Families: cell = `--cell`, DDR = `--ddr`, LP = `--lp`, GD = `--gddr`, HBM = `--hbmc`, CXL = `--cxl`, SRAM = `--sram`.
+Components: pkg = package drawings, arr = die/bank/array zoom, wire = signal motif, card = wire card, job = measuring
+stick (gauge), lad = ladder, mod = module drawing, p25 = 2.5D package cut-away, map = the map. Motion beats (keyed to
+cue numbers) are added once the script passes and narration audio exists (cues come from `build/audio/<scene>.json`).
+
+| File | Script | Title | Colours | Components | Key visual (one line) |
+|---|---|---|---|---|---|
+| s0_1 | 0.1 | Four packages, one kind of cell | all four + cell | pkg, arr | four packages open to the same 1T1C cell; two bars 6.4 GB/s vs 1.2 TB/s from zero |
+| s0_2 | 0.2 | Two numbers and one job | neutral | job | 70 GB block swept once per token; "fits?" gauge and the tokens/s counter |
+| s1_1 | 1.1 | A charge that leaks | cell | arr | charge drains from the capacitor; refresh sweep across rows; % of time lost bar |
+| s1_2 | 1.2 | Opening a row | cell | arr | wordline lights a row; bitline swing grows slowly, sense amp snaps it; row-open ns bars per family, all ~same |
+| s1_3 | 1.3 | Doing more at once | cell, DDR | arr, wire | open row held in sense amps; batches peel off as a burst; banks take turns; 4 chips × 8 wires = one 32-wire channel; 64 B atom |
+| s1_4 | 1.4 | The exit | cell + all | arr, lad | many banks behind a narrow exit (512 vs 32 GB/s, peak); the ladder appears rung by rung |
+| s2_1 | 2.1 | The DIMM's bargain | DDR | mod, job | module with ranks on shared wires; two channels = one memory channel (80 wires); socket of 12; counter set at ≈ 9 |
+| s2_2 | 2.2 | Every load reflects | DDR, red | wire, job | stubs reflect (red ripples); eye shrinks 159 → 103 → 56 mV; counter 9 → 7 |
+| s2_3 | 2.3 | One chip listens for the module | DDR | mod | RCD lights: host sees one command load; CKD on a PC module (label only) |
+| s2_4 | 2.4 | Buffer the data too | DDR | mod | LRDIMM data buffers; eye 56 → 84 mV at 2,400 MT/s |
+| s2_5 | 2.5 | DDR5 rebuilds the module around the atom | DDR | mod, arr | 64 wires × 16 beats = 2 lines → split into two channels; check chips; on-die ECC inside each die |
+| s2_6 | 2.6 | The buffer returns | DDR | mod, job | per-core bandwidth falling by year; MRDIMM mux weaving two ranks; counter → 23 |
+| s2_7 | 2.7 | Capacity behind one load, and the score | DDR | pkg, card | 3DS stack behind one load; the wire card appears with its DDR5 column |
+| s3_1 | 3.1 | One chip per wire | GD | wire, card | one chip per wire, soldered beside the processor; GDDR7 column slides into the card |
+| s3_2 | 3.2 | Three levels | GD | wire | NRZ / PAM4 / PAM3 eyes side by side; relative symbol rates 1, ⅔, ½ |
+| s3_3 | 3.3 | The price is capacity, and silicon | GD | pkg, card, job | bus width caps capacity (clamshell); wafer per GB strip; GPU counter |
+| s3_4 | 3.4 | LPDDR spends the wire on energy | LP, DDR | wire | ground vs supply termination (current arrows); energy bars from zero: DDR5 22, LP module 6.5, on package 4.6; core vs I/O split |
+| s3_5 | 3.5 | Many private channels | LP | pkg, job | processor ringed by LPDDR packages; laptop counter ≈ 8 |
+| s3_6 | 3.6 | A connector after all | LP | mod, card | CAMM2/LPCAMM2 pressed onto pads (no stubs); SOCAMM2 column; one package per channel |
+| s4_1 | 4.1 | Wide, not fast | HBM | wire | many short slow wires vs few fast ones |
+| s4_2 | 4.2 | Silicon under both | HBM | p25 | interposer / bridge under the wires; board trace vs interposer wiring widths |
+| s4_3 | 4.3 | The stack | HBM | pkg, card, job | stack builds die by die on the base die; TSVs; ranks of four; 128× wires × 1.5× rate ≈ 200×; counter 113 |
+| s4_4 | 4.4 | Where the energy goes, and why HBM | HBM, LP, DDR | — | energy bars from zero with the HBM3E bar split inside/outside the stack |
+| s4_5 | 4.5 | Bounded on every side | HBM, red | p25 | edge fills with stacks; height, heat, yield (0.99^n), wafer per GB |
+| s4_6 | 4.6 | Wider, and narrower | HBM | pkg | HBM4 2,048 wires, logic base die; SPHBM4 on organic substrate |
+| s5_1 | 5.1 | A serial link | CXL, DDR | wire, card, job | idle rented memory; serial lanes vs a 160-pin memory channel; controller; latency +; counter ≈ 0.5 |
+| s5_2 | 5.2 | No off-chip wire | SRAM | arr | SRAM on the processor; density vs DRAM; a rack's SRAM vs one accelerator's HBM |
+| s5_3 | 5.3 | Compute in the memory | SRAM, HBM | arr | compute units inside the banks; half the dies give up memory |
+| s6_1 | 6.1 | Several rungs at once | all | lad | one AI rack: HBM and LPDDR tanks with different pipes; flash below |
+| s6_2 | 6.2 | One map, one cell | all | map, pkg | every point onto capacity × bandwidth; diagonals = seconds to read all once; back to the four packages and one cell |
