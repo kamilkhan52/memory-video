@@ -7,3 +7,4 @@ two consecutive rounds with no blocking or major finding. Caps: 20 full rounds p
 | Round | Date | Loop | Kind | Blocking | Major | Minor | Fixed | Declined (reason) |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 2026-12-15 | script | full (accuracy, architect on Fable 5.2, no-context viewer, narrative) | 7 (acc 5, arch 2) | 41 (acc 9, arch 12, viewer 9, narr 11) | 72 | applied in draft 2 per `r1_decisions.md` (D1–D12; details `r1_applied.md`) | architect B1 GDDR7 wiring/symbol rate: JEDEC press release in the notes confirms 4 channels on x32 and 3 bits per 2 cycles |
+| 2 | 2026-12-15 | script | full (fresh accuracy, architect on Fable 5.2, viewer, narrative) on draft 2 | 1 (acc 1: read-all time called the per-token floor) | 25 (acc 4, arch 5, viewer 10, narr 6) | 71 | applied in draft 3 per `r2_decisions.md` (E1–E13; `r2_applied.md`) | narrative: further word cuts (timing on target); architect m5 row hammer (out of scope) |
