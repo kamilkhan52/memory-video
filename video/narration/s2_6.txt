@@ -1,0 +1,10 @@
+Meanwhile, cores multiplied faster than bandwidth: each core's share kept falling back to about three gigabytes per second.
+The first answer was more memory channels: sixteen per socket in the newest servers.
+Then a trick: run the DRAM chips at a comfortable speed, and only the wires to the module's buffers at twice that.
+A multiplexed-rank module, the MRDIMM, puts two ranks behind a multiplexing RCD and ten data buffers.
+The buffers are the only load on those wires, so they can run fast, almost like a private wire.
+Both ranks work at the same time, each at sixty-four hundred.
+The buffers weave their data together at twelve thousand eight hundred: about a hundred gigabytes per second, twice a sixty-four-hundred module.
+On our job, sixteen memory channels of them would allow about twenty-three tokens per second, against nine.
+The data buffer, invented for capacity, came back for bandwidth.
+In exchange: ten more chips, more power and price, one module per memory channel, and the full gain only with both ranks busy.

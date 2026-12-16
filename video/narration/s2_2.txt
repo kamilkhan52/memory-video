@@ -1,0 +1,11 @@
+A pulse travelling down the bus passes every slot, and in each slot one chip per rank.
+Each load hangs off the line as a short branch, a stub, and reflects part of the pulse back.
+Resistors in every chip on the line, called on-die termination, absorb the pulse and damp its echoes.
+And DDR5 receivers subtract what is left of the bits just before: equalisation.
+An eye diagram overlays thousands of bits; its opening is the margin for telling one from zero.
+On an older DDR4 server, the measured margin was about a hundred and sixty millivolts with one module per memory channel.
+With two, it fell to about one hundred.
+With three, under sixty.
+So one current server processor is qualified at sixty-four hundred million transfers per second with one module per memory channel.
+With two, fifty-two hundred.
+Sharing buys capacity, and the bill is speed: on our job, nine tokens per second become about seven, or fewer.

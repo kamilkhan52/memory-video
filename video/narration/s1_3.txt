@@ -1,0 +1,12 @@
+So speed has to come from doing more at once.
+Once a row is open, its sense amplifiers hold all of it.
+Each read takes a batch of bits per pin from that open row, a prefetch, and sends them out in turn as a burst.
+DDR5's pins run twice as fast as DDR4's, so each read fetches sixteen bits per pin instead of eight.
+Either way, the array hands over one batch every two and a half nanoseconds; its pace did not change.
+Graphics memory hands one over about every nanosecond, with rows no faster: only its path out of the array is faster.
+And a DDR5 chip has thirty-two banks that take turns: while one bank opens a row, others serve reads.
+Chips that share one set of command wires form a channel.
+In DDR5, four eight-wire chips make one: thirty-two data wires.
+One burst on those thirty-two wires returns sixty-four bytes, a cache line, the block a processor fetches: the atom.
+Other memories mostly use thirty-two bytes; bigger atoms would move bytes nobody asked for.
+The atom stays fixed, so longer bursts need narrower channels: watch for that rule.

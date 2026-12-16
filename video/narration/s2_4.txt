@@ -1,0 +1,5 @@
+The second fix is for the data wires, still direct, so every rank and module loads them.
+A load-reduced module, the LRDIMM, buffers them too: the bus sees one buffer instead of several ranks.
+With three DDR4 modules per memory channel it ran at twenty-four hundred instead of twenty-one hundred, paying in delay, power and price.
+DDR5 servers mostly dropped it: bigger and stacked dies supplied the capacity instead.
+Remember this buffer; it comes back.

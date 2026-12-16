@@ -1,0 +1,8 @@
+One of these four memory packages sends out about two hundred times as many bytes per second as another.
+They come from a server module, a phone, a graphics card and an AI accelerator.
+Open them up, and every memory die, a thin piece of silicon, holds the same kind of cell: one transistor and one tiny capacitor.
+One DDR5 chip, with eight data wires, delivers about six point four gigabytes per second.
+One stack of high bandwidth memory, a dozen dies on a base die, can deliver about twelve hundred.
+The difference is not in the cells but in the wires that bring the bits out.
+Those wires set what a server costs, how much power a phone's memory draws, and how fast an AI model answers.
+And each choice of wire buys something by giving something else up.

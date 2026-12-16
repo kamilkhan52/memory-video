@@ -1,0 +1,8 @@
+Or leave the bits where they are, and bring the arithmetic to them.
+Processing in memory puts small compute units beside the banks, so most of the data never cross the narrow exit.
+The costs are bits and transistors.
+In one HBM-based design, half the dies gave up half their memory for compute.
+And DRAM-process logic is weak: one designer called its transistors three times slower and its logic ten times less dense.
+So the units stay small and slow: multiply-add arrays beside the banks, or a few simple cores per chip.
+That suits one user, where each byte read is used once, and helps less when many users share each read.
+No single answer wins; the biggest machines combine them.

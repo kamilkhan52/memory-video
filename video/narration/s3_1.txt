@@ -1,0 +1,8 @@
+Now remove the sharing.
+Give every data wire exactly one chip, solder it next to the processor, and remove the connector.
+That is graphics memory, GDDR.
+With no slots, stubs or second rank, GDDR7 moves twenty-eight gigabits per second for every bit of bus width, against six point four for DDR5.
+The transceivers at both ends spend power on that speed: they pre-shape each pulse and cancel the echo of the bits before.
+One thirty-two-bit chip at that rate delivers a hundred and twelve gigabytes per second.
+A large graphics processor rings itself with sixteen of them, a bus five hundred and twelve bits wide.
+Together: about eighteen hundred gigabytes per second.

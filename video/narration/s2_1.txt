@@ -1,0 +1,10 @@
+The memory in most servers and PCs is DDR, on a plug-in module called a DIMM.
+Its bargain is capacity you can add later; in one large cloud, memory can be half a server's cost.
+A server module carries two of those channels, each with eight more wires for error checking.
+Servers count the pair, eighty wires, as one memory channel.
+Server modules use narrower chips, four data wires each: ten fill one channel, eight for data and two for checking.
+Those ten, answering together, are a rank.
+A module often carries two ranks, and a memory channel can take two modules, all on the same data wires.
+That is how a server reaches terabytes, but every chip on those wires is a load.
+A common server socket drives twelve such memory channels, rated at about six hundred gigabytes per second.
+On our job, that allows at most about nine tokens per second: keep that number.

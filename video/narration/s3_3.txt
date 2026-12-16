@@ -1,0 +1,9 @@
+The private wire pays in capacity.
+One chip per wire means the width of the bus caps the number of chips.
+Clamshell mode stretches the cap: two chips, front and back, share a channel's commands and split its data wires.
+Capacity doubles; bandwidth does not.
+With today's largest chips, a five-hundred-and-twelve-bit bus tops out at ninety-six gigabytes.
+On our job, a thirty-two-gigabyte graphics card cannot hold the model at all.
+The largest workstation graphics card can: at most about twenty-five tokens per second.
+Speed also costs silicon: a gigabyte of GDDR7 reportedly takes about one point seven times the wafer of standard DRAM.
+On the wire card: one chip, twice a server module's bandwidth, a few gigabytes, soldered for good.

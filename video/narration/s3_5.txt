@@ -1,0 +1,5 @@
+With enough private channels around a processor, phone memory reaches a mid-range graphics card's bandwidth.
+A laptop processor with its memory in the same package reaches about five hundred and fifty gigabytes per second.
+A server processor with LPDDR soldered beside it reaches about five hundred, in about sixteen watts for the memory.
+On our job, that laptop allows at most about eight tokens per second, nearly the server socket's nine.
+In exchange, capacity is fixed the day the board is built, and every channel needs pins along the processor's edge.
