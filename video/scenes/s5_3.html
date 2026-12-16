@@ -1,0 +1,151 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Compute in the memory</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>.src{left:80px;right:80px;color:#656560}.title{font-family:'Source Serif 4',serif}</style></head>
+<body><div class="stage"><div class="kicker">Compute in the memory</div>
+<svg class="fig" id="s" width="1920" height="1080" style="left:0;top:0"></svg>
+<div class="src">Sources: SK hynix Hot Chips 2024; Samsung Hot Chips 2023; IEEE Spectrum 2021; Tom’s Hardware 2021 and 2026;<br>UPMEM Hot Chips 2019; TrendForce and ServeTheHome 2026</div><div id="progress"></div></div>
+<script src="../lib/anim.js"></script><script src="../lib/parts.js"></script><script>
+window.CUES=window.CUES.length?window.CUES:[.6,5,13.2,17.1,23.55,32.95,36.15,44.45];
+window.DUR=50;
+window.build=tl=>{
+ const s=document.querySelector('#s'),T=tl.T, blue=P.col('--ddr'),purple=P.col('--sram'),magenta=P.col('--hbmc'),ink=P.col('--ink');
+ const enter=(e,at,dur=.55,preset='fadeUp')=>tl.add(e,{at,dur,preset});
+ const exit=(e,at,dur=.4)=>tl.add(e,{at,dur,preset:'fadeOut',fill:'forwards'});
+ const box=(g,x,y,width,height,fill,rx=5,stroke='none',sw=3)=>P.el('rect',{x,y,width,height,fill,rx,stroke,'stroke-width':sw},g);
+ const txt=(g,x,y,str,size=38,anchor='start',color=ink)=>P.label(g,x,y,str,{size,anchor,color,weight:600});
+ const tag=(g,x,y,str,source='paper',size=38)=>P.labelTag(g,x,y,str,source,{size,tag:source==='vendor spec'?'vendor':source==='estimate'||source==='analyst estimate'?'est':source});
+ const title=(g,str,at)=>{const h=P.label(g,110,202,str,{size:57,weight:600,cls:'title'});enter(h,at);return h};
+ const grow=(e,at,dur)=>{const w=+e.getAttribute('width');tl.fn(at,dur,p=>e.setAttribute('width',w*p*p*(3-2*p)))};
+ // c0–2 revisit the die and the narrow exit from 1.4.
+ const die=P.g(s),D=P.bankDie(die,110,267,{consumers:true,wireLen:330});
+ enter(die,0,.6,'fadeIn');exit(die,'c3-.35');
+ const intro=title(die,'Bring the arithmetic to the banks','c0');exit(intro,'c1-.3');
+ const name=title(die,'Processing in memory · GDDR6','c1');exit(name,'c2-.3');
+ title(die,'The cost in bits and transistors','c2');
+ const proc=P.g(die);
+ box(proc,1252,395,285,180,ink,14);txt(proc,1394,498,'Processor',40,'middle','white');
+ P.flow(tl,D.wires,{at:'c0',dur:16,rate:.83,speed:.45,r:4,color:'--cell'});
+ const stream=P.g(die);stream.appendChild(D.spineLine.cloneNode());
+ P.flow(tl,stream,{at:'c0',dur:16,rate:2,speed:.19,r:6,color:'--cell'});
+ txt(die,151,485,'Shared datapath',30,'start','#57585b');
+ const local=[];
+ D.tiles.forEach(({g,x,y,cons,glow},i)=>{
+   const unit=P.g(g);unit.appendChild(cons);cons.setAttribute('opacity',1);
+   P.el('path',{d:'M'+(x+59)+' '+(y+17)+' l12 12 m0 -12 l-12 12',fill:'none',stroke:'white','stroke-width':3},unit);
+   const delay=(i%8)*.18+Math.floor(i/8)*.08;
+   tl.add(unit,{at:'c0+'+(2.25+delay),dur:.7,kf:[{opacity:0,transform:'translateX(15px)'},{opacity:1,transform:'translateX(0)'}]});
+   const d=P.el('circle',{cx:x+15,cy:y+23,r:5,fill:purple},g);
+   local.push({d,x,delay,glow});
+ });
+ tl.fn(0,1e6,(_,t)=>{
+   if(t>T('c3'))return;
+   local.forEach(({d,x,delay,glow})=>{
+     const u=Math.max(0,t-T('c1+.4')-delay)%1;
+     d.setAttribute('cx',x+9+u*46);d.setAttribute('opacity',Math.sin(Math.PI*u));
+     glow.setAttribute('opacity',.38*Math.sin(Math.PI*u));
+   });
+ });
+ const rates=P.g(die);
+ enter(tag(rates,110,837,'512 GB/s inside · peak','vendor spec',36),'c1+2.15');
+ enter(tag(rates,1095,837,'32 GB/s at the pins','vendor spec',35),'c1+4.55');
+ grow(box(rates,110,867,768,24,purple,2),'c1+2.25',1.15);
+ grow(box(rates,1095,867,48,24,P.col('--gddr'),2),'c1+4.65',.45);
+ exit(rates,'c2+.7');
+ enter(txt(die,110,860,'What makes room for the logic?',43),'c2+1.3');
+ // c3 show actual memory capacity by die. Violet blocks signify compute, not its die area.
+ const stack=P.g(s);enter(stack,'c3');exit(stack,'c4-.3');
+ title(stack,'HBM-PIM','c3');
+ for(let i=0;i<8;i++){
+   const row=P.g(stack),y=265+i*79;
+   enter(row,'c3+'+((7-i)*.085),.51,'fadeUp');
+   box(row,168,y,710,70,'#f5e9f1',8,magenta,3);
+   for(let j=0;j<8;j++){
+     const tile=box(row,179+j*87,y+10,78,50,magenta,3);
+     if(i>=4&&j>=4)exit(tile,'c3+'+(2.11+(7-i)*.27+(7-j)*.085),.48);
+   }
+   if(i>=4){
+     const circuit=P.g(row);box(circuit,534,y+11,330,48,'#e2ddf8',5,purple,3);
+     txt(circuit,699,y+46,'×   +   ×   +',32,'middle',purple);
+     enter(circuit,'c3+'+(2.75+(7-i)*.27),.52,'fadeIn');
+   }
+ }
+ enter(tag(stack,998,411,'8 Gb per die','press',41),'c3+.7');
+ enter(tag(stack,998,618,'Bottom 4 of 8 dies','press',40),'c3+1.66');
+ enter(tag(stack,998,710,'4 Gb per die','press',40),'c3+3.15');
+ enter(txt(stack,998,792,'Banks cut for logic',40,'start',purple),'c3+3.9');
+ // c4 vendor quotation. Additional detail enters as each phrase is spoken.
+ const logic=P.g(s);enter(logic,'c4');exit(logic,'c5-.5');
+ title(logic,'Logic built on a DRAM process','c4');
+ const units=P.g(s);enter(units,'c5-.32');exit(units,'c6+.4');
+ const trace=(g,d,c=ink,w=5)=>P.el('path',{d,stroke:c,'stroke-width':w,fill:'none','stroke-linejoin':'round','stroke-linecap':'round'},g);
+ function mac(g,x,y){
+   const m=P.g(g);
+   for(let j=0;j<2;j++){
+     const u=x+230*j;
+     P.el('circle',{cx:u,cy:y,r:68,fill:'white',stroke:purple,'stroke-width':8},m);
+     const plus=trace(m,'M'+(u-31)+' '+y+' h62 M'+u+' '+(y-31)+' v62',purple,10);
+     if(!j)plus.setAttribute('transform','rotate(45 '+u+' '+y+')');
+   }
+   trace(m,'M'+(x+68)+' '+y+' h94 m-18 -14 l18 14 -18 14',purple,6);
+   return m;
+ }
+ const gate=mac(logic,350,435);enter(gate,'c4+.32');
+ enter(tag(logic,815,453,'“3x slower transistors”','vendor spec',43),'c4+3.3');
+ const lattice=P.g(logic);
+ for(let j=0;j<12;j++){
+   const r=box(lattice,278+j%6*68,635+Math.floor(j/6)*67,52,52,'#e2ddf8',5,purple,4);
+   enter(r,'c4+'+(5.1+.1*j),.52,'fadeIn');
+ }
+ enter(tag(logic,815,721,'“logic 10 times less dense”','vendor spec',42),'c4+6.1');
+ // c5 two kinds of unit; units depicted at symbolic scales.
+ title(units,'Small compute units','c5-.25');
+ mac(units,394,492);
+ const cores=P.g(units);box(cores,1090,331,550,320,'#efedf9',14,purple,4);
+ for(let i=0;i<8;i++){
+   const x=1120+i%4*126,y=363+Math.floor(i/4)*138;
+   const core=P.g(cores);
+   box(core,x,y,110,116,purple,8);
+   for(let j=0;j<3;j++)box(core,x+17,y+19+j*15,76,7,'#eeeafa',1);
+   box(core,x+17,y+72,36,26,'white',2);box(core,x+61,y+72,32,26,'#b7adeb',2);
+   enter(core,'c5+'+(.065*i),.38,'fadeIn');
+ }
+ txt(units,510,768,'Multiply-add units',40,'middle');
+ tag(units,228,834,'Per bank or bank pair','vendor spec',34);
+ tag(units,1012,768,'8 simple cores at 500 MHz','vendor spec',34);
+ tag(units,1038,834,'Per 4 Gb chip (2019)','vendor spec',33);
+ // c6 and c7 a single read is broadcast to more users. Keep the source read count fixed.
+ const reuse=P.g(s);enter(reuse,'c6+.7');exit(reuse,'c7-.25');
+ const solo=title(reuse,'One user, one use per read','c6+.72');exit(solo,'c6+4.38');
+ title(reuse,'Several users can share a read','c6+4.84');
+ const block=P.jobModel(reuse,160,435,{w:570,h:150});
+ enter(txt(reuse,445,680,'Model weights',36,'middle'),'c6+1');
+ trace(reuse,'M730 510 H1020',ink,9);
+ const routes=[];
+ for(let i of [0,-1,1]){
+   const y=510+i*184,g=P.g(reuse);
+   const line=trace(g,'M1020 510 '+(i?'V'+y:'')+' H1350',purple,7);
+   box(g,1350,y-57,254,114,'#e2ddf8',12,purple,4);txt(g,1477,y+13,'User',38,'middle');
+   if(i)enter(g,i===-1?'c6+4.9':'c6+5.33',.65,'fadeIn');
+   routes.push({line,d:P.el('circle',{r:13,fill:purple},g),len:line.getTotalLength()});
+ }
+ const bit=P.el('circle',{r:13,fill:ink,cy:510},reuse);
+ tl.fn(0,1e6,(_,t)=>{
+   const a=Math.max(0,t-T('c6+.75')),u=a%2/2;
+   block.sweep((a%4)/4);
+   bit.setAttribute('cx',730+290*Math.min(1,u*2));bit.setAttribute('opacity',u<.5?Math.min(1,20*u):0);
+   for(const {line,d,len} of routes){
+     const q=line.getPointAtLength(Math.max(0,2*u-1)*len);
+     d.setAttribute('cx',q.x);d.setAttribute('cy',q.y);d.setAttribute('opacity',u>=.5?Math.min(1,20*(1-u)):0);
+   }
+ });
+ const last=P.g(s);enter(last,'c7');title(last,'The biggest machines combine several kinds','c7');
+ enter(txt(last,112,453,'First JEDEC LPDDR6 PIM specification',48),'c7+.45');
+ enter(tag(last,112,559,'Nearing finalization · August 2026','press',43),'c7+.97');
+ const rail=P.g(last);
+ for(let j=0;j<5;j++){
+   const c=['--ddr','--lp','--gddr','--hbmc','--sram'][j];
+   const spec=P.exitGlyph(rail,150+j*340,806,['shared','private','private','stack','sram'][j],{colors:[c]});
+   enter(spec.g,'c7+'+(1.6+j*.32),.6,'fadeIn');
+ }
+};
+</script></body></html>

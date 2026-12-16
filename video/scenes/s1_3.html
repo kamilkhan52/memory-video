@@ -27,8 +27,8 @@
  *  c9 4 x 8 = 32 data wires                                  c10 one burst = 64 B = a cache line: the atom (P.atomBrick)
  *  c11 other memories: 32 B bricks                          c12 wires x beats = atom (fixed): the brick reflows
  * Lanes run on one slowed clock: 1 ns of chip time per second, 130 px per ns. Bank die: 6 ns per second. */
-window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 4.25, 9.15, 17.75, 26.0, 35.35, 44.05, 47.0, 55.4, 60.45, 66.55, 75.0, 82.05];
-window.DUR = window.DUR || 89.3;
+window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 4.25, 9.15, 17.75, 26.0, 34.8, 43.5, 46.45, 54.85, 59.9, 66.0, 74.45, 81.5];
+window.DUR = window.DUR || 88.75;
 
 window.build = function (tl) {
   const T = tl.T, s = document.getElementById('s'), col = P.col, el = P.el;
@@ -50,6 +50,12 @@ window.build = function (tl) {
   arrG.style.transformBox = 'view-box'; arrG.style.transformOrigin = '0px 0px';
   const A = P.senseArray(arrG, 250, 300, { cols: COLS, pitch: 110, blW: 44, blH: 440, cell: 36, rows: 4, bits });
   A.bls.forEach((b) => b.thin.setAttribute('opacity', 0));
+  // Feather the continuing row at the edge of the close-up. The mask
+  // lives outside the zoom so no incomplete cell hard-clips against the frame.
+  const defsRow=el('defs',{},s), fog=el('linearGradient',{id:'rowEdge'},defsRow);
+  [0,1].forEach(i=>el('stop',{offset:i,'stop-color':col('--bg'),'stop-opacity':i},fog));
+  el('rect',{x:1620,y:222,width:235,height:650,fill:'url(#rowEdge)'},arrW);
+  el('rect',{x:1855,y:222,width:65,height:650,fill:col('--bg')},arrW);
   const ZS = 0.4, ZX = 26, ZY = 130;                    // zoomed: page = (ZX + ZS*x, ZY + ZS*y)
   const zx = (x) => ZX + ZS * x, zy = (y) => ZY + ZS * y;
 

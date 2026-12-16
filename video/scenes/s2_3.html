@@ -121,15 +121,14 @@ window.build = function (tl) {
   const dropsA = HA.x4.map((q) => el('line', { x1: q.cx, y1: yC, x2: q.cx, y2: chipY, stroke: ink, 'stroke-width': 4 }, cmdG));
   const dropsB = HB.x4.map((q) => el('line', { x1: q.cx, y1: yC, x2: q.cx, y2: chipY, stroke: ink, 'stroke-width': 4 }, cmdG));
   const cmdA = [lowA, midA, upA, ...dropsA], cmdB = [lowB, midB, upB, ...dropsB];
-  // RCDs: one per generation, each pops in over the last (the first one at "a registering clock driver")
+  // Retain one label across successive generations. The clock and housing
+  // pulse with the dial without drawing two copies of the same text.
   const rcdL = P.g(phA);
-  const R = GENS.map(() => P.rcdChip(rcdL, RX, RCY, { w: RW, h: RH }));
-  R.forEach((r, k) => box(r.g));
-  tl.add(R[0].g, { preset: 'pop', at: 'c1+1.4', dur: 0.5, ease: 'back' });
-  for (let k = 1; k < R.length; k++) {
-    tl.add(R[k].g, { preset: 'pop', at: GAT[k], dur: 0.45, ease: 'back' });
-    fadeOut(R[k - 1].g, GAT[k] + 0.3, 0.2);
-    tl.add(R[k].body, { kf: [{ stroke: amber, strokeWidth: 8 }, { stroke: ddr, strokeWidth: 4 }], at: GAT[k], dur: 0.9, fill: 'none' });
+  const R = [P.rcdChip(rcdL, RX, RCY, { w: RW, h: RH })];
+  tl.add(box(R[0].g), { preset: 'pop', at: 'c1+1.4', dur: 0.5, ease: 'back' });
+  for (const at of GAT.slice(1)) {
+    tl.add(R[0].body,{kf:[{stroke:ddr,strokeWidth:4},{stroke:amber,strokeWidth:9},{stroke:ddr,strokeWidth:4}],at,dur:.7,fill:'none'});
+    tl.add(R[0].clock,{kf:[{stroke:ddr},{stroke:amber},{stroke:ddr}],at,dur:.7,fill:'none'});
   }
   const dotsL = P.g(phA);
 

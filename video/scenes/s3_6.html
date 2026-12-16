@@ -1,0 +1,158 @@
+<!doctype html><html><head><meta charset="utf-8"><title>A connector after all</title>
+<link rel="stylesheet" href="../lib/video.css"><style>.src{left:80px;right:80px;color:#62635f;line-height:1.18}.kicker{color:#126d68}</style></head>
+<body><div class="stage"><div class="kicker">A connector after all</div>
+<svg class="fig" id="s" width="1920" height="1080"></svg>
+<div class="src" id="src">Sources: JEDEC releases (reprinted); Micron LPCAMM2 brief and SOCAMM2 release; Samsung SOCAMM2 page;<br>NVIDIA Vera tuning guide; AMD EPYC 9005 datasheet; TrendForce, March 2026;<br>Tom’s Hardware, December 2025; Keysight via Power Systems Design</div><div id="progress"></div></div>
+<script>
+window.CUES=window.CUES?.length?window.CUES:[.6,7.65,18.85,27.3,36.1,46,53.25,60.4,67.55,77.15,83.6];
+const narrationEnd=window.DUR||89.4;window.DUR=narrationEnd+4.6;
+</script>
+<script src="../lib/anim.js"></script><script src="../lib/parts.js"></script>
+<script>
+window.build=tl=>{
+ const s=document.querySelector('#s'),T=tl.T,G=P.g,ink=P.col('--ink'),lp=P.col('--lp'),dd=P.col('--ddr'),teal='#126c67',blue='#1f5fad',gold='#dd9e31';
+ const show=(e,at,preset='fadeUp',dur=.6)=>{tl.add(e,{at,preset,dur});return e};
+ const hide=(e,at,dur=.4)=>tl.add(e,{at,preset:'fadeOut',dur,fill:'forwards'});
+ const phase=(a,b)=>{let g=show(G(s),a,'fadeIn');if(b)hide(g,b);return g};
+ const box=(g,x,y,width,height,fill,stroke='none',rx=8,sw=3)=>P.el('rect',{x,y,width,height,rx,fill,stroke,'stroke-width':sw},g);
+ const path=(g,d,stroke=ink,w=5)=>P.el('path',{d,fill:'none',stroke,'stroke-width':w,'stroke-linejoin':'round','stroke-linecap':'round'},g);
+ const text=(g,x,y,t,size=36,color=ink,anchor='start')=>P.label(g,x,y,t,{size,color,weight:600,anchor});
+ const tag=(g,x,y,t,src='vendor spec',size=33)=>P.labelTag(g,x,y,t,src,{size,weight:600,tag:src.startsWith('model')?'model':'vendor'});
+ function heading(g,t,at){let e=text(g,110,198,t,52);e.style.fontFamily='"Source Serif 4",serif';return show(e,at)}
+ function bus(g,x1,x2,y,at,dur,n=8,pitch=17){
+  const b=P.bus(g,{x1,x2,y1:y,y2:y,n,pitch,color:lp,width:4});
+  tl.draw(b.querySelectorAll('line'),{at,dur:.64,stagger:.035});
+  P.flow(tl,b,{at:T(at)+1,dur,rate:1.6,speed:.8,r:6,dir:-1});return b
+ }
+ show('.kicker, .src',0,'fadeIn');
+ // c0 the short, soldered path of 3.5.
+ const start=phase(0,'c1-0.4');heading(start,'A short, direct connection','c0');
+ box(start,178,324,1564,463,'#e5efeb','#a5c3bf',20);
+ P.chip(start,287,420,{w:401,h:266,label:'Processor',size:42,color:lp});
+ show(P.chip(start,1232,420,{w:401,h:266,label:'LPDDR',size:46,color:lp}),'c0+0.6','fadeIn');
+ bus(start,690,1230,553,'c0+1.25',5.1);
+ const solder=show(G(start),'c0+3.7');for(let j=0;j<13;j++)box(solder,1254+j*28,690,18,16,gold,'none',8);
+ show(text(start,1432,867,'Soldered · no connector',38,teal,'middle'),'c0+4.6');
+ // c1 an edge socket opens out into a field of contacts. c2 the four packages populate a laptop module.
+ const cam=phase('c1','c3-0.4');
+ const edge=show(G(cam),'c1');text(edge,110,199,'SODIMM edge socket',46,blue);
+ box(edge,265,484,1390,105,'#dee8f2',dd,14);box(edge,297,519,1326,35,ink);
+ for(let side of [241,1595])box(edge,side,449,84,174,'#d7d9dc',ink,10);
+ hide(edge,'c1+1.85');
+ const pads=G(cam);
+ for(let i=0;i<27;i++)for(let j=0;j<6;j++){
+  const x=323+i*49,y=372+j*63;
+  const dot=box(pads,x,y,23,28,'#c89236','none',6);
+  tl.fn(T('c1+1.45')+.022*i,1.95,p=>{let f=p*p*(3-2*p);dot.setAttribute('y',522+(y-522)*f);dot.setAttribute('height',20+8*f)})
+ }
+ const standard=show(tag(cam,110,199,'CAMM2  ·  JESD318  ·  December 2023','JEDEC',44),'c1+2.35');hide(standard,'c2-0.45');
+ const contacts=show(text(cam,960,853,'Compression contacts',40,teal,'middle'),'c1+3.1');hide(contacts,'c1+6.55');
+ const plate=G(cam);box(plate,255,291,1410,476,'#cde8e6',teal,26,5);
+ for(let j=0;j<4;j++)box(plate,364+j*312,372,258,308,'#abd4cd',lp,12,2);
+ tl.add(plate,{at:'c1+5.2',dur:1.75,ease:'inout',kf:[{opacity:0,transform:'translateY(-130px)'},{opacity:.65,offset:.66},{opacity:1,transform:'translateY(0)'}]});
+ const fasteners=G(cam);
+ for(const [i,x] of [305,1615,305,1615].entries()){
+  const y=i<2?342:718,a=T('c1+6.7')+i*.34;
+  const screw=show(G(fasteners),a,'fadeIn');
+  P.el('circle',{cx:x,cy:y,r:25,fill:'#fbfbf8',stroke:ink,'stroke-width':4},screw);
+  const slot=path(screw,'M'+(x-14)+' '+y+'h28',ink,6);
+  tl.fn(a,1,p=>slot.setAttribute('transform','rotate('+(220*(1-(1-p)**3))+' '+x+' '+y+')'))
+ }
+ const flat=show(text(cam,960,853,'Pressed onto pads · no edge-card stubs',41,teal,'middle'),'c1+7.15');hide(flat,'c2-0.4');
+ heading(cam,'LPCAMM2 for laptops','c2');
+ for(let j=0;j<4;j++){
+  const chip=G(cam);P.chip(chip,364+j*312,372,{w:258,h:308,label:'LPDDR5X',color:lp,size:39});
+  show(chip,T('c2+1.1')+j*.83,'fadeDown',1)
+ }
+ show(P.labelTag(cam,960,862,'128-bit LPDDR5X  ·  4 packages','vendor spec',{anchor:'middle',size:40}),'c2+4.45');
+ // c3 the long server module, its conditional rate and status. c4 compare like-for-like data wires.
+ const soc=phase('c3','c4-0.4');heading(soc,'SOCAMM2 for servers','c3');
+ const status=show(tag(soc,111,279,'JESD328 nearing completion · October 2025','JEDEC via press'),'c3+0.4');
+ P.chip(soc,116,384,{w:345,h:278,label:'Processor',size:43,color:lp});
+ const stick=show(G(soc),'c3+0.65','fadeLeft');
+ box(stick,775,383,1004,280,'#cde8e6',teal,19);
+ for(let j=0;j<4;j++)P.chip(stick,827+j*234,417,{w:198,h:212,color:lp,label:'LPDDR5X',size:32});
+ for(let x of [801,1752])for(let y of [415,630])P.el('circle',{cx:x,cy:y,r:12,fill:'white',stroke:teal,'stroke-width':3},stick);
+ bus(soc,462,773,523,'c3+1.7',6.6,16,14);
+ show(tag(soc,110,774,'128 bits × 9.6 Gb/s ÷ 8 = 153.6 GB/s per module','JEDEC via press · vendor spec · model',38),'c3+2.35');
+ show(tag(soc,110,870,'Up to 9.6 Gb/s “where platform signal integrity allows”','JEDEC via press'),'c3+4.6');
+ const compare=phase('c4','c5-0.4');heading(compare,'Bandwidth per module','c4');
+ const bw=P.bars(compare,{x:490,y:285,w:1020,max:160,ticks:[0,40,80,120,160],unit:'GB/s',rowH:132,barH:68,rows:[
+ {label:'DDR5 RDIMM · 64 bits',value:51.2,color:dd,labelColor:blue,tag:'model',tagCls:'model'},
+ {label:'SOCAMM2 · 128 bits',value:153.6,color:lp,labelColor:teal,tag:'model',tagCls:'model'}]});
+ bw.grid.lastChild.setAttribute('x',1564);bw.grow(tl,0,'c4',1.1);bw.grow(tl,1,'c4+0.85',1.7);
+ const perWire=show(tag(compare,110,727,'GB/s per data wire    ·    SOCAMM2  1.2      RDIMM  0.8      MRDIMM  1.6','model',38),'c4+1.9');hide(perWire,'c4+5.05');
+ const en=show(G(compare),'c4+5.25');tag(en,110,723,'LPDDR5X module  6.5 pJ/bit     ·     DDR5 RDIMM  21.9 pJ/bit','model',39);
+ tag(en,110,797,'16 GB per channel here, below 24–32 GB on 192–256 GB modules','model',31);
+ show(text(compare,110,902,'Replaceable again',39,teal),'c4+7.6');
+ // c5 one package, even with two ranks.
+ const single=phase('c5','c6-0.4');heading(single,'The channel still ends here','c5');
+ P.chip(single,200,405,{w:347,h:267,label:'Processor',size:43,color:lp});bus(single,549,1079,538,'c5+0.25',6,16,12);
+ const pack=show(G(single),'c5+1.2','fadeLeft');box(pack,1080,303,569,470,'#cde8e6',teal,26,4);
+ P.chip(pack,1132,356,{w:465,h:365,label:'LPDDR5X',size:43,color:lp});
+ show(tag(single,110,875,'1 package per channel · up to 2 ranks in it','vendor spec',35),'c5+2.3');
+ show(text(single,1370,873,'No second module',36,teal,'middle'),'c5+4.7');
+ // c6–7 Two limits on one capacity axis. The lighter extensions are alternate configurations.
+ const cap=phase('c6','c8-0.45');heading(cap,'Capacity per processor','c6');
+ const bars=P.bars(cap,{x:475,y:279,w:1110,max:6,ticks:[0,1,2,3,4,5,6],unit:'TB',rowH:159,barH:61,rows:[
+ {label:'8 SOCAMM2 modules',value:1.5,color:lp,labelColor:teal},
+ {label:'DDR5 · 12 channels',value:3,color:dd,labelColor:blue}]});
+ const X=bars.xOf;
+ for(let i=0;i<2;i++){
+  const R=bars.rows[i],a=i?'c7':'c6',base=i?3:1.5,max=i?6:2,b=T(a)+(i?2.15:3.55);
+  show(R.lab,a);bars.grow(tl,i,T(a)+.35,1.45);
+  const ext=box(cap,X(base),R.cy-30,0,60,i?'#cfe0f5':'#cde8e6','none',0);
+  tl.fn(b,1.3,p=>ext.setAttribute('width',(X(max)-X(base))*(1-(1-p)**3)));
+  show(tag(cap,X(max)+13,R.cy+11,max+' TB',i?'model':'press',30),b+.85,'fadeIn');
+  show(tag(cap,475,R.cy+74,i?'12 × 256 GB':'8 × 192 GB','vendor spec',30),T(a)+.65);
+  const tick=path(cap,'M'+X(base)+' '+(R.cy-36)+'v72',i?blue:teal,4);
+  show(tick,b,'fadeIn');hide(R.val,b-.15,.15);
+  show(text(cap,X(base)-15,R.cy+11,base+' TB',30,'white','end'),b,'fadeIn');
+ }
+ const samp=show(tag(cap,896,433,'8 × 256 GB · sampling, March 2026','press',30),'c6+3.4');
+ const rate=show(tag(cap,110,758,'At 1–1.5 TB, up to 1 TB/s instead of 1.2 TB/s','vendor spec',34),'c6+1.5');hide(rate,'c7-0.3');
+ show(tag(cap,890,592,'2 per channel or stacked 512 GB modules','vendor spec · model',30),'c7+2.05');
+ show(tag(cap,110,758,'Two modules per channel run slower','press',34),'c7+0.5');
+ show(tag(cap,110,865,'GB per data wire    ·    SOCAMM2  1.5–2     DDR5  4 with one module, 8 with two','model',33),'c7+2.85');
+ // c8 recurring wire card. The distance row bridges to a board densely filled with traces.
+ const stage=document.querySelector('.stage');
+ const L={key:'lp',slot:1,name:'LPDDR5X',sub:'SOCAMM2 module',color:'--lp',verdict:'Replaceable on a module',
+ cells:['16-wire channels × 8.5–9.6 Gb/s','1 package per channel<br>(up to 2 ranks in it)','mm to a few cm','0.5 V (VDDQ)','153.6 GB/s · 48–256 GB per module','on a module only'],tag:'vendor spec · distance = estimate',tagCls:'vendor'};
+ const card=P.wireCard(stage,{x:80,y:120,cols:[P.wireCard.DDR5,L]});
+ show(card.el,'c8','fadeIn');card.enter(tl,'lp','c8+0.4');card.fill(tl,'lp','c8+1',{step:.53});
+ card.verdict(tl,'lp','c8+4.35');card.mark(tl,'lp',2,'c8+3.05');card.mark(tl,'ddr5',2,'c8+3.05');hide(card.el,'c8+7.1');
+ const board=phase('c8+7.5',narrationEnd-.45);
+ const pcb=box(board,125,225,727,685,'#f6ede4','#ccaa92',24,4);tl.draw(pcb,{at:'c8+7.5',dur:1.6});
+ const ring=P.gddrRing(board,488,566,{size:337,pitch:83,chipL:74,chipD:57,gap:77});
+ show(ring.proc,'c8+7.7','fadeIn');
+ tl.add(ring.chips.map(ch=>ch.g),{at:'c8+8.1',preset:'fadeIn',dur:.54,stagger:.17});
+ ring.flow(tl,'c9',12.4);
+ const ceiling=show(G(board),'c9+0.3');
+ text(ceiling,955,395,'The widest graphics ring today',44);
+ show(tag(ceiling,955,504,'16 GDDR7 chips · 512 bits','vendor spec',35),'c9+1.7');
+ show(tag(ceiling,955,660,'1.8 TB/s','vendor spec',70),'c9+3.45');
+ const q=show(G(board),'c10');
+ text(q,955,791,'How do you fit several times that',42,ink);
+ show(text(q,955,850,'beside one processor?',42,ink),'c10+1.65');
+ // Silent storyboard hold. Counted metadata cells grouped for clarity, not a physical encoding map.
+ const ecc=phase(narrationEnd-.05);heading(ecc,'Where do the check bits go?',narrationEnd-.05);
+ const e=narrationEnd;
+ text(ecc,125,302,'LPDDR5X',41,teal);text(ecc,742,302,'LPDDR6',41,teal);text(ecc,1320,302,'DDR5 RDIMM',41,blue);
+ const lines=P.bus(ecc,{x1:140,x2:598,y1:498,y2:498,n:16,pitch:15,color:lp,width:5});
+ tl.draw(lines.querySelectorAll('line'),{at:e,dur:.58,stagger:.018});
+ P.flow(tl,lines,{at:e+.65,dur:4,rate:1.25,speed:.6,r:6});
+ const burst=G(ecc);
+ for(let k=0;k<288;k++)box(burst,743+k%24*19,384+Math.floor(k/24)*19,16,16,k<256?lp:gold,'none',2);
+ show(burst,e,'fadeIn');
+ const ck=G(ecc);
+ for(let i=0;i<5;i++)box(ck,1321+i*98,406,87,168,i===4?gold:dd,'none',6);
+ show(ck,e,'fadeIn');
+ tag(ecc,125,694,'16 wires · no spares','estimate',31);
+ text(ecc,125,764,'SOCAMM2 protection scheme',31);text(ecc,125,810,'is unpublished',31);
+ tag(ecc,742,694,'12 lanes × 24 beats','press',31);
+ text(ecc,742,764,'32 of 288 bits for checks',31);text(ecc,742,810,'and other metadata',31);
+ tag(ecc,1320,694,'25% extra check bits','vendor spec',31);
+ text(ecc,1320,764,'Can survive a failed chip',31);
+ box(ecc,744,884,28,28,gold,'none',4);text(ecc,788,910,'Check bits or metadata',30);
+};
+</script></body></html>

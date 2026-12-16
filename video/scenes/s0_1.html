@@ -11,7 +11,7 @@
 <body><div class="stage">
   <div class="kicker" id="kick">Four packages, one kind of cell</div>
   <div class="headline" id="head"><span id="h1">One sends out</span> <span id="h2">≈&#8239;<span id="n200">200</span>×</span> <span id="h3">the bytes per second of another</span><span class="tag model" id="h4">model</span></div>
-  <div class="headline" id="head2" style="opacity:0">Same kind of cell, different wires</div>
+  <div class="headline" id="head2" style="opacity:0">Same cell, different wires</div>
   <svg id="s" class="fig" style="left:0;top:0" width="1920" height="1080"></svg>
   <div class="src" id="src">Sources: Micron DDR5 datasheet; Samsung HBM3E page; SK hynix release, 2024; HBM3E announcements summarised in public references</div>
   <div id="progress"></div>
@@ -53,10 +53,13 @@ window.build = function (tl) {
     { fam: 'GDDR7', host: 'graphics card', c: '--gddr' },
     { fam: 'HBM3E', host: 'AI accelerator', c: '--hbmc' },
   ];
+  // Start centred and make room below as the camera opens the packages.
+  const opening=P.g(s);
+  tl.add(opening,{kf:[{transform:'translateY(155px)'},{transform:'translateY(0px)'}],at:'c2-0.3',dur:1.25,ease:'inout'});
   const back = P.g(s, { id: 'back' });                 // zoom cones and connectors: behind the packages and labels
   const cols = [], pk = [], famL = [], hostL = [];
   P.pkgSide.ORDER.forEach((k, i) => {
-    const cg = P.g(s, { class: 'col' });
+    const cg = P.g(opening, { class: 'col' });
     cols.push(cg);
     pk.push(P.pkgSide(cg, k, CX[i], PY));
     famL.push(P.label(cg, CX[i], 534, FAM[i].fam, { anchor: 'middle', size: 36, weight: 700, color: FAM[i].c, halo: true }));
@@ -71,9 +74,11 @@ window.build = function (tl) {
   tl.add('#h3', { preset: 'fadeUp', at: 'c0+3.7', dur: 0.5 });
   tl.add('#h4', { preset: 'fadeIn', at: 'c0+4.3', dur: 0.4 });
   // which one? a dashed frame hops across the four packages
-  const hop = el('rect', { x: CX[0] - 172, y: 226, width: 344, height: 262, rx: 16, fill: 'none', stroke: ink, 'stroke-width': 4, 'stroke-dasharray': '12 9' }, front);
-  const hop0 = T('c0+4.7'), hopDt = 0.42;
-  tl.fn(0, 1e6, (p, t) => { const k = Math.max(0, Math.min(3, Math.floor((t - hop0) / hopDt))); hop.setAttribute('x', CX[k] - 172); });
+  const hop = el('rect', { x: CX[0] - 172, y: 226, width: 344, height: 262, rx: 16, fill: 'none', stroke: ink, 'stroke-width': 4, 'stroke-dasharray': '12 9' }, opening);
+  const hop0 = T('c0+4.5'), hopDt = 0.5;
+  tl.fn(0, 1e6, (p, t) => { const u = Math.max(0, Math.min(3, (t-hop0)/hopDt)), k = Math.floor(u);
+    const f=smooth((u-k-.28)/.72);
+    hop.setAttribute('x', CX[k] + (CX[Math.min(k+1,3)] - CX[k]) * f - 172); });
   tl.add(hop, { preset: 'fadeIn', at: hop0, dur: 0.15 });
   fadeOut(hop, hop0 + 4 * hopDt - 0.1, 0.25);
 

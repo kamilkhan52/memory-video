@@ -58,3 +58,9 @@ svg .mono { font-family: 'IBM Plex Mono', monospace; }
 #progress { position: absolute; left: 0; bottom: 0; height: 6px; width: 1920px; background: var(--kicker); opacity: .35;
   transform-origin: left; transform: scaleX(0); }
 .origin-bottom { transform-origin: 50% 100%; } .origin-left { transform-origin: 0% 50%; } .origin-center { transform-origin: 50% 50%; }
+
+/* Chapter breaks share the main type scale and an animated wiring motif. */
+.actno { position:absolute; left:110px; top:333px; font-size:40px; font-weight:600;
+  letter-spacing:4px; color:var(--act); }
+.acttitle { position:absolute; left:110px; right:110px; top:408px; font:600 84px/1.1 'Source Serif 4',serif; color:var(--ink); }
+.stage[data-act="5"] .actno { color:#945810; }

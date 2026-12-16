@@ -1,0 +1,256 @@
+<!doctype html><html><head><meta charset="utf-8"><title>The stack</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>
+.fig{inset:0}.kicker{color:var(--hbmc)}.src{left:70px;right:70px;color:#62625e;font-size:30px;text-align:center;line-height:1.14;bottom:21px}
+.stage .wcard .wc-cell{padding-top:5px;padding-bottom:5px;line-height:1.15}
+.stage .wcard .wc-val .tag{padding:1px 9px;margin-left:6px}
+</style></head><body><div class="stage"><div class="kicker">The stack</div>
+<svg id="s" class="fig" width="1920" height="1080"></svg>
+<div class="src">Sources: ServeTheHome on SK hynix at Hot Chips 2026; JEDEC HBM3 release; Synopsys HBM3 bulletin;<br>Samsung ISSCC HBM3E paper via press; NVIDIA Blackwell Ultra blog and DGX B200 and GB200 NVL72 pages;<br>Micron at Hot Chips 2026 via Tom's Hardware</div>
+<div id="progress"></div></div>
+<script src="../lib/anim.js"></script><script src="../lib/parts.js"></script><script>
+// c0 assembly, c1 base, c2 channels, c3 answering dies, c4 turn-taking, c5 package totals,
+// c6 opening reprise, c7 wires, c8 rate, c9 two per-die comparisons, c10 card, c11 job.
+window.CUES=window.CUES&&window.CUES.length?window.CUES:[.6,8.75,13.2,25.05,33.35,41.8,53.65,55.9,64.5,72.1,83.3,92.1];
+window.DUR=window.DUR||102.65;
+window.build=tl=>{
+ const s=document.querySelector('#s'),G=P.g,T=tl.T,H=P.col('--hbmc'),D=P.col('--ddr'),I=P.col('--ink'),A=P.col('--amber');
+ const show=(e,at,dur=.55,preset='fadeUp')=>tl.add(e,{at,dur,preset});
+ const hide=(e,at,dur=.4)=>tl.add(e,{at,dur,preset:'fadeOut',fill:'forwards'});
+ const box=(g,x,y,width,height,fill,rx=5)=>P.el('rect',{x,y,width,height,fill,rx},g);
+ const mid=(g,x,y,msg,size=38,color=I)=>P.label(g,x,y,msg,{size,color,weight:600,anchor:'middle'});
+ const head=(g,msg,at)=>{const e=P.label(g,110,200,msg,{size:53,weight:600});e.style.fontFamily='"Source Serif 4",serif';show(e,at);return e};
+ const tag=(g,x,y,msg,src,at,size=38,cls='vendor',color=I)=>{const e=P.labelTag(g,x,y,msg,src,{size,weight:600,tag:cls,color});show(e,at);return e};
+ const path=(g,d,stroke=I,width=3)=>P.el('path',{d,stroke,'stroke-width':width,fill:'none','stroke-linejoin':'round'},g);
+ const ease=p=>p*p*(3-2*p);
+ const clamp=p=>Math.min(1,Math.max(0,p));
+ function beam(g,x,y,w,h,fill,at,dur){
+  const b=box(g,x,y,w,h,fill,1);b.style.transformBox='fill-box';b.style.transformOrigin='left center';show(b,at,dur,'growX');return b;
+ }
+ // A core-only callout and a base-only callout, each anchored to its own silicon.
+ const assembly=G(s),pkg=P.pkgSide(assembly,'hbm3e',582,290,{w:800,h:465,dies:12}).openNow();
+ const top=head(assembly,'Thinned memory dies on a logic base','c0-0.4');
+ show(pkg.under,'c0-0.3');show(pkg.shell,'c0+3.8',.7,'fadeIn');
+ pkg.dies.forEach((e,i)=>tl.add(e,{at:T('c0')+.31*i,dur:.78,ease:'inout',kf:[{opacity:0,transform:'translateY(-170px)'},{opacity:1,transform:'translateY(0px)'}]}));
+ for(const l of pkg.tsv.children){l.setAttribute('stroke',A);l.setAttribute('stroke-width',8)}
+ tl.draw([...pkg.tsv.children],{at:'c0+4.4',dur:1.25,stagger:.19});
+ const via=G(assembly);show(via,'c0+5.25');hide(via,'c1-0.25');
+ mid(via,1394,452,'> 20,000 TSVs',58,H);
+ P.labelTag(via,1394,535,'in one HBM4 part','press',{size:39,anchor:'middle',tag:'press'});
+ tl.draw(path(via,'M885 479 H1110'),{at:'c0+5.5',dur:.5});
+ hide(top,'c1-0.45');
+ const call=G(assembly);
+ tl.draw(path(call,'M982 743 H1090 V697 H1150'),{at:'c1',dur:.65});
+ show(P.label(call,1172,710,'Base die',{size:43,weight:600}),'c1+.35');
+ show(P.label(call,1172,771,'Interface, test and repair',{size:36}),'c1+1.15');
+ tl.draw(path(call,'M961 420 H1130'),{at:'c1+1.65',dur:.6});
+ tag(call,1150,416,'HBM3 · on-die ECC','JEDEC','c1+1.75',39,'jedec',H);
+ show(P.label(call,1150,479,'Real-time error reporting',{size:36}),'c1+1.95');
+ hide(assembly,'c2-0.45');
+ // Each column is a full channel. Fan out one pair of half-width data paths.
+ const split=G(s);
+ tag(split,110,202,'HBM3 · 1,024 data wires → 16 channels','JEDEC','c2',44,'jedec');
+ const all=G(split);
+ for(let i=0;i<16;i++){
+   const ch=G(all),x=151+i*102;
+   box(ch,x,295,86,130,i===7?H:'#e8cfe1',7);
+   for(let k=0;k<2;k++){
+     box(ch,x+7+39*k,307,33,105,i===7?'#f9eaf5':H,3);
+     for(let j=0;j<32;j++)box(ch,x+7+39*k+j,425,.65,51,H,0);
+   }
+   show(ch,T('c2')+.75+i*.137,.5,'fadeDown');
+ }
+ const zoom=G(split);
+ tl.draw(path(zoom,'M872 480 L378 575 M945 480 L1174 575',H,3),{at:'c2+3.45',dur:.8});
+ const halves=G(zoom);
+ for(let i=0;i<2;i++){
+   const x=375+i*413;
+   box(halves,x,578,375,108,H);
+   mid(halves,x+188,646,'32 data wires',36,'white');
+ }
+ show(halves,'c2+4.1');
+ tag(zoom,365,767,'Two pseudo-channels','JEDEC','c2+4.65',35,'jedec');
+ tl.draw(path(zoom,'M562 688 V707 H976 V688 M770 707 V730',I),{at:'c2+5.25',dur:.8});
+ show(mid(zoom,773,842,'Shared command wires',36),'c2+5.7');
+ const brick=P.atomBrick(split,1506,496,{cell:11,gap:1,wires:32,beats:8,color:H});
+ show(brick.g,'c2+6.6',.6,'fadeIn');
+ const feed=P.bus(split,{x1:1163,x2:1503,y1:636,y2:688,n:32,pitch:2.7,width:1.25,color:H});
+ show(feed,'c2+6.65',.55,'fadeIn');
+ P.flow(tl,feed,{at:'c2+6.85',dur:3.7,rate:3,speed:1.45,stagger:false,color:I,r:1.2});
+ tl.fn('c2+7.4',2.9,p=>brick.fill(Math.floor(8*p)));
+ tag(split,1050,924,'32 bits × 8 beats = 32 B','JEDEC; vendor spec','c2+8.2',34);
+ hide(split,'c3-0.4');
+ // Plan view, exploded into separate die faces. The second set reuses every route.
+ const sets=G(s);
+ const t1=tag(sets,110,194,'4 dies side by side · 256 wires each','press; model','c3',42,'model');
+ const maker=P.label(sets,112,258,"One maker’s HBM3 / HBM3E",{size:34,color:'--muted'});
+ show(maker,'c3');hide(t1,'c3+4.2');hide(maker,'c3+4.2');
+ const t2=tag(sets,110,192,'Per die · 4 channels = 8 halves × 32 wires','press; paper via press; model','c3+4.65',39,'model');
+ const own=P.label(sets,110,253,'Each half has its own banks',{size:36});
+ show(own,'c3+5.25');hide(t2,'c4-0.4');hide(own,'c4-0.4');
+ const titleSet=head(sets,'Another set takes turns on the same wires','c4');
+ const lower=G(sets),upper=G(sets),busG=G(sets);
+ for(let i=0;i<4;i++){
+   const x=157+i*408;
+   for(const [j,parent] of [lower,upper].entries()){
+     const g=G(parent),y=j?265:512;
+     box(g,x,y,380,160,H,10);
+     for(let ch=0;ch<4;ch++){
+       const cx=x+10+91*ch;
+       box(g,cx,y+10,86,140,'#762260',4);
+       for(let h=0;h<2;h++){
+         const hx=cx+5+40*h;
+         const banks=G(g);
+         box(banks,hx,y+17,36,126,'#f1dfea',2);
+         for(let b=0;b<4;b++)box(banks,hx+5,y+24+b*30,26,21,H,2);
+         if(!j)show(banks,T('c3')+3.75+i*.16+ch*.21+h*.1,.55,'fadeIn');
+       }
+       if(j)path(busG,`M${cx+43} 425 V512`,H,5);
+       if(j)continue;
+       const band=P.bus(busG,{x1:cx+43,x2:cx+43,y1:672,y2:814,n:8,pitch:9,color:H,width:3});
+       P.flow(tl,band,{at:'c3+2.45',dur:15,rate:1.6,speed:1.6,stagger:false,r:4,color:I});
+
+     }
+     show(g,T(j?'c4+0.35':'c3+0.4')+i*.34,.62,'fadeDown');
+   }
+ }
+ const bridges=[...busG.querySelectorAll(':scope > path')];
+ tl.draw(bridges,{at:'c4+1.75',dur:.6,stagger:.04});
+ show(busG,'c3+1.9',.6,'fadeIn');
+ const base=G(sets);
+ box(base,143,814,1630,77,'#596273');mid(base,958,866,'Base die',38,'white');show(base,'c3+1.85');
+ tl.fn('c4+2.35',5.4,(p,t)=>{
+    const active=clamp(p*10)*(.5+.5*Math.cos(4*Math.PI*p));
+    lower.style.opacity=1-.65*active;
+    upper.style.opacity=1-.65*(1-active)*clamp(p*10);
+ });
+ hide(titleSet,'c4+4.95');
+ head(sets,'More capacity, same bandwidth','c4+5.4');
+ hide(sets,'c5-0.42');
+ // Eight stacks, same terminals. Physical strips extend by four dies without changing the bus.
+ const totals=G(s);
+ tag(totals,110,190,'8 stacks · 8,192 data wires','vendor spec; model','c5',44,'model');
+ for(let i=0;i<8;i++){
+   const x=230+208*i,b=G(totals);
+   const p=P.pkgSide(b,'hbm3e',x,257,{w:181,h:300,dies:12}).openNow();
+   p.shell.remove();p.tsv.remove();
+   show(b,T('c5')+.28+i*.19,.58,'fadeDown');
+   p.dies.slice(8).forEach((d,j)=>show(d,T('c5+6.3')+.12*i+.21*j,.55,'fadeDown'));
+   const wires=P.bus(b,{x1:x,x2:x,y1:565,y2:608,n:14,pitch:11,width:3,color:H});
+   P.flow(tl,wires,{at:'c5+2',dur:10,speed:1.5,rate:1.5,r:3,stagger:false,color:I});
+ }
+ const charts=[];
+ for(let i=0;i<2;i++){
+   const g=G(totals),x=130+855*i,y=753,w=583;
+   const max=i?10:300;
+   const label=mid(g,x+286,708,i?'Package bandwidth':'Stack capacity in the package',35);
+   const b=P.bars(g,{x,y,w,max,ticks:i?[0,2,4,6,8,10]:[0,100,200,300],rowH:72,barH:45,unit:i?'TB/s':'GB',rows:[{label:'',value:i?8:192,color:i?I:H}]});
+   b.grid.lastChild.setAttribute('x',x+w+48);
+   const pill=P.tag(g,x+156,931,'vendor spec; model',{cls:'model'});
+   show(g,i?'c5+3.1':'c5+1.8',.55,'fadeIn');
+   b.grow(tl,0,i?'c5+3.1':'c5+2.2',1.3);
+   charts.push(b);
+ }
+ const cap=charts[0],C=cap.rows[0];
+ tl.fn('c5+6.3',2.4,(p,t)=>{
+   if(t<T('c5+6.3'))return;
+   let v=192+96*ease(p);C.bar.setAttribute('width',cap.xOf(v)-cap.xOf(0));C.val.setAttribute('x',cap.xOf(v)+12);C.val.textContent=Math.round(v);
+ });
+ const old=tag(totals,1060,190,'8-high','vendor spec','c5+1.55',42);
+ hide(old,'c5+6.3');
+ tag(totals,1060,190,'12-high','vendor spec','c5+6.8',42);
+ hide(totals,'c6-0.4');
+ // Reprise of 0.1: same 0–1,250 GB/s axis, a dot per actual data wire.
+ const compare=G(s),dots=G(compare),axis=G(compare);
+ const reset=head(compare,'Where the bandwidth comes from','c6');hide(reset,'c7+4.9');
+ const xOf=v=>200+1.2*v;
+ for(let v=0;v<=1250;v+=250){
+   path(axis,`M${xOf(v)} 646 V855`,v?'#dddcd5':I,v?2:3);
+   mid(axis,xOf(v),898,v.toLocaleString('en-US'),30,'#595b63');
+ }
+ path(axis,'M200 855 H1700');mid(axis,1800,896,'GB/s',31);
+ show(axis,'c6+0.5',.6,'fadeIn');
+ const d=P.pkgSide(compare,'ddr5',448,343,{w:310,h:116}).openNow();
+ const h=P.pkgSide(compare,'hbm3e',1010,290,{w:355,h:214,dies:12}).openNow();
+ show(d.g,'c6+0.4');show(h.g,'c6+1.04');
+ const pins=G(dots);
+ for(let i=0;i<8;i++)P.el('circle',{cx:648+i*12,cy:409,r:4.5,fill:D},pins);
+ show(pins,'c7+0.2',.55,'fadeIn');
+ const groups=[];
+ for(let i=0;i<16;i++){
+   const g=G(dots);groups.push(g);
+   for(let j=0;j<64;j++)P.el('circle',{cx:1275+(i%4)*104+(j%8)*12,cy:245+Math.floor(i/4)*88+Math.floor(j/8)*10,r:3.8,fill:H},g);
+   show(g,T('c7+2.45')+.12*i,.38,'fadeIn');
+ }
+ tag(compare,200,622,'DDR5 chip · 8 wires × 6.4 Gb/s','model on vendor spec','c7',32,'model',D);
+ beam(compare,200,655,7.68,42,D,'c7+1.1',.7);
+ show(P.label(compare,233,687,'6.4 GB/s',{size:31,weight:600,mono:true}),'c7+1.4');
+ tag(compare,200,761,'HBM3E stack · 1,024 wires × 9.2–9.8 Gb/s','vendor spec; 9.8 via secondary; model','c7+2.65',32,'vendor',H);
+ beam(compare,200,781,1416,48,H,'c7+3.3',2.45);
+ const tail=box(compare,1616,781,84,48,'#e8cfe1',0);tail.setAttribute('stroke',H);tail.setAttribute('stroke-dasharray','8 6');tail.setAttribute('stroke-width',3);
+ show(tail,'c7+5.5',.45,'fadeIn');
+ show(P.label(compare,1598,816,'1.18–1.25 TB/s',{size:32,weight:600,mono:true,color:'white',anchor:'end'}),'c7+5.8',.5,'fadeIn');
+ const count=tag(compare,110,190,'128× the data wires','model','c7+5.35',47,'model');
+ hide(count,'c8+0.36');
+ const factor=tag(compare,110,190,'128× the wires × 1.44–1.53× the rate of a DDR5-6400 pin','model','c8+0.85',41,'model');
+ const product=tag(compare,1420,190,'≈ 184–196×','model','c8+4.8',36,'model');
+ // Same slow-motion clock, fixed delay per complete signal cycle.
+ tl.fn('c8',7.6,(p,t)=>{
+   const u=t-T('c8');
+   const strength=clamp(u*2)*clamp((7.6-u)*2);
+   pins.style.opacity=1-strength*.55*(1-Math.cos(u*2*Math.PI))*.5;
+   dots.querySelectorAll('.rate').forEach(e=>e.style.opacity=1-strength*.55*(1-Math.cos(u*3*Math.PI))*.5);
+ });
+ for(const e of groups)e.classList.add('rate');
+ hide(compare,'c9-0.48');
+ // Per-die bases. Show one die's quarter of the pins, then account for time sharing.
+ const per=G(s);
+ head(per,'Compared with one DDR5 chip','c9');
+ const one=P.pkgSide(per,'hbm3e',442,323,{w:556,h:490,dies:12}).openNow();
+ show(one.g,'c9',.7,'fadeIn');
+ const active=G(per),avg=G(per);
+ tag(active,845,390,'Per answering die · 256 wires vs 8','model','c9+0.72',39,'model');
+ tag(active,845,489,'≈ 39–49×','model','c9+1.42',53,'model',H);
+ tag(avg,845,653,'Per die of a 12-high stack','model','c9+2.9',39,'model');
+ tag(avg,845,755,'≈ 13–16×','model','c9+3.58',53,'model',H);
+ tl.fn('c9',10.3,(p,t)=>{
+   const u=t-T('c9'),focus=clamp(u/.65)*(1-clamp((u-7.4)/.8));
+   const selected=4*Math.floor(Math.max(0,u-2.3)/1.6)%12;
+   one.dies.forEach((d,i)=>{
+      const part=clamp((u-2.3)/.65),lit=i===selected?1:i>selected&&i<selected+4?part:0;
+      d.style.opacity=1-.78*focus*(1-lit);
+   });
+ });
+ const note=mid(per,950,916,'The same wires serve every set.',37);
+ show(note,'c9+7.25');
+ hide(per,'c10-0.48');
+ // Reference card. Keep supply and signalling swing distinct.
+ const hb={key:'hbm',name:'HBM3E',sub:'one stack',color:'--hbmc',verdict:'20–24× the GB/s · bonded',
+   cells:['1,024 × 7.8–9.8 Gb/s','2–3 dies (8- to 12-high)<br>Sets of 4 take turns<br>HBM4 16-high, sampling 2026<span class="tag">press</span>','A few mm on silicon',
+   '<strong style="font-size:36px;color:var(--hbmc)">Signal swing only 0.4 V</strong><br>VDDQ 1.1 V<span class="tag">paper via press; JEDEC</span>',
+   '1.0–1.25 TB/s · 24–36 GB per stack','No · bonded'],tag:'vendor spec; model; distance: estimate'};
+ const card=P.wireCard(document.querySelector('.stage'),{x:80,y:122,colW:710,rows:['wires × rate','per wire','distance','I/O supply','GB/s and GB','serviceable'],cols:[P.wireCard.DDR5,hb]});
+ show([card.el.querySelector('.wc-labels'),card.cols.ddr5.wrap],'c10',.55,'fadeIn');
+ card.enter(tl,'hbm','c10+0.3');card.fill(tl,'hbm','c10+0.7',{rows:[0,1,2,3],step:.32,tag:false});card.fillTag(tl,'hbm','c10+0.85');
+ card.fillRow(tl,'hbm',4,'c10+2.65');card.verdict(tl,'hbm','c10+3.08');
+ for(const key of ['hbm','ddr5'])card.mark(tl,key,4,'c10+2.6',{until:'c10+5.55'});
+ card.fillRow(tl,'hbm',5,'c10+5.85');card.mark(tl,'hbm',5,'c10+6.24');
+ hide(card.el,'c11-0.45');
+ // Same weights and clock as the preceding job shots. Integrate the cubic ramp for smooth sweeps.
+ const final=G(s);
+ const J=P.job(final,110,475,{counter:{w:623,max:120,ticks:[0,30,60,90,120],color:H},cap:288});
+ J.fits.capLabel('288 GB','vendor spec','vendor');
+ const ref=J.counter.ref(8.7,P.JOB_REF.label,{anchor:'start',color:'#5f626a'});
+ show(final,'c11',.6,'fadeIn');
+ tag(final,110,199,'8 TB/s · 288 GB','vendor spec','c11+0.2',45);
+ tag(final,110,355,'70.6 GB of weights','model','c11+1.6',36,'model');
+ tag(final,930,793,'≈ 13× the DDR5 socket','model','c11+7.24',40,'model',H);
+ const begin=T('c11+2.7'),dur=3.1;
+ tl.fn(0,1e6,(p,t)=>{
+   const u=Math.max(0,t-begin),z=clamp(u/dur),rate=113*(1-(1-z)**3);
+   const area=dur*(z+((1-z)**4-1)/4)+Math.max(0,u-dur);
+   J.counter.set(rate).tag('model');
+   J.sweep(u>0?(113*area/(8.7*2.4))%1:null);
+ });
+};
+</script></body></html>

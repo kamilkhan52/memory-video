@@ -1,0 +1,149 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Several rungs at once</title>
+<link rel="stylesheet" href="../lib/video.css">
+<style>.src{left:80px;right:80px;color:#656560}.title{font-family:'Source Serif 4',serif}</style></head>
+<body><div class="stage"><div class="kicker">Several rungs at once</div>
+<svg class="fig" id="s" width="1920" height="1080" style="left:0;top:0"></svg>
+<div class="src">Sources: NVIDIA GB300 NVL72 and LPX pages; NVIDIA Dynamo docs; ServeTheHome on AMD MI400; Seagate Nytro 5550<br>datasheet; StorageReview and The Register, 2026; Microsoft Azure blogs</div><div id="progress"></div></div>
+<script src="../lib/anim.js"></script><script src="../lib/parts.js"></script><script>
+window.CUES=window.CUES.length?window.CUES:[.6,5.7,13.45,20.3,24.9,30.35,38.25,46.8,56.7];
+window.DUR=67;
+window.build=tl=>{
+ const s=document.querySelector('#s'),T=tl.T, blue=P.col('--ddr'),purple=P.col('--sram'),magenta=P.col('--hbmc'),ink=P.col('--ink');
+ const enter=(e,at,dur=.55,preset='fadeUp')=>tl.add(e,{at,dur,preset});
+ const exit=(e,at,dur=.4)=>tl.add(e,{at,dur,preset:'fadeOut',fill:'forwards'});
+ const box=(g,x,y,width,height,fill,rx=5,stroke='none',sw=3)=>P.el('rect',{x,y,width,height,fill,rx,stroke,'stroke-width':sw},g);
+ const txt=(g,x,y,str,size=38,anchor='start',color=ink)=>P.label(g,x,y,str,{size,anchor,color,weight:600});
+ const tag=(g,x,y,str,source='paper',size=38)=>P.labelTag(g,x,y,str,source,{size,tag:source==='vendor spec'?'vendor':source==='estimate'||source==='analyst estimate'?'est':source});
+ const title=(g,str,at)=>{const h=P.label(g,110,202,str,{size:57,weight:600,cls:'title'});enter(h,at);return h};
+ const grow=(e,at,dur)=>{const w=+e.getAttribute('width');tl.fn(at,dur,p=>e.setAttribute('width',w*p*p*(3-2*p)))};
+ const teal=P.col('--lp'),gold=P.col('--cxl'),smooth=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
+ const path=(g,d,stroke=ink,sw=4)=>P.el('path',{d,fill:'none',stroke,'stroke-width':sw,'stroke-linecap':'round','stroke-linejoin':'round'},g);
+ // c0 the ladder folds onto its side. CXL is optional, outside this rack's quoted totals.
+ const tiers=P.g(s);enter(tiers,0,.42,'fadeIn');exit(tiers,'c1-.37');
+ title(tiers,'The memory tiers of a machine','c0+1.16');
+ const rails=P.g(tiers);
+ for(let y of [455,600])box(rails,120,y-4,1680,8,ink,4);
+ for(const [i,f] of ['--sram','--hbmc','--lp','--cxl','--cxl'].entries()){
+   const x=272+i*343,c=P.col(f),g=P.g(tiers);
+   const rung=box(rails,x-13,459,26,137,c,3);
+   if(i===3){rung.setAttribute('fill','white');rung.setAttribute('stroke',c);rung.setAttribute('stroke-width',4);rung.setAttribute('stroke-dasharray','9 6')}
+   if(i===4){
+     box(g,x-116,288,232,100,'#fff4dd',11,gold,5);
+     for(let j=0;j<4;j++)box(g,x-96+50*j,309,41,57,ink,4);
+   }else P.exitGlyph(g,x-[75,82,76,150][i],340,['sram','stack','private','serial'][i],{colors:[f]});
+   txt(g,x,696,['SRAM','HBM','LPDDR','(CXL)','Flash'][i],40,'middle');
+   if(i===3)txt(g,x,749,'optional',31,'middle','#656560');
+   enter(g,'c0+'+(1.07+i*.45),.6,'fadeIn');
+ }
+ rails.style.transformOrigin='960px 527px';
+ tl.add(rails,{at:'c0-.55',dur:1.68,ease:'inout',kf:[{transform:'rotate(-90deg) scale(.385)'},{transform:'rotate(0) scale(1)'}]});
+ // c1–5 the equal-width tanks encode capacity by height. The ribbon width encodes TB/s.
+ function tank(parent,i,late=false){
+   const g=P.g(parent),x=174+881*i,c=i?teal:magenta,name=i?'LPDDR5X':'HBM3E',cap=i?17:20,rate=i?14:576;
+   const h=cap*17,base=694,y=base-h,w=362,pipe=rate*.25,mid=593,at=i?'c2':'c1';
+   const rim=box(g,x-4,y-4,w+8,h+8,'white',10,ink,5);
+   const fill=box(g,x,y,w,h,c,6);
+   const label=txt(g,x+w/2,305,name,43,'middle');
+   const conduit=P.g(g);
+   box(conduit,x+w+3,mid-pipe/2,290,pipe,c,0);
+   const waves=[];
+   for(let j=0;j<3;j++)waves.push(box(conduit,x+w+3,mid-pipe/2,16,pipe,'#ffffff',0));
+   const start=late?T('c8'):T(at)+2.5;
+   tl.fn(0,1e6,(_,t)=>{
+     waves.forEach((q,j)=>{const u=((t-start)/1.95+j/3+100)%1;
+       q.setAttribute('x',x+w+3+274*u);q.setAttribute('opacity',.73*Math.min(1,u*12,(1-u)*12))});
+     const u=late?1:smooth((t-T(at)-.72)/1.75);
+     fill.setAttribute('y',base-u*h);fill.setAttribute('height',u*h);
+   });
+   if(!late){
+     enter(g,at,.65,'fadeLeft');
+     enter(conduit,i?'c2+2.65':'c1+3.15',1.08,'fadeIn');
+   }
+   const read=box(g,x+2,y,w-4,h,'white',4);
+   read.setAttribute('opacity',0);
+   return {g,conduit,x,y,c,cap,rate,h,w,base,read,fill,label};
+ }
+ const tanks=P.g(s),pair=[tank(tanks,0),tank(tanks,1)];
+ exit(tanks,'c6-.4');
+ const hdr=title(tanks,'One AI rack','c1');exit(hdr,'c3-.27');
+ const contrast=title(tanks,'Similar capacity, different bandwidth','c3');exit(contrast,'c4-.3');
+ pair.forEach(({g,x,y,h,read,conduit,cap,rate,c,w},i)=>{
+   const capG=tag(g,x+12,795,cap+' TB','vendor spec',38);
+   enter(capG,i?'c2+.85':'c1+1.05');exit(capG,'c4-.27');
+   const rateG=tag(g,x-8,888,(i?'':'Up to ')+rate+' TB/s','vendor spec',41);
+   enter(rateG,i?'c2+3.35':'c1+4.12');exit(rateG,'c4-.27');
+   const guide=P.g(g);
+   const xg=x+w+319,p=rate*.25;
+   path(guide,'M'+xg+' '+(593-p/2)+' h18 m-9 0 v'+p+' m-9 0 h18',ink,3);
+   enter(guide,'c3+1.52',.65,'fadeIn');exit(guide,'c4-.3');
+   exit(conduit,'c4+1.7');
+   const watch=P.stopwatch(g,x+569,531,{r:104,max:2,minor:.125,major:.5,color:c,unit:'s'});
+   enter(watch.g,'c4+'+(2.3+i*.45),.85,'fadeIn');
+   // Both timers start together, 0.2 seconds of rack time per second on screen.
+   const value=cap/rate;
+   tl.fn(0,1e6,(_,t)=>{
+     const seconds=Math.max(0,(t-T('c5+.35'))/5),u=Math.min(1,seconds/value);
+     watch.set(Math.min(seconds,value));
+     read.setAttribute('opacity',.36);read.setAttribute('height',u*h);
+   });
+   const eq=tag(g,x-36,837,cap+' TB ÷ '+rate+' TB/s ≈ '+(i?'1.2':'0.035')+' s','model',36);
+   enter(eq,i?'c5+5.66':'c5+.75');
+ });
+ const job=tag(tanks,110,200,'70.6 GB ÷ bandwidth = time per token','model',43);
+ enter(job,'c4');exit(job,'c4+2.8');
+ title(tanks,'One read of each tank','c4+3.15');
+ // c6–7 a working set can overflow outwards, from GPU to host to an SSD.
+ const flow=P.g(s);enter(flow,'c6');exit(flow,'c8-.32');
+ const working=title(flow,'Conversation memory','c6');exit(working,'c7-.3');
+ const devices=P.g(flow);
+ for(let i=0;i<3;i++){
+   const x=159+i*615,c=[magenta,teal,gold][i],g=P.g(devices);
+   box(g,x,335,360,246,'white',12,c,6);
+   txt(g,x+180,296,['GPU HBM','CPU memory','Local SSD'][i],36,'middle');
+   if(!i){
+     box(g,x+16,464,328,100,c,5);txt(g,x+180,527,'Model',36,'middle','white');
+   }
+   for(let j=0;j<[2,4,4][i];j++){
+     const block=box(g,x+16,351+j*54,328,42,c,4);
+     block.setAttribute('fill-opacity',.72);
+     enter(block,'c6+'+([1,4.2,6.1][i]+j*.23),.44,'fadeIn');
+   }
+   enter(g,'c6+'+[0,2.8,5.05][i],.65,'fadeLeft');
+   if(i){
+     const link=P.g(devices),wire=path(link,'M'+(x-253)+' 457 h243',ink,5);
+     path(link,'M'+(x-29)+' 437 l19 20 -19 20',ink,5);
+     enter(link,'c6+'+(i===1?3.11:5.24),.57,'fadeIn');
+     const token=box(link,x-252,439,41,36,c,5);
+     tl.fn(0,1e6,(_,t)=>{
+       const a=t-T(i===1?'c6+3.25':'c6+5.36'),u=(a/1.34+100)%1;
+       token.setAttribute('opacity',a>0&&t<T('c7')?Math.sin(Math.PI*u):0);token.setAttribute('x',x-246+192*u);
+     });
+   }
+ }
+ const vendor=P.tag(flow,693,190,'vendor spec',{cls:'vendor'});enter(vendor,'c6+.35');exit(vendor,'c7-.3');
+ title(flow,'Flash trades response time for capacity','c7');
+ const timings=P.g(flow);
+ enter(tag(timings,133,733,'DRAM load ≈ 114 ns','paper',36),'c7+.1');
+ enter(tag(timings,950,733,'SSD random read ≈ 75 µs','vendor spec',36),'c7+.5');
+ enter(tag(timings,481,862,'75 µs ÷ 114 ns ≈ 660×','model',44),'c7+2');
+ exit(timings,'c7+4.84');
+ enter(txt(flow,960,752,'Every write wears the flash.',48,'middle'),'c7+5.24');
+ enter(txt(flow,960,845,'Write once, read later.',41,'middle'),'c7+7.13');
+ // c8 reprise both tanks. The pipes lead, then matching conversation blocks settle in both.
+ const close=P.g(s);enter(close,'c8');
+ const speed=title(close,'Bandwidth sets the speed of each conversation','c8');exit(speed,'c8+3.7');
+ title(close,'Capacity sets how many conversations fit','c8+4.1');
+ for(let i=0;i<2;i++){
+   const {g,x,y,w,h,conduit}=tank(close,i,true);
+   const rows=P.g(g);
+   for(let j=0;j<4;j++){
+     const r=box(rows,x+18,baseY(j),w-36,49,'white',6);r.setAttribute('fill-opacity',.83);
+     enter(r,'c8+'+(4.3+i*.34+j*.58),.68,'fadeUp');
+   }
+   function baseY(j){return 625-j*64}
+   tl.add(conduit,{at:'c8+4.1',dur:.85,preset:'dim',fill:'forwards'});
+ }
+ enter(tag(close,318,850,'Bandwidth → speed per conversation','model',37),'c8+1.1');
+ enter(tag(close,318,923,'Capacity → conversations held at once','model',37),'c8+5.1');
+};
+</script></body></html>

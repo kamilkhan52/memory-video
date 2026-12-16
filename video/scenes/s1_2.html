@@ -24,8 +24,8 @@
  *  c6 every family: 45-60 ns before the next row (tRC)    c7 "Same kind of cell, rows that open at about the same speed"
  * Phases: A (c0-c3) sensing array + bitline-voltage trace -> bank tiles on a die; B (c4-c6) stopwatches, pin-rate dial,
  * tRCD bars; C (c6-end) tRC bars, closing headline. Everything is drawn in one SVG (#s) with absolute coordinates. */
-window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 10.0, 16.8, 25.35, 31.75, 39.75, 46.1, 54.95];
-window.DUR = window.DUR || 61.3;
+window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 10.0, 16.8, 25.35, 32.7, 40.7, 47.05, 57.15];
+window.DUR = window.DUR || 63.5;
 
 window.build = function (tl) {
   const T = tl.T, s = document.getElementById('s'), col = P.col, el = P.el;
@@ -252,13 +252,22 @@ window.build = function (tl) {
   el('rect', { x: rc.xOf(45), y: 370, width: rc.xOf(60) - rc.xOf(45), height: rc.axisY - 370, fill: '#f2f1ea' }, band);
   [45, 60].forEach((v) => el('line', { x1: rc.xOf(v), y1: 370, x2: rc.xOf(v), y2: rc.axisY, stroke: col('--grey'), 'stroke-width': 3, 'stroke-dasharray': '10 8' }, band));
   rc.g.insertBefore(band, rc.g.firstChild);
-  tl.add(rc.g.querySelector('.barsaxis'), { preset: 'fadeIn', at: 'c6+2.1', dur: 0.5 });
-  tl.add(rc.g.querySelector('.barstitle'), { preset: 'fadeUp', at: 'c6+2.1', dur: 0.5 });
+  tl.add(rc.g.querySelector('.barsaxis'), { preset: 'fadeIn', at: 'c6+1.73', dur: 0.5 });
+  tl.add(rc.g.querySelector('.barstitle'), { preset: 'fadeUp', at: 'c6+1.73', dur: 0.5 });
   tl.add(rc.rows.map((r) => r.lab), { preset: 'fadeIn', at: 'c6+2.3', dur: 0.4, stagger: 0.1 });
-  [0, 1, 2, 3, 4].forEach((i) => rc.grow(tl, i, T('c6+2.5') + i * 0.3, 1.0));
-  tl.add(rc.rows[3].lab, { kf: [{ fontSize: '30px' }, { fontSize: '36px' }, { fontSize: '30px' }], at: 'c6+4.1', dur: 0.8 });
-  tl.add(band, { kf: [{ opacity: 0 }, { opacity: 1 }], at: 'c6+5.2', dur: 0.6 });
+  [0, 1, 2, 3, 4].forEach((i) => rc.grow(tl, i, T('c6+2.5') + i * 0.55, 1.15));
+  tl.add(rc.rows[3].lab, { kf: [{ fontSize: '30px' }, { fontSize: '36px' }, { fontSize: '30px' }], at: 'c6+4.45', dur: 0.8 });
+  tl.add(band, { kf: [{ opacity: 0 }, { opacity: 1 }], at: 'c6+6.8', dur: 0.8 });
 
+  // The final sentence concerns opening a row, not its complete cycle.
+  // Restore the earlier tRCD plot at reading height without moving either axis.
+  fadeOut(rc.g, 'c7+0.65', .48);
+  tl.add(rcd.g,{kf:[{opacity:0,transform:'translateY(-180px)'},{opacity:1,transform:'translateY(-235px)'}],
+    at:'c7+1.02',dur:.76,ease:'inout',fill:'forwards'});
+  const bracket=P.g(rcd.g);
+  const xa=rcd.xOf(13.75),xb=rcd.xOf(18);
+  const range=el('path',{d:`M${xa},610 v-22 H${xb} v22`,stroke:ink,'stroke-width':4,fill:'none'},bracket);
+  tl.draw(range,{at:'c7+3.02',dur:.88,ease:'inout'});
   tl.add('#h1', { preset: 'fadeUp', at: 'c7+0.1', dur: 0.6 });
   tl.add('#h2', { preset: 'fadeUp', at: 'c7+1.6', dur: 0.6 });
 };

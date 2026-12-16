@@ -173,7 +173,7 @@ window.build = function (tl) {
   const m80 = el('rect', { x: K.x, y: K.y + 6, width: K.w * 0.8, height: K.h - 12, rx: 4, fill: green }, vG);
   tl.add(m80, { kf: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], at: 'c6+0.9', dur: 0.9 });
   const m60 = el('line', { x1: K.x + K.w * 0.6, y1: K.y - 14, x2: K.x + K.w * 0.6, y2: K.y + K.h + 14, stroke: '#1f6a40', 'stroke-width': 5, 'stroke-dasharray': '8 6' }, vG);
-  tl.add(m60, { preset: 'fadeIn', at: 'c6+2.4', dur: 0.4 });
+  tl.add(m60, { preset: 'fadeIn', at: 'c6+1.8', dur: 0.4 });
   const r1 = P.g(vG), r2 = P.g(vG), ry1 = 846, ry2 = 948;
   el('rect', { x: 110, y: ry1 - 24, width: 34, height: 24, rx: 4, fill: green }, r1);
   P.label(r1, 160, ry1, 'measured, smaller models, processors with memory in the package:');
@@ -181,10 +181,11 @@ window.build = function (tl) {
   el('line', { x1: 127, y1: ry2 - 30, x2: 127, y2: ry2 + 4, stroke: '#1f6a40', 'stroke-width': 5, 'stroke-dasharray': '8 6' }, r2);
   P.labelTag(r2, 160, ry2, 'one measured server: ≈ 60 % of its rated bandwidth', 'press, measured; model', { tag: 'press', color: '--muted' });
   tl.add(r1, { preset: 'fadeUp', at: 'c6+1.1', dur: 0.5 });
-  tl.add(r2, { preset: 'fadeUp', at: 'c6+2.5', dur: 0.5 });
+  tl.add(r2, { preset: 'fadeUp', at: 'c6+1.8', dur: 0.5 });
   tl.add(J.fits.g, { kf: [{ opacity: 1 }, { opacity: 0.35 }], at: 'c6+0.3', dur: 0.4, fill: 'forwards' });
   tl.add(J.fits.g, { kf: [{ opacity: 0.35 }, { opacity: 1 }], at: 'c7+0.2', dur: 0.4, fill: 'forwards' });
   fadeOut(vG, 'c7+0.1', 0.5);
+  fadeOut(J.counter.g, 'c7+0.1', 0.5);
 
   /* ---------------- c7–c8: many users, one read; each keeps its own working memory ---------------- */
   const nU = 12, users = [];

@@ -28,7 +28,7 @@
  * exp(-(K(t) - K(last refresh))). Time is slowed and not to scale except where a bracket says so (32 ms, 16 ms);
  * the strip widths are to scale (8 %, 11 %), the time the cursor spends in a red slice is stretched to be visible. */
 window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 6.75, 12.65, 20.8, 25.55, 34.55, 44.15];
-window.DUR = window.DUR || 48.8;
+window.DUR = window.DUR || 49.55;
 
 window.build = function (tl) {
   const T = tl.T, s = document.getElementById('s'), col = P.col, el = P.el;
@@ -95,13 +95,15 @@ window.build = function (tl) {
   const [px0, py0] = A.center(r0, c0);
   const ring = el('rect', { x: px0 - 30, y: py0 - 30, width: 60, height: 60, rx: 6, fill: 'none', stroke: amber, 'stroke-width': 6 }, arrOuter);
   const marker = el('path', { d: 'M0,0 L-26,-15 L-26,15 z', fill: ink, opacity: 0 }, arrOuter);
-  P.label(arrOuter, 842, 914, 'die', { anchor: 'end', color: '--muted', weight: 600 });
+  const dieLabel=P.label(arrOuter, 842, 914, 'die', { anchor: 'end', color: '--muted', weight: 600 });
 
   /* ---------------- phase A: one cell, close up ---------------- */
   const Xc = 640, Yc = 600, BOX = 200;
   const cc = P.cellCloseup(s, Xc, Yc, { box: BOX, dots: 6, blTop: 300, blBot: 900 });
   const sz = BOX / 36, zoomT = `translate(${Xc - sz * px0}px,${Yc - sz * py0}px) scale(${sz})`;
   fadeIn(arrOuter, 0, 0.5);
+  fadeOut(dieLabel,'c0+0.25',.32);
+  tl.add(dieLabel,{preset:'fadeIn',at:'c4+1.49',dur:.4,fill:'forwards'});
   tl.add(ring, { kf: [{ opacity: 0 }, { opacity: 1 }], at: 'c0+0.2', dur: 0.4 });
   tl.add(arrOuter, { kf: [{ transform: 'translate(0px,0px) scale(1)' }, { transform: zoomT }], at: 'c0+0.6', dur: 1.6, ease: 'inout' });
   fadeOut(arrOuter, 'c0+1.5', 0.6);

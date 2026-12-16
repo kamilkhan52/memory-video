@@ -26,8 +26,8 @@
  * Phases: A (c0-c2) die with banks around a shared datapath, pins and data wires; banks take turns, then every bank
  * busy with its own compute unit; peak bars 512 vs 32 GB/s; the exit and the formula. B (c3-end) THE LADDER
  * (P.ladder, recurring component 6) builds rung by rung; the trade arrow; focus on the bottom rung. */
-window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 9.8, 17.8, 26.2, 31.75, 40.7, 47.6];
-window.DUR = window.DUR || 53.5;
+window.CUES = window.CUES && window.CUES.length ? window.CUES : [0.6, 9.8, 17.8, 26.2, 31.75, 40.7, 47.6, 53.5];
+window.DUR = window.DUR || 58.9;
 
 window.build = function (tl) {
   const T = tl.T, s = document.getElementById('s'), col = P.col, el = P.el;
@@ -185,9 +185,14 @@ window.build = function (tl) {
   fadeOut(tr, 'c6+0.1', 0.5);
 
   // c6: start at the bottom rung; the footnote of the ladder
-  L.focus(tl, 'ddr', 'c6+0.4');
+  L.focus(tl, 'ddr', 'c7+0.1');
   const fn = P.labelTag(s, 110, slotY, 'each rung: the same cell, in a die designed around its exit', 'estimate', { tag: 'est', weight: 600 });
   tl.add(fn, { preset: 'fadeUp', at: 'c6+0.9', dur: 0.6 });
+  fadeOut(fn,'c7-0.25',.35);
+  const next=P.label(s,110,slotY,'Start with the shared wire',{size:40,weight:700,color:'--ddr'});
+  tl.add(next,{preset:'fadeUp',at:'c7+0.25',dur:.55});
+  const bus=L.get('ddr').glyph.g;
+  tl.add(bus,{kf:[{opacity:1},{opacity:.55},{opacity:1}],at:'c7+2.6',dur:.85,fill:'none'});
 };
 </script>
 </body></html>

@@ -13,6 +13,7 @@ import base64
 import json
 import struct
 import wave
+from fractions import Fraction
 import subprocess
 import sys
 import time
@@ -134,13 +135,65 @@ def still(pw, sc, t):
 
 
 def join(draft=False):
+    """Copy frames once and encode a single continuous track from the locked WAVs.
+
+    Clip lengths come from the video stream. Joining individually primed AAC
+    tracks would insert encoder padding at each cut. Align every start to the
+    *cumulative* frame count and fill silent chapter cards and holds with zeros.
+    """
     OUT.mkdir(parents=True, exist_ok=True)
     suffix = "_draft" if draft else ""
     lst = ROOT / "build" / f"concat{suffix}.txt"
-    lst.write_text("".join(f"file '{CLIPS / (sc + suffix)}.mp4'\n" for sc in scene_list()))
+    chapters = lst.with_suffix(".ffmeta")
+    audio_plan, cuts, files = [], [], []
+    frames = 0
+    fps = None
+    titles = ["Same cell, different wires", "Inside the die", "The shared wire",
+              "The private wire", "Thousands of short wires", "Past both ends of the ladder",
+              "All the wires in one machine"]
+    for sc in scene_list():
+        path = CLIPS / (sc + suffix + ".mp4")
+        stream = probe(path)[0]
+        rate = Fraction(stream["r_frame_rate"])
+        if fps is None:
+            fps = rate
+        if rate != fps or stream["width"] != (960 if draft else 1920) or stream["height"] != (540 if draft else 1080):
+            raise ValueError(f"Incompatible clip: {path}")
+        count = int(stream["nb_frames"])
+        if sc.startswith("act") or not frames:
+            cuts.append((frames, titles[int(sc[-1])] if sc.startswith("act") else titles[0]))
+        files.append(f"file '{path}'\nduration {float(count / rate):.9f}\n")
+        samples = round((frames + count) * 24000 / fps) - round(frames * 24000 / fps)
+        audio_plan.append((sc, samples))
+        frames += count
+    lst.write_text("".join(files))
+    table = [";FFMETADATA1\ntitle=Same cell, different wires\n"]
+    for (first, title), (last, _) in zip(cuts, cuts[1:] + [(frames, "")]):
+        table.append(f"[CHAPTER]\nTIMEBASE={fps.denominator}/{fps.numerator}\nSTART={first}\nEND={last}\ntitle={title}\n")
+    chapters.write_text("".join(table))
     out = OUT / f"memory_video{suffix}.mp4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy",
-                    "-movflags", "+faststart", str(out)], check=True)
+    partial = ROOT / "build" / (out.stem + ".partial.mp4")
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst),
+           "-f", "ffmetadata", "-i", str(chapters), "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "-",
+           "-map", "0:v:0", "-map", "2:a:0", "-map_metadata", "1", "-map_chapters", "1", "-c:v", "copy",
+           "-c:a", "aac", "-ar", "48000", "-b:a", "160k", "-movflags", "+faststart", str(partial)]
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE) as ff:
+        for sc, samples in audio_plan:
+            pcm = b""
+            if not sc.startswith("act"):
+                with wave.open(str(AUD / (sc + ".wav")), "rb") as wav:
+                    if (wav.getframerate(), wav.getsampwidth(), wav.getnchannels()) != (24000, 2, 1):
+                        raise ValueError(f"{sc}: unexpected PCM format")
+                    if wav.getnframes() > samples + 24000 / fps:
+                        raise ValueError(f"{sc}: audio longer than picture")
+                    pcm = wav.readframes(samples)
+            ff.stdin.write(pcm.ljust(samples*2, b"\0"))
+    if ff.returncode:
+        raise subprocess.CalledProcessError(ff.returncode, cmd)
+    v, a = probe(partial)[:2]
+    if int(v["nb_frames"]) != frames or any(abs(float(s["duration"]) - float(frames/fps)) > .025 for s in (v,a)):
+        raise RuntimeError("Joined frame count or stream durations do not match")
+    partial.replace(out)
     print("wrote", out)
 
 
